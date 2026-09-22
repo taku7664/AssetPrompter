@@ -1,0 +1,210 @@
+# Character MPD Authoring Template 0.1 draft
+
+## 목적
+
+원본 이미지와 사용자가 제공한 설명에서 캐릭터의 신체 정체성을 판독하여 YAML 형식의 Character MPD를 작성합니다.
+
+이 Template은 의상과 무기와 장신구를 판독하지 않습니다. 해당 정보는 이후 Costume and Props MPD에서 다룹니다.
+
+## 규칙 강도
+
+- `MUST`: 산출물 호환성이나 근거 구분을 위해 반드시 지킵니다.
+- `SHOULD`: 특별한 이유가 없으면 지킵니다. 따르지 않았다면 판독 기록에 이유를 남깁니다.
+- `MAY`: 자료가 충분하고 작업에 도움이 될 때 사용합니다.
+
+## 입력
+
+- 원본 이미지 1장 이상
+- 시스템이 정한 MPD ID와 표시 이름과 버전
+- 각 원본 이미지의 Reference ID와 프로젝트 상대 경로와 SHA-256
+- 사용자가 추가로 제공한 설명
+
+시스템 메타데이터는 입력값을 그대로 사용해야 합니다. 작성자는 ID와 버전과 Reference ID를 새로 만들거나 바꾸면 안 됩니다.
+
+## 작성 규칙
+
+1. 산출물은 YAML 문법을 따르는 단일 `.mpd` 파일이어야 합니다. `MUST`
+2. 얼굴과 눈과 헤어와 피부와 체형과 신체 표식만 기록해야 합니다. `MUST`
+3. 의상과 무기와 장신구와 배경과 조명과 포즈와 표정은 Character MPD에서 제외해야 합니다. `MUST`
+4. 이미지에서 직접 확인한 값과 사용자가 제공한 값과 생성 과정에서 추론한 값을 구분해야 합니다. `MUST`
+5. 확인하지 못한 필수 값은 `unknown`으로 적고 `unknowns`에 필드 경로와 이유와 생성 정책을 기록해야 합니다. `MUST`
+6. 초기 MPD 작성에서는 확인하지 못한 값을 추론해 채우지 않아야 합니다. Character Identity RI가 빈 영역을 생성한 뒤에만 `inferred` 값을 새 MPD 버전에 추가할 수 있습니다. `MUST`
+7. 해부학적 좌우와 화면의 좌우를 구분해야 합니다. 판단할 수 없으면 `unknown`으로 남겨야 합니다. `MUST`
+8. 머리를 묶은 구조는 헤어 형태로 기록할 수 있습니다. 머리핀과 리본과 장식은 기록하지 않아야 합니다. `MUST`
+9. 옷에 가려진 체형은 보이는 실루엣보다 구체적으로 단정하지 않아야 합니다. `MUST`
+10. 동일 캐릭터 여부를 판별하는 데 중요한 특징만 `hard_constraints`에 기록해야 합니다. `SHOULD`
+11. 위치와 수량과 좌우가 중요한 신체 특징만 `spatial_constraints`에 기록해야 합니다. `SHOULD`
+12. 자연어 값은 이미지에서 확인할 수 있는 수준으로 짧고 구체적으로 작성해야 합니다. `SHOULD`
+
+## 허용 값
+
+`evidence.state`
+
+- `observed`: 원본 이미지에서 직접 확인했습니다.
+- `user_provided`: 사용자가 설명으로 제공했습니다.
+- `inferred`: 생성 과정에서 새로 설계했습니다.
+- `unknown`: 현재 자료로 확인하지 못했습니다.
+
+`evidence.acceptance`
+
+- `not_required`: 원본이나 사용자 설명에서 확인한 정보입니다.
+- `pending`: 생성된 정보이며 사용자가 아직 판단하지 않았습니다.
+- `accepted`: 사용자가 생성된 정보를 채택했습니다.
+- `rejected`: 사용자가 생성된 정보를 거절했습니다.
+
+`confidence`
+
+- `high`
+- `medium`
+- `low`
+
+`unknowns.generation_policy`
+
+- `infer_conservatively`: 확인한 형태를 단순하게 이어서 만듭니다.
+- `design_freely`: 사용자가 새 디자인을 허용합니다.
+- `omit_if_possible`: 없어도 되는 요소는 추가하지 않습니다.
+
+`anatomical_side`
+
+- `left`
+- `right`
+- `center`
+- `bilateral`
+- `unknown`
+
+## YAML 산출 규격
+
+```yaml
+format: assetprompter_mpd
+schema_version: "0.1-draft"
+id: "{mpd_id}"
+type: character
+version: 1
+name: "{display_name}"
+
+review:
+  status: draft
+  reviewed_by: null
+  reviewed_at: null
+
+references:
+  - id: "{reference_id}"
+    path: "{project_relative_path}"
+    sha256: "{sha256}"
+    role: source_character
+    observed_views: []
+    annotation_languages: []
+
+identity:
+  summary: ""
+
+  face:
+    shape: ""
+    skin:
+      tone: ""
+      markings: []
+    eyes:
+      color: ""
+      shape: ""
+      iris_details: null
+    eyebrows: null
+    nose: null
+    mouth: null
+    ears: null
+    distinctive_features: []
+
+  hair:
+    color: ""
+    length: ""
+    texture: ""
+    silhouette: ""
+    bangs: null
+    face_framing_strands: null
+    tied_sections: null
+    rear_arrangement: null
+
+  body:
+    proportion: ""
+    build: ""
+    height_impression: null
+    limb_proportion: null
+    shoulder_waist_hip_balance: null
+    torso_contour: null
+    hip_contour: null
+    skin_markings: "unknown"
+    distinctive_features: []
+
+spatial_constraints: []
+
+hard_constraints:
+  - scope: identity
+    value: ""
+
+soft_constraints: []
+
+evidence:
+  - path: "identity.face.shape"
+    state: observed
+    source_reference_ids:
+      - "{reference_id}"
+    confidence: high
+    acceptance: not_required
+    note: null
+
+unknowns: []
+
+notes: []
+```
+
+## 리스트 항목 규격
+
+`spatial_constraints`
+
+```yaml
+- scope: body
+  subject: "{feature_name}"
+  count: 1
+  anatomical_side: right
+  anchor: "{body_anchor}"
+  relative_position: "{position_description}"
+  symmetry_allowed: false
+```
+
+`hard_constraints`와 `soft_constraints`
+
+```yaml
+- scope: hair
+  value: "{constraint}"
+```
+
+`evidence`
+
+```yaml
+- path: "identity.hair.color"
+  state: observed
+  source_reference_ids:
+    - "{reference_id}"
+  confidence: high
+  acceptance: not_required
+  note: null
+```
+
+`unknowns`
+
+```yaml
+- path: "identity.hair.rear_arrangement"
+  reason: "후면 자료가 없어 확인할 수 없음"
+  generation_policy: infer_conservatively
+  review_required: true
+```
+
+## 출력 전 점검
+
+- 시스템 메타데이터가 모두 있는지 확인합니다.
+- 모든 Reference에 경로와 SHA-256이 있는지 확인합니다.
+- Character 범위 밖의 의상과 무기와 장신구가 들어가지 않았는지 확인합니다.
+- 필수 필드에 값 또는 `unknown`이 있는지 확인합니다.
+- `unknown` 필드마다 `unknowns` 항목이 있는지 확인합니다.
+- 모든 핵심 값의 근거와 확신도를 추적할 수 있는지 확인합니다.
+- 보이지 않는 정보를 관찰 사실처럼 적지 않았는지 확인합니다.
+- YAML 밖의 설명문을 `.mpd` 파일에 넣지 않았는지 확인합니다.
