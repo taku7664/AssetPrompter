@@ -9,6 +9,6 @@
 
 ## 현재 범위
 
-Character MPD는 얼굴과 눈과 헤어와 피부와 체형과 신체 표식만 기록합니다. 의상과 무기와 장신구는 이후 Costume and Props MPD에서 다룹니다.
+Character MPD는 사용자가 제공한 연령 분류와 얼굴과 눈과 헤어와 피부와 체형과 신체 표식을 기록합니다. 연령 분류는 의상 안전 경로에만 사용하며 체형을 바꾸는 근거로 사용하지 않습니다. 의상과 무기와 장신구는 이후 Costume and Props MPD에서 다룹니다.
 
 두 Template은 `0.1-draft`입니다. Character 01과 Character 02 수동 검증이 끝나기 전에는 안정 규격으로 취급하지 않습니다.
