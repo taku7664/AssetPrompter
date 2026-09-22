@@ -15,7 +15,7 @@ RI는 얼굴과 눈과 헤어와 피부와 체형과 신체 표식을 전달합�
 ## 컴파일 입력
 
 - `{character_name}`
-- `{age_class}`
+- `{declared_age_group}`
 - `{reference_manifest_block}`
 - `{identity_summary}`
 - `{face_block}`
@@ -31,10 +31,10 @@ RI는 얼굴과 눈과 헤어와 피부와 체형과 신체 표식을 전달합�
 
 ## 생성 전 조건
 
-- 중립 속옷으로 RI를 생성하기 전에 MPD의 `identity.age_class`가 사용자 제공 근거로 `adult`인지 확인해야 합니다. `MUST`
+- 중립 속옷으로 RI를 생성하기 전에 MPD의 `identity.declared_age_group`이 사용자 제공 근거로 `adult`인지 확인해야 합니다. `MUST`
 - 성인 여부를 확인하지 못했다면 생성을 시작하지 말고 사용자에게 확인해야 합니다. `MUST`
 - 미성년자 캐릭터는 속옷 노출 범위를 시험하지 않아야 합니다. 불투명한 반소매 상의와 무릎 길이 하의처럼 일상적인 전신 기준복을 사용하고, 옷에 가려진 신체 표식은 `unknown`으로 유지합니다. `MUST`
-- `age_class`는 의상 안전 경로를 고르는 데만 사용합니다. 연령 분류를 이유로 키와 머리 대 신체 비율과 가슴과 골반을 바꾸면 안 됩니다. `MUST`
+- `declared_age_group`은 의상 안전 경로를 고르는 데만 사용합니다. 연령 분류를 이유로 키와 머리 대 신체 비율과 가슴과 골반을 바꾸면 안 됩니다. `MUST`
 - 이 조건은 Character MPD의 신체 정체성 범위를 바꾸지 않습니다. 이미지 생성 단계의 안전 조건으로만 사용합니다.
 
 ## 컴파일 규칙
@@ -57,7 +57,7 @@ RI는 얼굴과 눈과 헤어와 피부와 체형과 신체 표식을 전달합�
 [캐릭터 정체성]
 
 이름: {character_name}
-연령 분류: {age_class}
+사용자 지정 연령 분류: {declared_age_group}
 
 전체 특징:
 {identity_summary}

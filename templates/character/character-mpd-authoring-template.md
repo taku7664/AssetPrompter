@@ -35,8 +35,8 @@
 10. 동일 캐릭터 여부를 판별하는 데 중요한 특징만 `hard_constraints`에 기록해야 합니다. `SHOULD`
 11. 위치와 수량과 좌우가 중요한 신체 특징만 `spatial_constraints`에 기록해야 합니다. `SHOULD`
 12. 자연어 값은 이미지에서 확인할 수 있는 수준으로 짧고 구체적으로 작성해야 합니다. `SHOULD`
-13. `age_class`는 사용자나 설정 자료가 명시한 값만 기록해야 합니다. 얼굴과 키와 머리 대 신체 비율과 가슴과 골반을 보고 연령을 추정하면 안 됩니다. `MUST`
-14. `age_class`를 근거로 관찰된 체형을 바꾸거나 보정하면 안 됩니다. `MUST`
+13. `declared_age_group`은 사용자나 설정 자료가 명시한 값만 기록해야 합니다. 얼굴과 키와 머리 대 신체 비율과 가슴과 골반을 보고 연령을 추정하면 안 됩니다. `MUST`
+14. `declared_age_group`을 근거로 관찰된 체형을 바꾸거나 보정하면 안 됩니다. `MUST`
 
 ## 허용 값
 
@@ -98,7 +98,7 @@ references:
     annotation_languages: []
 
 identity:
-  age_class: "unknown"
+  declared_age_group: "unknown"
   summary: ""
 
   face:
