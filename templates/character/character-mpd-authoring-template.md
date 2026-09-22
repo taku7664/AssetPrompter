@@ -1,4 +1,4 @@
-# Character MPD Authoring Template 0.2 draft
+# Character MPD Authoring Template 0.3
 
 ## 목적
 
@@ -41,22 +41,47 @@
 16. 신체 비율을 후속 이미지에 전달하려면 `proportion_guide`에 등신과 주요 기준점의 높이를 기록해야 합니다. 기준점 높이는 정수 백분율 또는 `0.00`부터 `1.00`까지의 정규화 값으로 기록합니다. `MUST`
 17. 비율값을 이미지에서 측정했다면 측정 대상 Reference와 오차 가능성을 근거 기록에 남겨야 합니다. 확인할 수 없는 값에 임의의 정밀도를 부여하면 안 됩니다. `MUST`
 18. 사용자가 신체 윤곽이나 관절 가이드를 제공했다면 해당 자료를 `user_body_guide`로 연결하고, 여기서 측정한 값은 원본 관찰값과 구분해야 합니다. `MUST`
+19. `head_count`와 정규화 기준점과 너비 관계는 계산할 수 있는 숫자로 기록해야 합니다. `approximately 6 heads` 같은 문장은 설명 필드에만 적습니다. `MUST`
+20. `skull_crown`은 머리카락의 부피를 제외한 두개골 윗점을 뜻합니다. `head_count`는 `skull_crown`부터 턱까지의 길이로 `skull_crown`부터 맨발의 발바닥까지를 나눈 값입니다. `MUST`
+21. 팔 길이를 검수할 수 있도록 팔꿈치와 손목과 손끝의 세로 기준점을 기록해야 합니다. 확인하지 못하면 각각 `null`과 `unknowns`를 사용합니다. `MUST`
+22. 가로 비율은 머리카락을 제외한 두개골의 최대 너비를 `1.0`으로 삼아 기록해야 합니다. 어깨는 양쪽 어깨뼈 끝 사이의 전체 너비이며, 허리와 골반도 정면에서 본 좌우 전체 너비입니다. 반쪽 너비와 둘레를 섞으면 안 됩니다. `MUST`
+23. 어깨와 흉곽과 허리와 골반 너비는 확인 가능한 만큼 기록해야 합니다. 팔과 허벅지와 종아리 굵기는 원본에서 의상과 분리할 수 있을 때만 기록합니다. `SHOULD`
+24. 같은 어깨 너비라도 인상이 달라질 수 있으므로 목 너비와 어깨 기울기를 확인 가능한 만큼 기록해야 합니다. `SHOULD`
+
+## 신체 비율 측정 규칙
+
+- 세로 위치는 `skull_crown`을 `0.00`, 맨발의 발바닥을 `1.00`으로 둔 정규화 좌표입니다.
+- `head_count`는 전체 세로 길이를 `skull_crown`부터 턱까지의 길이로 나눈 값입니다.
+- 가로 너비의 기준인 `head_width`는 머리카락과 귀를 제외한 두개골의 최대 너비입니다.
+- `shoulder_breadth`는 정면 중립 자세에서 양쪽 어깨뼈 끝 사이의 전체 너비입니다. 팔과 의상과 갑옷은 포함하지 않습니다.
+- `neck_width`는 정면에서 본 목의 가장 좁은 전체 너비입니다.
+- `shoulder_slope_degrees`는 좌우 각각 목 밑점에서 견봉으로 내려가는 선과 수평선 사이의 각도입니다. 아래로 기울면 양수로 기록합니다.
+- `ribcage_width`, `waist_width`, `hip_width`는 정면 중립 자세에서 해당 부위의 신체 윤곽 전체 너비입니다. 가슴 돌출은 측면 깊이로 따로 기록합니다.
+- `upper_arm_width`, `thigh_width`, `calf_width`는 한쪽 팔다리의 가장 넓은 지름입니다.
+- `torso_depth`와 `hip_depth`는 측면 중립 자세에서 해당 부위의 앞뒤 전체 깊이를 두개골 너비로 나눈 값입니다.
+- 옷이나 자세 때문에 기준점을 분리할 수 없으면 숫자를 억지로 채우지 않고 `null`과 `unknowns`를 사용합니다.
 
 ## 허용 값
+
+`identity.declared_age_group`
+
+- `adult`: 사용자가 성인이라고 명시했습니다.
+- `minor`: 사용자가 미성년자라고 명시했습니다.
+- `unknown`: 사용자가 연령 분류를 제공하지 않았습니다. 이미지에서 추정해 다른 값으로 바꾸면 안 됩니다.
 
 `evidence.state`
 
 - `observed`: 원본 이미지에서 직접 확인했습니다.
 - `user_provided`: 사용자가 설명으로 제공했습니다.
-- `inferred`: 생성 과정에서 새로 설계했습니다.
+- `inferred`: 원본이나 사용자 가이드에서 간접 계산했거나, 확인된 형태를 바탕으로 새로 설계했습니다.
 - `unknown`: 현재 자료로 확인하지 못했습니다.
 
 `evidence.acceptance`
 
 - `not_required`: 원본이나 사용자 설명에서 확인한 정보입니다.
-- `pending`: 생성된 정보이며 사용자가 아직 판단하지 않았습니다.
-- `accepted`: 사용자가 생성된 정보를 채택했습니다.
-- `rejected`: 사용자가 생성된 정보를 거절했습니다.
+- `pending`: 간접 계산하거나 새로 설계한 정보이며 사용자가 아직 판단하지 않았습니다.
+- `accepted`: 사용자가 간접 계산하거나 새로 설계한 정보를 채택했습니다.
+- `rejected`: 사용자가 간접 계산하거나 새로 설계한 정보를 거절했습니다.
 
 `confidence`
 
@@ -82,7 +107,7 @@
 
 ```yaml
 format: assetprompter_mpd
-schema_version: "0.2-draft"
+schema_version: "0.3"
 id: "{mpd_id}"
 type: character
 version: 1
@@ -139,21 +164,38 @@ identity:
     torso_contour: null
     hip_contour: null
     proportion_guide:
-      source_reference_id: null
+      source_reference_ids: []
+      measurement_basis: "orthographic_neutral_stance"
       head_count: null
       landmarks_normalized:
-        crown: 0.00
+        skull_crown: 0.00
         chin: null
         shoulder_line: null
+        elbow_line: null
+        wrist_line: null
+        fingertip_line: null
         waist_line: null
         crotch_line: null
         knee_line: null
         ankle_line: null
         sole: 1.00
-      width_relationships:
-        shoulder_to_head: null
-        waist_to_head: null
-        hip_to_head: null
+      widths_in_skull_widths:
+        measurement_basis: "full_width_divided_by_skull_width"
+        head_width: 1.00
+        neck_width: null
+        shoulder_breadth: null
+        ribcage_width: null
+        waist_width: null
+        hip_width: null
+        upper_arm_width: null
+        thigh_width: null
+        calf_width: null
+      shoulder_slope_degrees:
+        left: null
+        right: null
+      depths_in_skull_widths:
+        torso_depth: null
+        hip_depth: null
     skin_markings: "unknown"
     distinctive_features: []
 
@@ -232,5 +274,11 @@ notes: []
 - 보이지 않는 정보를 관찰 사실처럼 적지 않았는지 확인합니다.
 - 원본의 전신 실루엣과 관절 위치에서 얻을 수 있는 비율 정보를 빠뜨리지 않았는지 확인합니다.
 - 등신과 주요 신체 기준점이 `proportion_guide`에 들어 있고 값의 출처와 오차 가능성을 추적할 수 있는지 확인합니다.
+- `head_count`와 모든 비율값이 문자열이 아닌 숫자 또는 `null`인지 확인합니다.
+- 머리카락 끝이 아니라 `skull_crown`을 기준으로 등신을 계산했는지 확인합니다.
+- 팔꿈치와 손목과 손끝 기준점이 있거나 각 누락 이유가 `unknowns`에 있는지 확인합니다.
+- 가로 비율이 두개골 너비 기준의 전체 너비인지 확인하고, 반쪽 너비와 둘레가 섞이지 않았는지 확인합니다.
+- 어깨 너비가 팔이나 의상과 갑옷의 외곽을 포함하지 않았는지 확인합니다.
+- 어깨 형태가 중요한 캐릭터는 목 너비와 어깨 기울기가 있거나 누락 이유가 `unknowns`에 있는지 확인합니다.
 - 의상에 가린 체형을 추론했다면 `inferred`, `pending`, 확신도와 의상의 영향을 기록했는지 확인합니다.
 - YAML 밖의 설명문을 `.mpd` 파일에 넣지 않았는지 확인합니다.
