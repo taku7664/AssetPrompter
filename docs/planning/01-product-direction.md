@@ -48,6 +48,6 @@ AssetPrompter는 사용자가 다음 작업을 반복할 수 있게 돕습니다
 
 ## 첫 검증 대상
 
-첫 검증에서는 Character MPD와 Character Identity RI만 다룹니다. Character MPD는 연령 분류와 얼굴과 눈과 헤어와 피부와 체형과 신체 표식을 기록합니다. 의상과 무기와 장신구는 이후 Costume and Props MPD에서 다룹니다.
+첫 검증에서는 Character MPD와 Character Identity RI만 다뤘습니다. 현재 Character MPD는 원본 Character Reference를 시각 정체성에 연결하고 연령 분류와 체형 수치와 신체 특징의 위치를 기록합니다. 의상과 무기와 장신구는 Costume and Props MPD에서 다룹니다.
 
 성인 Character Identity RI는 무늬와 장식이 없는 불투명한 중립 속옷을 사용합니다. 미성년자는 불투명한 반소매 상의와 무릎 길이 하의를 사용합니다. 두 경우 모두 성적 연출은 하지 않습니다. 캐릭터 정체성을 명세로 옮기고, 그 명세를 사용해 기준 이미지를 만든 뒤, 기준 이미지와 명세를 실제 최종 이미지 제작에 사용할 수 있는지 확인합니다.
