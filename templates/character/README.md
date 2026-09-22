@@ -5,10 +5,10 @@
 ## 파일
 
 - `character-mpd-authoring-template.md`: 원본 자료에서 Character MPD를 작성하는 규칙과 YAML 골격
-- `character-identity-ri-generation-template.md`: 완성된 Character MPD를 4각도 RI 생성 프롬프트로 바꾸는 규칙
+- `character-identity-ri-generation-template.md`: 완성된 Character MPD를 체형 기준과 4각도 RI 생성 프롬프트로 바꾸는 규칙
 
 ## 현재 범위
 
 Character MPD는 사용자가 제공한 연령 분류와 얼굴과 눈과 헤어와 피부와 체형과 신체 표식을 기록합니다. 연령 분류는 의상 안전 경로에만 사용하며 체형을 바꾸는 근거로 사용하지 않습니다. 의상과 무기와 장신구는 이후 Costume and Props MPD에서 다룹니다.
 
-두 Template은 `0.1-draft`입니다. Character 01과 Character 02 수동 검증이 끝나기 전에는 안정 규격으로 취급하지 않습니다.
+두 Template은 `0.2-draft`입니다. 체형 기준 패널을 포함한 후속 검증이 끝나기 전에는 안정 규격으로 취급하지 않습니다.

@@ -1,4 +1,4 @@
-# Character MPD Authoring Template 0.1 draft
+# Character MPD Authoring Template 0.2 draft
 
 ## 목적
 
@@ -38,6 +38,9 @@
 13. 자연어 값은 이미지에서 확인할 수 있는 수준으로 짧고 구체적으로 작성해야 합니다. `SHOULD`
 14. `declared_age_group`은 사용자나 설정 자료가 명시한 값만 기록해야 합니다. 얼굴과 키와 머리 대 신체 비율과 가슴과 골반을 보고 연령을 추정하면 안 됩니다. `MUST`
 15. `declared_age_group`을 근거로 관찰된 체형을 바꾸거나 보정하면 안 됩니다. `MUST`
+16. 신체 비율을 후속 이미지에 전달하려면 `proportion_guide`에 등신과 주요 기준점의 높이를 기록해야 합니다. 기준점 높이는 정수 백분율 또는 `0.00`부터 `1.00`까지의 정규화 값으로 기록합니다. `MUST`
+17. 비율값을 이미지에서 측정했다면 측정 대상 Reference와 오차 가능성을 근거 기록에 남겨야 합니다. 확인할 수 없는 값에 임의의 정밀도를 부여하면 안 됩니다. `MUST`
+18. 사용자가 신체 윤곽이나 관절 가이드를 제공했다면 해당 자료를 `user_body_guide`로 연결하고, 여기서 측정한 값은 원본 관찰값과 구분해야 합니다. `MUST`
 
 ## 허용 값
 
@@ -79,7 +82,7 @@
 
 ```yaml
 format: assetprompter_mpd
-schema_version: "0.1-draft"
+schema_version: "0.2-draft"
 id: "{mpd_id}"
 type: character
 version: 1
@@ -135,6 +138,22 @@ identity:
     shoulder_waist_hip_balance: null
     torso_contour: null
     hip_contour: null
+    proportion_guide:
+      source_reference_id: null
+      head_count: null
+      landmarks_normalized:
+        crown: 0.00
+        chin: null
+        shoulder_line: null
+        waist_line: null
+        crotch_line: null
+        knee_line: null
+        ankle_line: null
+        sole: 1.00
+      width_relationships:
+        shoulder_to_head: null
+        waist_to_head: null
+        hip_to_head: null
     skin_markings: "unknown"
     distinctive_features: []
 
@@ -212,5 +231,6 @@ notes: []
 - 모든 핵심 값의 근거와 확신도를 추적할 수 있는지 확인합니다.
 - 보이지 않는 정보를 관찰 사실처럼 적지 않았는지 확인합니다.
 - 원본의 전신 실루엣과 관절 위치에서 얻을 수 있는 비율 정보를 빠뜨리지 않았는지 확인합니다.
+- 등신과 주요 신체 기준점이 `proportion_guide`에 들어 있고 값의 출처와 오차 가능성을 추적할 수 있는지 확인합니다.
 - 의상에 가린 체형을 추론했다면 `inferred`, `pending`, 확신도와 의상의 영향을 기록했는지 확인합니다.
 - YAML 밖의 설명문을 `.mpd` 파일에 넣지 않았는지 확인합니다.
