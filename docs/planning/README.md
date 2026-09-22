@@ -19,6 +19,7 @@
 | [핵심 개념](03-core-concepts.md) | Template MPD RI Run 등 주요 개념의 경계를 정합니다 |
 | [프로그램 MVP 경계](04-software-mvp-boundary.md) | 수동 검증 뒤 정할 프로그램 범위와 판단 기준을 설명합니다 |
 | [결정과 미정 사항](05-decisions-and-open-questions.md) | 확정한 내용과 아직 정하지 않은 내용을 분리합니다 |
+| [Character 수동 검증 결과](06-character-validation-findings.md) | 두 사례의 실제 생성 결과와 MVP에 주는 시사점을 기록합니다 |
 
 ## 문서 관리 원칙
 
