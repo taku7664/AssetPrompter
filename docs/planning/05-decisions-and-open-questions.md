@@ -54,6 +54,20 @@
 7. 최종 RI는 체형 기준과 정면과 3/4과 측면과 후면을 다섯 패널로 배치합니다. 체형 기준 패널은 필요한 수치를 읽을 수 있는 너비를 확보합니다.
 8. RI는 평평한 조명과 중립 자세를 사용합니다. 성인은 무채색 중립 속옷을, 미성년자는 무채색 일상 기준복을 사용합니다.
 
+## 2026년 9월 23일 Visual-first 개편
+
+이 결정은 MPD가 시각 정보를 장문으로 재묘사하고 모든 RI를 생성형 AI로 다시 그리려던 초기 방식을 대체합니다.
+
+1. Reference와 RI는 형태와 색과 질감의 본체입니다.
+2. MPD는 이미지 연결 관계와 적용 범위, 개수와 좌우, 레이어, 좌표와 비율처럼 이미지 생성기가 따로 알아야 할 값만 기록합니다.
+3. Character Template `0.4`는 얼굴과 헤어의 장문 묘사를 없애고 원본 Character Reference를 직접 사용합니다. `0.3`의 체형 수치 규칙은 유지합니다.
+4. Expression MPD 1개는 원본 표정 Reference 1장과 채택 RI 1장에 연결합니다.
+5. Expression RI는 원본 또는 얼굴 crop, Costume & Props RI는 원본 설정 시트 또는 crop Atlas, Pose RI는 원본과 수치 골격, Style RI는 원본 Style Reference 묶음으로 만듭니다.
+6. Character의 의상 제거와 시점 보완 외에는 원본을 생성형 AI로 다시 그리지 않습니다.
+7. 생성형 표정 전이와 착용 이미지와 마네킹과 Style Calibration은 RI가 아니라 Preview입니다.
+8. Preview에서 새로 생긴 내용을 MPD나 RI로 역수입하지 않습니다.
+9. Composition RI는 MPD 좌표로 직접 그립니다.
+
 ## 생성 환경에서 남은 내용
 
 다음 항목은 현재 생성 수단만으로 확정하지 못했습니다.
@@ -68,7 +82,7 @@
 - MPD와 이미지의 저장 방식
 - Run 기록 형식
 - Recipe와 Compiler가 첫 MVP에 필요한지 여부
-- Character 다음에 검증할 MPD 종류
+- A–F 다음에 프로그램 MVP로 먼저 구현할 RI 조립 경로
 - 여러 Provider 지원 시점
 
 ## 결정 기록 방법
