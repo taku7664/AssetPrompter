@@ -8,7 +8,7 @@
 
 생성 단계의 `[Y/N/R]`에서 `R`을 누르면 해당 Prompt를 다시 복사하거나 이전 생성 단계로 돌아갑니다. 마지막 결과 확인에서 `R`을 누르면 같은 Template으로 전체 과정을 처음부터 다시 시작합니다.
 
-현재 전체 흐름을 실행할 파일이 모두 갖춰진 유형은 Character입니다. 다른 유형도 `type`은 인식하지만 생성 Prompt, Validator 또는 Compiler가 없으면 빠진 파일명을 보여 주고 중단합니다.
+현재 전체 흐름을 실행할 파일이 모두 갖춰진 유형은 Character와 Pose입니다. 다른 유형도 `type`은 인식하지만 생성 Prompt, Validator 또는 Compiler가 없으면 빠진 파일명을 보여 주고 중단합니다.
 
 현재 Helper는 Character처럼 외부 이미지 생성 모델로 RI를 만드는 흐름만 처리합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 현재 구현은 같은 유형 폴더에서 다음 네 파일을 찾습니다.
 
@@ -20,6 +20,25 @@
 RI 생성 Prompt에는 `{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}`를 정확히 한 번 둡니다.
 
 이 네 파일은 현재 Helper 구현의 요구사항이지 모든 RI 유형의 공통 계약이 아닙니다. 원본 채택, crop/Atlas 조립과 수치 렌더링처럼 이미지 생성 Prompt가 필요 없는 유형에 빈 Prompt를 만들어 맞추면 안 됩니다. 해당 유형의 조립 경로를 먼저 정한 뒤 Helper가 그 경로를 지원할 때 연결합니다.
+
+### AI 자동 검증
+
+AI나 자동화 작업자는 클립보드와 대화형 입력을 거치지 않고 전체 조립 흐름을 실행할 수 있습니다.
+
+```powershell
+node templates/mpd-ri-helper.mjs --verify templates/character/character-mpd-authoring-template.md --mpd <검증할-MPD.yml> --output <결과-폴더>
+```
+
+`--mpd`를 생략하면 Authoring Template의 MPD YAML 골격으로 연결 상태를 시험합니다. 실제 생성 결과를 검사할 때는 `--mpd`를 반드시 지정하세요. `--output`을 생략하면 `temp/verify/<type-slug>/`에 아래 파일을 만듭니다.
+
+- `MPD.source.yml`: 검사에 넣은 원문
+- `MPD.yml`: 현재 Template 규격으로 마이그레이션하고 검증한 전체 MPD
+- `MPD.report.json`: 추가·제거·변환한 필드와 남은 문제
+- `MPD.ri.yml`: RI 생성에 필요한 값만 남긴 입력
+- `RI.prompt.txt`: RI 입력을 자리표시자에 넣은 최종 Prompt
+- `verification-report.json`: 단계별 통과 여부와 실패 단계
+
+종료 코드 `0`과 `verification-report.json`의 `status: "pass"`는 Template 탐색, MPD 검증·마이그레이션, RI 입력 컴파일과 Prompt 조립이 성공했다는 뜻입니다. 이미지 생성과 결과 이미지의 시각적 정확성은 검사하지 않으며 보고서에도 `visual_result_checked: false`로 남깁니다.
 
 | 종류 | MPD 한 개가 설명하는 대상 | RI 형태 | 현재 버전 |
 | --- | --- | --- | --- |

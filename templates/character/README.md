@@ -22,6 +22,8 @@ Character MPD, Character RI 또는 이 폴더의 Template과 Prompt 관련 작�
 
 `../mpd-ri-helper.bat`에 `character-mpd-authoring-template.md`를 끌어다 놓으세요. 2번 단계에서는 생성 결과 원문을 `temp/helper/character/MPD.source.yml`로 보존하고 자동으로 검사합니다. 검사와 마이그레이션을 통과한 전체 명세는 같은 작업 폴더의 `MPD.yml`에 저장합니다. 이어서 `null`, 빈 구조, 근거와 미확정 상세, 생성에 쓰지 않는 허용 오차를 제거한 `MPD.ri.yml`을 자동으로 만들고, 이 경량본만 RI Prompt에 넣습니다. 검사를 통과하지 못하면 3번 단계로 넘어가지 않습니다.
 
+AI나 자동화 작업자는 저장소 루트에서 `node templates/mpd-ri-helper.mjs --verify templates/character/character-mpd-authoring-template.md --mpd <검증할-MPD.yml> --output <결과-폴더>`를 실행하세요. 이 명령은 클립보드를 쓰지 않고 MPD 검증·마이그레이션, RI 입력 컴파일과 최종 Prompt 조립을 검사합니다.
+
 Validator는 원본을 바꾸지 않습니다. `MPD.yml`을 검사하면 `MPD.migrated.yml`에 결과를 저장하고, 제거한 경로와 원래 값은 `MPD.migrated.report.json`에 저장합니다. `character-mpd-authoring-template.md`에서 표시된 YAML 블록을 현재 규격으로 읽고, 빠진 필드를 채우며 Template에 없는 필드를 마이그레이션 결과에서 제거합니다. Character MPD 0.4의 수치 구조와 이전 `distinct_parts` 필드명은 현재 구조로 옮깁니다. 타입이 충돌하거나 의미를 알 수 없는 값은 원문에 남기고 오류나 경고로 알려 줍니다.
 
 첫 실행에서는 고정 버전 `js-yaml@5.4.2`를 받기 위해 인터넷 연결이 필요할 수 있습니다. 이 검사는 YAML 구조와 필드 규격만 확인하며 Reference와의 시각적 일치는 확인하지 않습니다.

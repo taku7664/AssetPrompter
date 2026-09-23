@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -150,12 +150,7 @@ function saveClipboardMpd(path) {
 
 function copyRiPromptToClipboard(promptPath, riInputPath) {
   const prompt = readFileSync(promptPath, "utf8");
-  const markerCount = prompt.split(RI_INPUT_MARKER).length - 1;
-  if (markerCount !== 1) {
-    throw new Error(
-      `${basename(promptPath)}에는 RI 실행 입력 자리표시자가 정확히 한 번 있어야 합니다. 현재 ${markerCount}개입니다.`,
-    );
-  }
+  renderRiPrompt(prompt, readFileSync(riInputPath, "utf8"), basename(promptPath));
   const result = runPowerShell(
     "$prompt = [System.IO.File]::ReadAllText($env:AP_RI_PROMPT, [System.Text.Encoding]::UTF8); $riInput = [System.IO.File]::ReadAllText($env:AP_RI_INPUT, [System.Text.Encoding]::UTF8).Trim(); Set-Clipboard -Value $prompt.Replace($env:AP_RI_MARKER, $riInput)",
     {
@@ -169,9 +164,153 @@ function copyRiPromptToClipboard(promptPath, riInputPath) {
   }
 }
 
+export function renderRiPrompt(promptText, riInputText, label = "RI 생성 Prompt") {
+  const markerCount = promptText.split(RI_INPUT_MARKER).length - 1;
+  if (markerCount !== 1) {
+    throw new Error(
+      `${label}에는 RI 실행 입력 자리표시자가 정확히 한 번 있어야 합니다. 현재 ${markerCount}개입니다.`,
+    );
+  }
+  return promptText.replace(RI_INPUT_MARKER, riInputText.trim());
+}
+
 function runNodeScript(scriptPath, args) {
   const result = spawnSync(process.execPath, [scriptPath, ...args], { stdio: "inherit" });
   return result.status ?? 1;
+}
+
+function normalizeMpdSourceText(text, label) {
+  const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim();
+  const fenced = normalized.match(/^```(?:yaml|yml)?[^\n]*\n([\s\S]*?)\n```$/i);
+  const yaml = (fenced ? fenced[1] : normalized).trim();
+  if (readYamlScalar(yaml, "format") !== "assetprompter_mpd") {
+    throw new Error(`${label}에서 format: assetprompter_mpd를 찾지 못했습니다.`);
+  }
+  return `${yaml}\n`;
+}
+
+function writeVerificationReport(reportPath, report) {
+  writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+}
+
+export function verifyWorkflow(
+  workflow,
+  { mpdPath = null, outputDirectory = null } = {},
+) {
+  if (workflow.missing.length > 0) {
+    throw new Error(
+      `type '${workflow.type}'은 인식했지만 검증에 필요한 파일이 없습니다:\n- ${workflow.missing.join("\n- ")}`,
+    );
+  }
+
+  const targetDirectory = resolve(
+    outputDirectory ?? join(dirname(here), "temp", "verify", workflow.slug),
+  );
+  mkdirSync(targetDirectory, { recursive: true });
+
+  const paths = {
+    source: join(targetDirectory, "MPD.source.yml"),
+    mpd: join(targetDirectory, "MPD.yml"),
+    migrationReport: join(targetDirectory, "MPD.report.json"),
+    riInput: join(targetDirectory, "MPD.ri.yml"),
+    riPrompt: join(targetDirectory, "RI.prompt.txt"),
+    verificationReport: join(targetDirectory, "verification-report.json"),
+  };
+  const report = {
+    format: "assetprompter_helper_verification",
+    version: 1,
+    status: "fail",
+    type: workflow.type,
+    schema_version: workflow.schemaVersion,
+    input: {
+      kind: mpdPath ? "mpd_file" : "authoring_template_schema",
+      path: resolve(mpdPath ?? workflow.templatePath),
+    },
+    checks: {
+      template_resolved: true,
+      source_loaded: false,
+      validator_passed: false,
+      ri_compiler_passed: false,
+      ri_prompt_rendered: false,
+      visual_result_checked: false,
+    },
+    outputs: { ...paths },
+    limitations: [
+      "이미지 생성은 실행하지 않습니다.",
+      "생성된 이미지의 시각적 정확성은 검사하지 않습니다.",
+    ],
+  };
+
+  let stage = "source";
+  try {
+    let sourceText;
+    if (mpdPath) {
+      const resolvedMpdPath = resolve(mpdPath);
+      if (!existsSync(resolvedMpdPath)) {
+        throw new Error(`검증할 MPD 파일을 찾지 못했습니다: ${resolvedMpdPath}`);
+      }
+      sourceText = normalizeMpdSourceText(
+        readFileSync(resolvedMpdPath, "utf8"),
+        resolvedMpdPath,
+      );
+    } else {
+      const templateText = readFileSync(workflow.templatePath, "utf8");
+      sourceText = `${extractMpdYaml(templateText, workflow.templatePath).trim()}\n`;
+    }
+
+    const sourceType = readYamlScalar(sourceText, "type");
+    if (sourceType !== workflow.type) {
+      throw new Error(
+        `선택한 Template type은 '${workflow.type}'이지만 검증할 MPD type은 '${sourceType ?? "없음"}'입니다.`,
+      );
+    }
+    writeFileSync(paths.source, sourceText, "utf8");
+    report.checks.source_loaded = true;
+
+    stage = "validator";
+    const validationStatus = runNodeScript(workflow.validator, [
+      paths.source,
+      "--migrate",
+      "--output",
+      paths.mpd,
+      "--template",
+      workflow.templatePath,
+    ]);
+    if (validationStatus !== 0) {
+      throw new Error(`MPD Validator가 오류 코드 ${validationStatus}로 종료했습니다.`);
+    }
+    report.checks.validator_passed = true;
+
+    stage = "ri_compiler";
+    const compilerStatus = runNodeScript(workflow.riCompiler, [
+      paths.mpd,
+      "--output",
+      paths.riInput,
+    ]);
+    if (compilerStatus !== 0) {
+      throw new Error(`RI Compiler가 오류 코드 ${compilerStatus}로 종료했습니다.`);
+    }
+    report.checks.ri_compiler_passed = true;
+
+    stage = "ri_prompt";
+    const renderedPrompt = renderRiPrompt(
+      readFileSync(workflow.riPrompt, "utf8"),
+      readFileSync(paths.riInput, "utf8"),
+      basename(workflow.riPrompt),
+    );
+    writeFileSync(paths.riPrompt, renderedPrompt, "utf8");
+    report.checks.ri_prompt_rendered = true;
+    report.status = "pass";
+    writeVerificationReport(paths.verificationReport, report);
+    return report;
+  } catch (error) {
+    report.failed_stage = stage;
+    report.error = error.message;
+    writeVerificationReport(paths.verificationReport, report);
+    throw new Error(
+      `자동 검증이 '${stage}' 단계에서 실패했습니다: ${error.message}\n검증 보고서: ${paths.verificationReport}`,
+    );
+  }
 }
 
 async function askChoice(reader, message, choices = ["Y", "N", "R"]) {
@@ -367,17 +506,47 @@ export async function runInteractive(workflow) {
   }
 }
 
+function parseVerificationArguments(args) {
+  const templatePath = args[1];
+  if (!templatePath || templatePath.startsWith("-")) {
+    throw new Error("--verify 뒤에 MPD Authoring Template 경로가 필요합니다.");
+  }
+
+  const options = { templatePath, mpdPath: null, outputDirectory: null };
+  for (let index = 2; index < args.length; index += 1) {
+    const option = args[index];
+    if (option !== "--mpd" && option !== "--output") {
+      throw new Error(`알 수 없는 --verify 옵션입니다: ${option}`);
+    }
+    index += 1;
+    if (!args[index]) throw new Error(`${option} 뒤에 경로가 필요합니다.`);
+    if (option === "--mpd") options.mpdPath = args[index];
+    else options.outputDirectory = args[index];
+  }
+  return options;
+}
+
 async function runCli(args) {
   if (args.length === 0) {
     const workflow = await askWorkflowFromConsole();
     return workflow ? runInteractive(workflow) : 0;
   }
 
+  if (args[0] === "--verify") {
+    const options = parseVerificationArguments(args);
+    const workflow = resolveWorkflow(options.templatePath, here);
+    const report = verifyWorkflow(workflow, options);
+    console.log(`\n[PASS] ${workflow.type} MPD-RI 자동 검증을 통과했습니다.`);
+    console.log(`[보고서] ${report.outputs.verificationReport}`);
+    console.log("이미지 생성과 결과 이미지의 시각적 정확성은 검사하지 않았습니다.");
+    return 0;
+  }
+
   const inspectOnly = args[0] === "--inspect";
   const templatePath = inspectOnly ? args[1] : args[0];
   if (!templatePath || args.length !== (inspectOnly ? 2 : 1)) {
     throw new Error(
-      "사용법: node mpd-ri-helper.mjs [--inspect] <templates 안의 *-mpd-authoring-template.md>",
+      "사용법: node mpd-ri-helper.mjs [--inspect | --verify] <templates 안의 *-mpd-authoring-template.md>",
     );
   }
   const workflow = resolveWorkflow(templatePath, here);
