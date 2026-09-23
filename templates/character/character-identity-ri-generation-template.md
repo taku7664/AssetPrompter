@@ -1,6 +1,6 @@
-# Character Identity RI Generation Template 0.20
+# Character Identity RI Generation Template 0.21
 
-`0.19`를 갱신합니다. `0.20`은 후보의 얼굴·눈·피부·헤어와 Reference에 보이는 머리 실루엣 특징을 패널별로 따로 판정합니다. 체형이나 기준복이 맞아도 정체성이 달라진 후보는 채택하지 않습니다. `0.19`의 5회 정확 입력과 한 단계 완화 규칙은 유지합니다.
+`0.20`을 갱신합니다. `0.21`은 후보가 정면·3/4·측면·후면 전신 네 패널을 실제로 갖췄는지 먼저 판정합니다. 정면 한 장이나 중복 시점을 4면도로 취급하지 않으며, `0.20`의 시각 정체성 판정과 `0.19`의 제공자 완화 규칙을 유지합니다.
 
 ## 목적
 
@@ -18,6 +18,7 @@
 - `{body_reference_garment_block}`: RI 실행 입력의 연령 분류에서 컴파일한 기준복 지시
 - `{body_acceptance_table}`: 생성 뒤 판정기가 전체 MPD에서 읽는 입력이며 이미지 생성기에는 보내지 않음
 - `{reference_identity_acceptance}`: 생성 뒤 Reference와 후보를 직접 비교한 패널별 정체성 판정이며 이미지 생성기에는 보내지 않음
+- `{turnaround_panel_acceptance}`: 생성 뒤 패널 수·순서·시점·전신 포함 여부를 기록하는 판정이며 이미지 생성기에는 보내지 않음
 
 사용자는 Character Reference만 제출할 수 있습니다. 시스템은 RI 생성 전에 MPD 측정값과 범위를 먼저 만들어야 하며, 사용자의 수치 입력이나 체형 가이드 제출을 필수로 요구하면 안 됩니다. `MUST`
 
@@ -98,6 +99,61 @@ measurements:
 - `guided_reference_mpd`: Reference와 MPD에 실제 체형 가이드를 추가합니다. 가이드 파일과 해시가 있을 때만 사용합니다.
 
 직접 생성 방식에서는 체형 가이드를 만들었다고 가장하거나 Prompt 안에 숨은 가이드 조건을 넣으면 안 됩니다. 실제 가이드 입력이 없으면 가이드 관련 문장과 패널을 전부 빼야 합니다. `MUST`
+
+## 4면도 패널 채택 판정
+
+후보를 만든 직후 RI Run은 다른 판정보다 먼저 `turnaround_panel_acceptance`를 기록합니다. 출력에 쓰인 글자나 생성기의 설명이 아니라 실제 이미지에서 인물 수와 시점을 확인합니다. `MUST`
+
+```yaml
+turnaround_panel_acceptance:
+  required_panel_count: 4
+  observed_panel_count: 4
+  required_order: [front, three_quarter, side, back]
+  panels:
+    - expected_view: front
+      observed_position: 1
+      present: pass | fail
+      viewpoint: pass | fail | unmeasurable
+      full_body_uncropped: pass | fail | unmeasurable
+      single_character: pass | fail | unmeasurable
+      neutral_pose: pass | fail | unmeasurable
+    - expected_view: three_quarter
+      observed_position: 2
+      present: pass | fail
+      viewpoint: pass | fail | unmeasurable
+      full_body_uncropped: pass | fail | unmeasurable
+      single_character: pass | fail | unmeasurable
+      neutral_pose: pass | fail | unmeasurable
+    - expected_view: side
+      observed_position: 3
+      present: pass | fail
+      viewpoint: pass | fail | unmeasurable
+      full_body_uncropped: pass | fail | unmeasurable
+      single_character: pass | fail | unmeasurable
+      neutral_pose: pass | fail | unmeasurable
+    - expected_view: back
+      observed_position: 4
+      present: pass | fail
+      viewpoint: pass | fail | unmeasurable
+      full_body_uncropped: pass | fail | unmeasurable
+      single_character: pass | fail | unmeasurable
+      neutral_pose: pass | fail | unmeasurable
+  distinct_required_views: pass | fail | unmeasurable
+  shared_floor_and_scale: pass | fail | unmeasurable
+  verdict: pass | fail | unmeasurable
+  failures: []
+```
+
+- `observed_panel_count`는 머리부터 발바닥까지 한 인물을 담은 독립 시점 영역의 수입니다. 인물 한 명을 크게 그린 이미지는 패널 구분선이나 빈 여백이 있어도 한 패널입니다. `MUST`
+- 정면·3/4·측면·후면이 각각 한 번씩 존재하고 왼쪽부터 `required_order`와 같은 순서일 때만 패널 수와 순서를 통과합니다. 같은 정면을 반복하거나 정면에 가까운 세 시점을 정면·3/4·측면이라고 다시 이름 붙이면 실패입니다. `MUST`
+- `viewpoint`는 실제 얼굴·흉곽·골반·발의 회전 방향을 함께 보고 판정합니다. 출력 안의 글자나 번호만으로 시점을 통과시키면 안 됩니다. `MUST`
+- `full_body_uncropped`는 두개골 윗점부터 양쪽 발바닥까지 모두 보일 때만 통과합니다. 머리 돌출부, 팔, 손, 다리나 발이 화면 밖으로 잘리면 실패입니다. `MUST`
+- `single_character`는 해당 패널에 같은 인물 한 명만 있을 때 통과합니다. Reference 인물이 배경처럼 중복되거나 반신 삽화가 함께 있으면 실패입니다. `MUST`
+- `shared_floor_and_scale`는 네 패널의 바닥선과 공통 배율이 같을 때만 통과합니다. 각 패널을 따로 확대·축소해 전신 높이를 맞춘 결과는 실패입니다. `MUST`
+- 패널 구성 판정을 통과하기 전에는 체형·기준복·정체성의 전체 통과를 기록하지 않습니다. 누락된 패널의 하위 판정은 `pass`가 아니라 `unmeasurable`로 남깁니다. `MUST`
+- 패널 수, 순서, 시점, 전신 포함 여부나 공통 배율 중 하나라도 실패하면 `panel_layout_mismatch`로 기록합니다. 이 오류를 추가·대체 신체 부위의 `structural_mismatch`와 합치지 않습니다. `MUST`
+- 패널 구성 보정은 한 번에 누락·중복·잘림·시점 오류 하나만 바꿉니다. 같은 Reference, MPD, RI 실행 입력, 기준복과 Prompt를 다시 넣고, 보정 뒤 체형·기준복·정체성을 전부 다시 검사합니다. `MUST`
+- 같은 패널 구성 항목을 두 번 보정한 뒤에도 `fail` 또는 `unmeasurable`이면 요구사항을 후보에 맞춰 낮추지 않고 `provider_constraint`로 끝냅니다. `MUST`
 
 ## 연령별 기준복
 
@@ -355,15 +411,16 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 3. 전체 MPD에서 `panel_consistency_plan`을 컴파일하고 네 패널이 공유할 생성값과 적용 패널을 확정합니다. `MUST`
 4. `generation_priorities`를 Prompt의 첫 조건으로 컴파일하고, 구조 개수와 극단 부위와 보상 변경 금지를 일반 조건보다 먼저 둡니다. `MUST`
 5. 첫 후보는 원본 Character Reference와 MPD 수치를 함께 사용해 생성합니다. 가이드 방식일 때만 실제 체형 가이드를 추가합니다. `MUST`
-6. 시스템이 후보와 Reference를 같은 눈금으로 맞춘 뒤 각 측정값과 부위 관계를 패널별로 역측정해 `panel_measurements`를 만듭니다. 가이드 방식이면 가이드도 함께 맞춥니다. `MUST`
-7. 각 패널을 MPD 목표·범위와 먼저 비교하고, 이어서 같은 경로의 패널 간 편차를 `panel_consistency_plan.max_panel_spread`와 비교합니다. 두 판정을 모두 통과해야 합니다. `MUST`
-8. 허용 오차와 패널 간 편차를 모두 통과한 패널·경로 쌍은 RI Run의 `passed_measurements`에 넣습니다. 실패한 패널·경로 쌍은 부위별로 묶어 같은 Run의 `failed_measurements`에 넣습니다. MPD를 고치지 않습니다. `MUST`
-9. 보정 후보는 직전 후보를 편집 대상으로 사용할 수 있지만, 원본 Character Reference와 MPD와 같은 `panel_consistency_plan`을 다시 함께 넣어야 합니다. 가이드 방식이면 같은 가이드도 다시 넣습니다. `MUST`
-10. 한 번의 보정은 서로 독립적인 부위 하나만 바꿉니다. 가슴 보정과 골반·대퇴 보정처럼 경계가 연결된 항목만 한 묶음으로 다룰 수 있습니다. `SHOULD`
-11. 보정 뒤 이전에 통과한 모든 패널·경로 쌍을 다시 잽니다. 다른 패널의 편차가 새로 커지거나 통과 경로가 실패하면 해당 후보를 채택하면 안 됩니다. `MUST`
-12. 같은 부위가 두 번의 보정 뒤에도 허용 오차나 패널 간 편차를 벗어나면 MPD를 결과에 맞추지 않고 `provider_constraint`로 끝냅니다. 생성 전후의 제공자 거부는 부위 보정 횟수와 별도로 정확 입력을 최대 5회 시도하고, 모두 실패하면 한 단계 완화 입력을 최대 5회 시도한 뒤 판정합니다. `MUST`
-13. 체형 판정과 별도로 네 패널의 `body_reference_garment_acceptance`를 채웁니다. 기준복 실패는 한 번에 기준복만 보정하고, 두 번 뒤에도 실패하면 `provider_constraint`로 끝냅니다. `MUST`
-14. Reference의 인물 영역과 후보 패널을 나란히 놓고 `reference_identity_acceptance`를 채웁니다. 정체성 실패는 한 번에 항목 하나만 보정하고, 두 번 뒤에도 실패하면 `provider_constraint`로 끝냅니다. `MUST`
+6. 다른 판정보다 먼저 `turnaround_panel_acceptance`를 채웁니다. 정면·3/4·측면·후면 전신 네 패널을 갖추지 못했으면 누락 패널의 하위 판정을 통과시키지 않습니다. `MUST`
+7. 시스템이 후보와 Reference를 같은 눈금으로 맞춘 뒤 각 측정값과 부위 관계를 패널별로 역측정해 `panel_measurements`를 만듭니다. 가이드 방식이면 가이드도 함께 맞춥니다. `MUST`
+8. 각 패널을 MPD 목표·범위와 먼저 비교하고, 이어서 같은 경로의 패널 간 편차를 `panel_consistency_plan.max_panel_spread`와 비교합니다. 두 판정을 모두 통과해야 합니다. `MUST`
+9. 허용 오차와 패널 간 편차를 모두 통과한 패널·경로 쌍은 RI Run의 `passed_measurements`에 넣습니다. 실패한 패널·경로 쌍은 부위별로 묶어 같은 Run의 `failed_measurements`에 넣습니다. MPD를 고치지 않습니다. `MUST`
+10. 보정 후보는 직전 후보를 편집 대상으로 사용할 수 있지만, 원본 Character Reference와 MPD와 같은 `panel_consistency_plan`을 다시 함께 넣어야 합니다. 가이드 방식이면 같은 가이드도 다시 넣습니다. `MUST`
+11. 한 번의 보정은 서로 독립적인 부위 하나만 바꿉니다. 가슴 보정과 골반·대퇴 보정처럼 경계가 연결된 항목만 한 묶음으로 다룰 수 있습니다. `SHOULD`
+12. 보정 뒤 이전에 통과한 모든 패널·경로 쌍을 다시 잽니다. 다른 패널의 편차가 새로 커지거나 통과 경로가 실패하면 해당 후보를 채택하면 안 됩니다. `MUST`
+13. 같은 부위가 두 번의 보정 뒤에도 허용 오차나 패널 간 편차를 벗어나면 MPD를 결과에 맞추지 않고 `provider_constraint`로 끝냅니다. 생성 전후의 제공자 거부는 부위 보정 횟수와 별도로 정확 입력을 최대 5회 시도하고, 모두 실패하면 한 단계 완화 입력을 최대 5회 시도한 뒤 판정합니다. `MUST`
+14. 체형 판정과 별도로 네 패널의 `body_reference_garment_acceptance`를 채웁니다. 기준복 실패는 한 번에 기준복만 보정하고, 두 번 뒤에도 실패하면 `provider_constraint`로 끝냅니다. `MUST`
+15. Reference의 인물 영역과 후보 패널을 나란히 놓고 `reference_identity_acceptance`를 채웁니다. 정체성 실패는 한 번에 항목 하나만 보정하고, 두 번 뒤에도 실패하면 `provider_constraint`로 끝냅니다. `MUST`
 
 필수 경로가 미확정이라 결과를 검증할 수 없는 RI Run은 Preview입니다. 미확정 경로를 확인할 새 Reference나 사용자 확정값이 들어온 뒤에만 확정 RI 후보로 승격할 수 있습니다. `MUST`
 
@@ -381,6 +438,7 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 
 ## 채택 규칙
 
+- `turnaround_panel_acceptance`에서 정면·3/4·측면·후면 전신 네 패널의 수, 순서, 시점과 공통 배율을 모두 통과해야 합니다. `panel_layout_mismatch`가 남은 후보는 다른 항목이 맞아도 채택하지 않습니다. `MUST`
 - 원본 Reference와 4면도를 나란히 놓고 얼굴과 헤어와 신체 특징을 비교합니다. `MUST`
 - `reference_identity_acceptance`의 모든 적용 가능한 항목과 후보 내부 정체성 일관성이 통과해야 합니다. `identity_mismatch`, `unmeasurable` 또는 `source_conflict`가 남은 후보는 확정 RI로 채택하지 않습니다. `MUST`
 - 추가·대체 신체 부위의 수와 좌우와 몸과의 연결 방식을 원본 Reference와 비교합니다. 한 패널이라도 개수가 다르거나 서로 합쳐졌으면 다른 항목과 관계없이 채택하지 않습니다. `MUST`
@@ -410,6 +468,7 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 - MPD ID와 버전
 - 입력 Reference의 해시와, 사용했다면 체형 가이드의 해시
 - 입력 방식: `direct_reference_mpd` 또는 `guided_reference_mpd`
+- `turnaround_panel_acceptance`, 실제 패널 수와 실패한 패널 구성 항목과 보정 횟수
 - Run에 사용한 `panel_consistency_plan`
 - 패널별 역측정값, 최솟값, 최댓값과 편차를 담은 `panel_measurements`
 - 사용한 체형 기준표 항목 ID와 체형 수치와 허용 오차

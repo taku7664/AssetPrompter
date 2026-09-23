@@ -142,8 +142,8 @@ test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
   assert.match(riPromptText, /여러 Reference 영역이 같은 항목에서 서로 충돌하면 하나를 임의로 고르거나 섞지 마세요/);
 });
 
-test("RI 0.20 Template은 정확 입력 5회 뒤 한 단계만 완화하고 정체성을 따로 판정한다", () => {
-  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.20$/m);
+test("RI 0.21 Template은 4면도 구성과 정체성을 따로 판정한다", () => {
+  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.21$/m);
   assert.match(riTemplateText, /전체 Character MPD가 유일한 원본입니다/);
   assert.match(riTemplateText, /`evidence`, 상세 `unknowns`[\s\S]*이미지 생성기에 보내지 않습니다/);
   assert.match(riTemplateText, /`output_status: preview_only`/);
@@ -179,6 +179,14 @@ test("RI 0.20 Template은 정확 입력 5회 뒤 한 단계만 완화하고 정�
   assert.match(riTemplateText, /정체성만 바꾸고 이미 통과한 체형과 기준복을 다시 검사/);
   assert.match(riTemplateText, /같은 정체성 항목을 두 번 보정한 뒤에도/);
   assert.match(riTemplateText, /source_conflict/);
+  assert.match(riTemplateText, /turnaround_panel_acceptance/);
+  assert.match(riTemplateText, /observed_panel_count: 4/);
+  assert.match(riTemplateText, /required_order: \[front, three_quarter, side, back\]/);
+  assert.match(riTemplateText, /viewpoint: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /full_body_uncropped: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /panel_layout_mismatch/);
+  assert.match(riTemplateText, /패널 구성 판정을 통과하기 전에는 체형·기준복·정체성의 전체 통과를 기록하지 않습니다/);
+  assert.match(riTemplateText, /같은 패널 구성 항목을 두 번 보정한 뒤에도/);
   assert.doesNotMatch(riTemplateText, /\{unknowns_block\}/);
 });
 
