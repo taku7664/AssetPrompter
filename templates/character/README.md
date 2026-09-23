@@ -12,8 +12,6 @@ Character MPD, Character RI 또는 이 폴더의 Template과 Prompt 관련 작�
 - `character-identity-ri-generation-template.md`: Reference와 MPD로 4면도를 생성하고 RI를 만드는 규칙
 - `character-mpd-generation-prompt.md`: 이미지 판독 모델에 파일 전체를 그대로 보내는 MPD 생성용 Prompt
 - `character-ri-generation-prompt.md`: 이미지 생성 모델에 파일 전체를 그대로 보내는 RI 생성용 Prompt
-- `character-mpd-ri-helper.bat`: MPD Prompt 복사, 원문 보존, 0.10 자동 검증·마이그레이션, RI 실행 입력 컴파일과 RI Prompt 복사를 순서대로 안내하는 Windows용 Helper
-- `validate-character-mpd.bat`: `MPD.yml`을 검사하고 원본과 별도의 마이그레이션 결과를 만드는 Windows용 Helper
 - `validate-character-mpd.mjs`: Authoring Template의 표시된 YAML 규격과 MPD를 비교하고 이전 Character MPD를 마이그레이션하는 Script
 - `validate-character-mpd.test.mjs`: 누락 필드, 0.4 구조와 실제 생성 결과의 이전 `distinct_parts` 구조를 검사하는 회귀 Test
 - `compile-character-ri-input.mjs`: 검증된 전체 MPD에서 이미지 생성기에 보낼 `MPD.ri.yml`을 만드는 Compiler
@@ -22,9 +20,7 @@ Character MPD, Character RI 또는 이 폴더의 Template과 Prompt 관련 작�
 
 ## MPD 검사와 마이그레이션
 
-`character-mpd-ri-helper.bat`를 사용하면 2번 단계에서 생성 결과 원문을 `MPD.source.yml`로 보존하고 자동으로 검사합니다. 검사와 마이그레이션을 통과한 전체 명세는 `MPD.yml`에 저장합니다. 이어서 `null`, 빈 구조, 근거와 미확정 상세, 생성에 쓰지 않는 허용 오차를 제거한 `MPD.ri.yml`을 자동으로 만들고, 이 경량본만 RI Prompt에 넣습니다. 검사를 통과하지 못하면 3번 단계로 넘어가지 않습니다.
-
-`MPD.yml`을 같은 폴더에 둔 뒤 `validate-character-mpd.bat`를 실행하세요. 다른 파일을 검사하려면 그 파일을 Batch 파일 위로 끌어다 놓으세요.
+`../mpd-ri-helper.bat`에 `character-mpd-authoring-template.md`를 끌어다 놓으세요. 2번 단계에서는 생성 결과 원문을 `temp/helper/character/MPD.source.yml`로 보존하고 자동으로 검사합니다. 검사와 마이그레이션을 통과한 전체 명세는 같은 작업 폴더의 `MPD.yml`에 저장합니다. 이어서 `null`, 빈 구조, 근거와 미확정 상세, 생성에 쓰지 않는 허용 오차를 제거한 `MPD.ri.yml`을 자동으로 만들고, 이 경량본만 RI Prompt에 넣습니다. 검사를 통과하지 못하면 3번 단계로 넘어가지 않습니다.
 
 Validator는 원본을 바꾸지 않습니다. `MPD.yml`을 검사하면 `MPD.migrated.yml`에 결과를 저장하고, 제거한 경로와 원래 값은 `MPD.migrated.report.json`에 저장합니다. `character-mpd-authoring-template.md`에서 표시된 YAML 블록을 현재 규격으로 읽고, 빠진 필드를 채우며 Template에 없는 필드를 마이그레이션 결과에서 제거합니다. Character MPD 0.4의 수치 구조와 이전 `distinct_parts` 필드명은 현재 구조로 옮깁니다. 타입이 충돌하거나 의미를 알 수 없는 값은 원문에 남기고 오류나 경고로 알려 줍니다.
 

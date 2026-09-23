@@ -23,7 +23,10 @@
 
 ## Helper와 Validator 호환 규격
 
-- `character-mpd-ri-helper.bat`, `character-mpd-generation-prompt.md`, `character-ri-generation-prompt.md`, `validate-character-mpd.mjs`, `compile-character-ri-input.mjs`는 같은 폴더에 둡니다. 파일명을 바꾸려면 Helper도 함께 고쳐야 합니다. `MUST`
+- 공용 실행 진입점은 `templates/mpd-ri-helper.bat`이며, 사용자가 MPD Authoring Template을 끌어다 놓으면 Template YAML의 `type`과 `schema_version`을 읽어야 합니다. `MUST`
+- Character 폴더에는 `character-mpd-generation-prompt.md`, `character-ri-generation-prompt.md`, `validate-character-mpd.mjs`, `compile-character-ri-input.mjs`를 둡니다. 공용 Helper는 `type: character`를 읽고 이 파일들을 선택합니다. `MUST`
+- Character 폴더에 전용 Batch 진입점을 두지 않습니다. 사용자는 `templates/mpd-ri-helper.bat`에 Character MPD Authoring Template을 끌어다 놓습니다. `MUST`
+- Helper 작업 중간물은 `temp/helper/character/`에 두며 Template 폴더에 생성하지 않습니다. `MUST`
 - MPD 생성 결과는 코드 펜스를 제외했을 때 `format: assetprompter_mpd`로 시작해야 합니다. `MUST`
 - Character MPD의 현재 필드 규격은 `character-mpd-authoring-template.md`의 `assetprompter-schema-root`와 `assetprompter-schema-path` 주석이 붙은 YAML 블록에 둡니다. Validator는 이 블록들을 직접 읽어 최상위 필드와 배열 항목 필드를 비교합니다. `MUST`
 - MPD 생성 Prompt의 YAML 골격은 Authoring Template의 `assetprompter-schema-root`와 같은 필드 구조를 유지해야 합니다. Validator 회귀 Test로 두 구조를 비교합니다. `MUST`

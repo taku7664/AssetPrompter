@@ -1,0 +1,400 @@
+#!/usr/bin/env node
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const RI_INPUT_MARKER = "{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}";
+
+function readYamlScalar(yaml, key) {
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = yaml.match(
+    new RegExp(
+      `^${escapedKey}:\\s*(?:"([^"]*)"|'([^']*)'|([^\\s#]+))\\s*(?:#.*)?$`,
+      "m",
+    ),
+  );
+  return match ? (match[1] ?? match[2] ?? match[3]) : null;
+}
+
+function extractMpdYaml(templateText, label) {
+  const normalized = templateText.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+  const blocks = [...normalized.matchAll(/```ya?ml[^\n]*\n([\s\S]*?)\n```/gi)].map(
+    (match) => match[1],
+  );
+  const yaml = blocks.find(
+    (block) =>
+      readYamlScalar(block, "format") === "assetprompter_mpd" &&
+      readYamlScalar(block, "type") !== null,
+  );
+  if (!yaml) {
+    throw new Error(`${label}에서 format과 type이 있는 MPD YAML 블록을 찾지 못했습니다.`);
+  }
+  return yaml;
+}
+
+function isInsideRoot(path, root) {
+  const candidate = relative(root, path);
+  return candidate !== "" && !candidate.startsWith("..") && !isAbsolute(candidate);
+}
+
+export function typeToSlug(type) {
+  return type.replaceAll("_", "-");
+}
+
+export function normalizeTemplateInput(value) {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+export function inspectAuthoringTemplate(templatePath, templatesRoot = here) {
+  const root = resolve(templatesRoot);
+  const selectedPath = resolve(templatePath);
+  if (!existsSync(selectedPath)) {
+    throw new Error(`Template 파일을 찾지 못했습니다: ${selectedPath}`);
+  }
+  if (!isInsideRoot(selectedPath, root)) {
+    throw new Error(`templates 폴더 안의 MPD Authoring Template만 사용할 수 있습니다: ${selectedPath}`);
+  }
+
+  const yaml = extractMpdYaml(readFileSync(selectedPath, "utf8"), selectedPath);
+  const format = readYamlScalar(yaml, "format");
+  const type = readYamlScalar(yaml, "type");
+  const schemaVersion = readYamlScalar(yaml, "schema_version");
+  if (format !== "assetprompter_mpd") {
+    throw new Error("Template의 format은 assetprompter_mpd여야 합니다.");
+  }
+  if (!type || !/^[a-z][a-z0-9_]*$/.test(type)) {
+    throw new Error(`Template의 type을 읽을 수 없습니다: ${type ?? "없음"}`);
+  }
+  if (!schemaVersion) {
+    throw new Error("Template의 schema_version을 읽을 수 없습니다.");
+  }
+
+  const slug = typeToSlug(type);
+  const nameMatch = basename(selectedPath).match(/^(.+)-mpd-authoring-template\.md$/i);
+  if (!nameMatch) {
+    throw new Error("파일명이 <type>-mpd-authoring-template.md 형식이어야 합니다.");
+  }
+  const templatePrefix = nameMatch[1].toLowerCase();
+  if (templatePrefix !== slug) {
+    throw new Error(
+      `Template의 type '${type}'과 파일 접두어 '${templatePrefix}'가 서로 맞지 않습니다.`,
+    );
+  }
+
+  return { templatePath: selectedPath, type, slug, templatePrefix, schemaVersion };
+}
+
+export function resolveWorkflow(templatePath, templatesRoot = here) {
+  const inspected = inspectAuthoringTemplate(templatePath, templatesRoot);
+  const typeDirectory = dirname(inspected.templatePath);
+  const names = {
+    mpdPrompt: `${inspected.templatePrefix}-mpd-generation-prompt.md`,
+    riPrompt: `${inspected.templatePrefix}-ri-generation-prompt.md`,
+    validator: `validate-${inspected.templatePrefix}-mpd.mjs`,
+    riCompiler: `compile-${inspected.templatePrefix}-ri-input.mjs`,
+  };
+  const paths = Object.fromEntries(
+    Object.entries(names).map(([key, name]) => [key, join(typeDirectory, name)]),
+  );
+  const missing = Object.entries(paths)
+    .filter(([, path]) => !existsSync(path))
+    .map(([key]) => names[key]);
+
+  return {
+    ...inspected,
+    ...paths,
+    missing,
+    outputDirectory: join(dirname(resolve(templatesRoot)), "temp", "helper", inspected.slug),
+  };
+}
+
+function runPowerShell(script, environment = {}, stdio = "ignore") {
+  return spawnSync(
+    "powershell.exe",
+    ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+    {
+      env: { ...process.env, ...environment },
+      stdio,
+    },
+  );
+}
+
+function copyFileToClipboard(path) {
+  const result = runPowerShell(
+    "$text = [System.IO.File]::ReadAllText($env:AP_CLIPBOARD_FILE, [System.Text.Encoding]::UTF8); Set-Clipboard -Value $text",
+    { AP_CLIPBOARD_FILE: path },
+  );
+  if (result.status !== 0) {
+    throw new Error(`클립보드에 파일을 복사하지 못했습니다: ${path}`);
+  }
+}
+
+function saveClipboardMpd(path) {
+  return runPowerShell(
+    "$content = Get-Clipboard -Raw; if ([string]::IsNullOrWhiteSpace($content)) { exit 10 }; $content = $content.Trim(); $content = [regex]::Replace($content, '(?i)\\A```(?:yaml|yml)?[ \\t]*\\r?\\n', ''); $content = [regex]::Replace($content, '\\r?\\n```[ \\t]*\\z', ''); if ($content -notmatch '\\Aformat:\\s*assetprompter_mpd\\s*(?:\\r?\\n|\\z)') { exit 11 }; $lf = [char]10; $content = $content -replace '\\r\\n?', $lf; [System.IO.File]::WriteAllText($env:AP_MPD_SOURCE, $content.TrimEnd() + $lf, [System.Text.UTF8Encoding]::new($false))",
+    { AP_MPD_SOURCE: path },
+  ).status;
+}
+
+function copyRiPromptToClipboard(promptPath, riInputPath) {
+  const prompt = readFileSync(promptPath, "utf8");
+  const markerCount = prompt.split(RI_INPUT_MARKER).length - 1;
+  if (markerCount !== 1) {
+    throw new Error(
+      `${basename(promptPath)}에는 RI 실행 입력 자리표시자가 정확히 한 번 있어야 합니다. 현재 ${markerCount}개입니다.`,
+    );
+  }
+  const result = runPowerShell(
+    "$prompt = [System.IO.File]::ReadAllText($env:AP_RI_PROMPT, [System.Text.Encoding]::UTF8); $riInput = [System.IO.File]::ReadAllText($env:AP_RI_INPUT, [System.Text.Encoding]::UTF8).Trim(); Set-Clipboard -Value $prompt.Replace($env:AP_RI_MARKER, $riInput)",
+    {
+      AP_RI_PROMPT: promptPath,
+      AP_RI_INPUT: riInputPath,
+      AP_RI_MARKER: RI_INPUT_MARKER,
+    },
+  );
+  if (result.status !== 0) {
+    throw new Error("RI 생성용 Prompt를 클립보드에 복사하지 못했습니다.");
+  }
+}
+
+function runNodeScript(scriptPath, args) {
+  const result = spawnSync(process.execPath, [scriptPath, ...args], { stdio: "inherit" });
+  return result.status ?? 1;
+}
+
+async function askChoice(reader, message, choices = ["Y", "N", "R"]) {
+  const allowed = new Set(choices);
+  while (true) {
+    const answer = (
+      await reader.question(`${message} [${choices.join("/")}] `)
+    ).trim().toUpperCase();
+    if (allowed.has(answer)) return answer;
+    console.log(`${choices.join(", ")} 중 하나만 입력하세요. 삐 소리는 나지 않습니다.`);
+  }
+}
+
+async function askWorkflowFromConsole() {
+  const reader = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    while (true) {
+      const answer = await reader.question(
+        "MPD Authoring Template 파일을 이 창으로 끌어다 놓거나 경로를 직접 입력한 뒤 Enter를 누르세요.\n> ",
+      );
+      const templatePath = normalizeTemplateInput(answer);
+      if (!templatePath) {
+        console.log("Template 파일 경로가 비어 있습니다.");
+        continue;
+      }
+      try {
+        return resolveWorkflow(templatePath, here);
+      } catch (error) {
+        console.log(`\n[오류] ${error.message}`);
+        const choice = await askChoice(
+          reader,
+          "다른 Template 경로를 다시 입력하려면 R, 종료하려면 N을 입력하세요.",
+          ["R", "N"],
+        );
+        if (choice === "N") return null;
+      }
+    }
+  } finally {
+    reader.close();
+  }
+}
+
+function inspectGeneratedMpd(path) {
+  const yaml = readFileSync(path, "utf8");
+  return {
+    format: readYamlScalar(yaml, "format"),
+    type: readYamlScalar(yaml, "type"),
+  };
+}
+
+async function completeMpdPhase(workflow, reader, mpdSource, mpdOutput) {
+  while (true) {
+    copyFileToClipboard(workflow.mpdPrompt);
+    console.log("\n[1/4] MPD 생성용 Template Prompt를 클립보드에 복사했습니다.");
+    console.log("대상 이미지를 이 Prompt와 같이 첨부해 MPD를 산출하세요.");
+
+    while (true) {
+      const stepOneChoice = await askChoice(
+        reader,
+        "MPD 산출을 마쳤으면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
+      );
+      if (stepOneChoice === "N") return "cancelled";
+      if (stepOneChoice === "R") {
+        copyFileToClipboard(workflow.mpdPrompt);
+        console.log("[재복사] MPD 생성용 Template Prompt를 클립보드에 다시 복사했습니다.");
+        continue;
+      }
+      break;
+    }
+
+    let retryMpdGeneration = false;
+    while (true) {
+      console.log("\n[2/4] 산출한 MPD의 YAML 코드 블록 전체를 클립보드에 복사하세요.");
+      console.log(
+        `Y를 누르면 원문을 보존하고 ${workflow.type} MPD Schema ${workflow.schemaVersion} 규격을 검사합니다.`,
+      );
+      const stepTwoChoice = await askChoice(
+        reader,
+        "클립보드 복사를 마쳤으면 Y, 취소하려면 N, MPD 생성을 다시 하려면 R을 입력하세요.",
+      );
+      if (stepTwoChoice === "N") return "cancelled";
+      if (stepTwoChoice === "R") {
+        retryMpdGeneration = true;
+        break;
+      }
+
+      const clipboardStatus = saveClipboardMpd(mpdSource);
+      if (clipboardStatus !== 0) {
+        if (clipboardStatus === 10) console.log("\n[오류] 클립보드가 비어 있습니다.");
+        else if (clipboardStatus === 11) {
+          console.log("\n[오류] format: assetprompter_mpd로 시작하는 YAML을 찾지 못했습니다.");
+        } else console.log(`\n[오류] 클립보드를 저장하지 못했습니다. 오류 코드: ${clipboardStatus}`);
+        continue;
+      }
+
+      const generated = inspectGeneratedMpd(mpdSource);
+      if (generated.format !== "assetprompter_mpd" || generated.type !== workflow.type) {
+        console.log(
+          `\n[오류] 선택한 Template type은 '${workflow.type}'이지만 클립보드 MPD type은 '${generated.type ?? "없음"}'입니다.`,
+        );
+        continue;
+      }
+
+      console.log(`\n현재 ${workflow.type} MPD Authoring Template 규격을 검사하고 필요한 필드를 마이그레이션합니다.`);
+      const validationStatus = runNodeScript(workflow.validator, [
+        mpdSource,
+        "--migrate",
+        "--output",
+        mpdOutput,
+        "--template",
+        workflow.templatePath,
+      ]);
+      if (validationStatus !== 0) {
+        console.log("\n[오류] MPD가 현재 Authoring Template 규격 검사를 통과하지 못했습니다.");
+        console.log("화면 오류를 확인한 뒤 결과를 다시 복사하거나 R로 MPD 생성을 다시 하세요.");
+        continue;
+      }
+      return "completed";
+    }
+
+    if (retryMpdGeneration) {
+      console.log("\n[재시도] MPD 생성 단계로 돌아갑니다.");
+    }
+  }
+}
+
+export async function runInteractive(workflow) {
+  if (workflow.missing.length > 0) {
+    throw new Error(
+      `type '${workflow.type}'은 인식했지만 실행에 필요한 파일이 없습니다:\n- ${workflow.missing.join("\n- ")}`,
+    );
+  }
+
+  mkdirSync(workflow.outputDirectory, { recursive: true });
+  const mpdSource = join(workflow.outputDirectory, "MPD.source.yml");
+  const mpdOutput = join(workflow.outputDirectory, "MPD.yml");
+  const riInput = join(workflow.outputDirectory, "MPD.ri.yml");
+  const reader = createInterface({ input: process.stdin, output: process.stdout });
+
+  try {
+    console.log(`\n[선택] ${workflow.type} / MPD Schema ${workflow.schemaVersion}`);
+    console.log(`[작업 폴더] ${workflow.outputDirectory}`);
+
+    while (true) {
+      const mpdResult = await completeMpdPhase(workflow, reader, mpdSource, mpdOutput);
+      if (mpdResult === "cancelled") {
+        console.log("\n작업을 취소했습니다.");
+        return 0;
+      }
+
+      console.log("\n검증을 통과한 MPD.yml을 저장했습니다.");
+      console.log("모델 원문은 MPD.source.yml, 제거값은 MPD.report.json에 남겼습니다.");
+      console.log("\nRI 생성에 필요한 값만 MPD.ri.yml로 컴파일합니다.");
+      if (runNodeScript(workflow.riCompiler, [mpdOutput, "--output", riInput]) !== 0) {
+        throw new Error("RI 실행 입력을 만들지 못했습니다.");
+      }
+
+      copyRiPromptToClipboard(workflow.riPrompt, riInput);
+      console.log("\n[3/4] 경량 RI 실행 입력을 포함한 생성용 Template Prompt를 클립보드에 복사했습니다.");
+      console.log("대상 이미지를 이 Prompt와 같이 첨부해 RI를 산출하세요.");
+      while (true) {
+        const stepThreeChoice = await askChoice(
+          reader,
+          "RI 산출을 마쳤으면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
+        );
+        if (stepThreeChoice === "N") {
+          console.log("\n작업을 취소했습니다.");
+          return 0;
+        }
+        if (stepThreeChoice === "R") {
+          copyRiPromptToClipboard(workflow.riPrompt, riInput);
+          console.log("[재복사] RI 생성용 Template Prompt를 클립보드에 다시 복사했습니다.");
+          continue;
+        }
+        break;
+      }
+
+      console.log("\n[4/4] 원본 Reference와 결과물을 나란히 놓고 결과물이 제대로 나왔는지 확인하세요.");
+      const finalChoice = await askChoice(
+        reader,
+        "확인을 마쳤으면 Y, 취소하려면 N, 같은 Template으로 처음부터 다시 하려면 R을 입력하세요.",
+      );
+      if (finalChoice === "R") {
+        console.log("\n[재시작] 같은 Template으로 처음부터 다시 시작합니다.");
+        continue;
+      }
+      if (finalChoice === "N") console.log("\n작업을 취소했습니다.");
+      else console.log("\n작업을 완료했습니다.");
+      return 0;
+    }
+  } finally {
+    reader.close();
+  }
+}
+
+async function runCli(args) {
+  if (args.length === 0) {
+    const workflow = await askWorkflowFromConsole();
+    return workflow ? runInteractive(workflow) : 0;
+  }
+
+  const inspectOnly = args[0] === "--inspect";
+  const templatePath = inspectOnly ? args[1] : args[0];
+  if (!templatePath || args.length !== (inspectOnly ? 2 : 1)) {
+    throw new Error(
+      "사용법: node mpd-ri-helper.mjs [--inspect] <templates 안의 *-mpd-authoring-template.md>",
+    );
+  }
+  const workflow = resolveWorkflow(templatePath, here);
+  if (inspectOnly) {
+    console.log(JSON.stringify(workflow, null, 2));
+    return workflow.missing.length === 0 ? 0 : 2;
+  }
+  return runInteractive(workflow);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runCli(process.argv.slice(2))
+    .then((status) => {
+      process.exitCode = status;
+    })
+    .catch((error) => {
+      console.error(`\n[오류] ${error.message}`);
+      process.exitCode = 1;
+    });
+}

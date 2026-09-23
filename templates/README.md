@@ -2,6 +2,25 @@
 
 이 폴더에는 AssetPrompter가 다루는 여섯 종류의 MPD와 RI 작성 규격이 있습니다.
 
+## 공용 MPD·RI Helper
+
+`mpd-ri-helper.bat`를 먼저 실행한 뒤, 열린 창에 사용할 `*-mpd-authoring-template.md`를 끌어다 놓거나 파일 경로를 직접 입력·붙여넣고 Enter를 누르세요. Template 파일을 `mpd-ri-helper.bat` 위에 직접 끌어다 놓아도 됩니다. Helper는 Template의 MPD YAML에서 `type`과 `schema_version`을 읽고 해당 유형 폴더의 생성 Prompt, Validator와 RI Compiler를 선택합니다. 작업 중간물은 저장소의 `temp/helper/<type-slug>/`에 저장합니다.
+
+생성 단계의 `[Y/N/R]`에서 `R`을 누르면 해당 Prompt를 다시 복사하거나 이전 생성 단계로 돌아갑니다. 마지막 결과 확인에서 `R`을 누르면 같은 Template으로 전체 과정을 처음부터 다시 시작합니다.
+
+현재 전체 흐름을 실행할 파일이 모두 갖춰진 유형은 Character입니다. 다른 유형도 `type`은 인식하지만 생성 Prompt, Validator 또는 Compiler가 없으면 빠진 파일명을 보여 주고 중단합니다.
+
+현재 Helper는 Character처럼 외부 이미지 생성 모델로 RI를 만드는 흐름만 처리합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 현재 구현은 같은 유형 폴더에서 다음 네 파일을 찾습니다.
+
+- `<type>-mpd-generation-prompt.md`
+- `<type>-ri-generation-prompt.md`
+- `validate-<type>-mpd.mjs`
+- `compile-<type>-ri-input.mjs`
+
+RI 생성 Prompt에는 `{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}`를 정확히 한 번 둡니다.
+
+이 네 파일은 현재 Helper 구현의 요구사항이지 모든 RI 유형의 공통 계약이 아닙니다. 원본 채택, crop/Atlas 조립과 수치 렌더링처럼 이미지 생성 Prompt가 필요 없는 유형에 빈 Prompt를 만들어 맞추면 안 됩니다. 해당 유형의 조립 경로를 먼저 정한 뒤 Helper가 그 경로를 지원할 때 연결합니다.
+
 | 종류 | MPD 한 개가 설명하는 대상 | RI 형태 | 현재 버전 |
 | --- | --- | --- | --- |
 | [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.12 |

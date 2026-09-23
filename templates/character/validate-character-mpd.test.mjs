@@ -21,7 +21,7 @@ const authoringPath = join(here, "character-mpd-authoring-template.md");
 const authoringText = readFileSync(authoringPath, "utf8");
 const schema = extractTemplateSchema(authoringText, authoringPath);
 const canonical = schema.root;
-const helperText = readFileSync(join(here, "character-mpd-ri-helper.bat"), "utf8");
+const helperText = readFileSync(join(here, "..", "mpd-ri-helper.mjs"), "utf8");
 const riPromptText = readFileSync(join(here, "character-ri-generation-prompt.md"), "utf8");
 const riTemplateText = readFileSync(
   join(here, "character-identity-ri-generation-template.md"),
@@ -101,25 +101,24 @@ test("Template의 배열 항목 필드를 바꾸면 코드 수정 없이 검사�
   assert.deepEqual(validateCharacterMpd(document, changedSchema).errors, []);
 });
 
-test("생성 Helper의 2번 단계가 원문을 보존하고 0.10 검증 결과만 MPD.yml로 만든다", () => {
-  assert.match(helperText, /set "MPD_SOURCE=%~dp0MPD\.source\.yml"/);
+test("공용 Helper의 2번 단계가 원문을 보존하고 선택한 Template으로 MPD.yml을 만든다", () => {
+  assert.match(helperText, /"MPD\.source\.yml"/);
   assert.match(
     helperText,
-    /node\.exe "%VALIDATOR%" "%MPD_SOURCE%" --migrate --output "%MPD_OUTPUT%"/,
+    /"--migrate",[\s\S]*"--output",[\s\S]*"--template",[\s\S]*workflow\.templatePath/,
   );
-  assert.match(helperText, /if errorlevel 1[\s\S]*goto :save_mpd/);
-  assert.match(helperText, /\$lf = \[char\]10/);
+  assert.match(helperText, /generated\.type !== workflow\.type/);
   assert.doesNotMatch(helperText, /^choice\s/im);
 });
 
-test("생성 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
-  assert.match(helperText, /set "RI_INPUT=%~dp0MPD\.ri\.yml"/);
+test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
+  assert.match(helperText, /"MPD\.ri\.yml"/);
   assert.match(
     helperText,
-    /node\.exe "%RI_COMPILER%" "%MPD_OUTPUT%" --output "%RI_INPUT%"/,
+    /runNodeScript\(workflow\.riCompiler, \[mpdOutput, "--output", riInput\]\)/,
   );
-  assert.match(helperText, /ReadAllText\(\$env:RI_INPUT/);
-  assert.doesNotMatch(helperText, /ReadAllText\(\$env:MPD_OUTPUT/);
+  assert.match(helperText, /AP_RI_INPUT: riInputPath/);
+  assert.doesNotMatch(helperText, /AP_RI_INPUT: mpdOutput/);
 
   const marker = "{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}";
   assert.equal(riPromptText.split(marker).length - 1, 1);
