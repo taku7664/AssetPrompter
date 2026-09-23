@@ -127,15 +127,26 @@ test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
   assert.match(riPromptText, /한 부위의 극단값을 전체 체형 유형으로 일반화하지 마세요/);
   assert.match(riPromptText, /생략된 부위는 새로운 시각적 극단으로 만들지 마세요/);
   assert.match(riPromptText, /declared_age_group이 unknown이면 RI 생성에서 adult로 해석/);
+  assert.match(riPromptText, /하나의 공유 체형 리그/);
+  assert.match(riPromptText, /head_count와 세로 기준점은 네 패널이 같은 생성값/);
+  assert.match(riPromptText, /정면과 후면 패널은 같은 frontal_widths_in_skull_widths/);
+  assert.match(riPromptText, /각 패널을 서로 독립적인 캐릭터로 만들지 마세요/);
 });
 
-test("RI 0.13 Template은 경량 입력과 단일 시점의 한계를 분리한다", () => {
-  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.13$/m);
+test("RI 0.14 Template은 경량 입력, 단일 시점과 패널 간 체형 일관성을 분리한다", () => {
+  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.14$/m);
   assert.match(riTemplateText, /전체 Character MPD가 유일한 원본입니다/);
   assert.match(riTemplateText, /`evidence`, 상세 `unknowns`[\s\S]*이미지 생성기에 보내지 않습니다/);
   assert.match(riTemplateText, /`output_status: preview_only`/);
   assert.match(riTemplateText, /한 부위의 극단값을 전체 체형 유형으로 일반화하면 안 됩니다/);
-  assert.match(riTemplateText, /단일 3\/4 Reference의 화면 외곽을 정면 너비와 측면 깊이로 동시에 확장하는 것을 금지/);
+  assert.match(riTemplateText, /단일 3\/4 Reference는 대응하는 3\/4 패널의 시각 비교 근거로 사용하되, 보이지 않은 측면 깊이와 후면 돌출량을 확정하지 않습니다/);
+  assert.match(riTemplateText, /panel_consistency_plan/);
+  assert.match(riTemplateText, /범위 폭의 절반/);
+  assert.match(riTemplateText, /panel_measurements/);
+  assert.match(riTemplateText, /`head_count`와 값이 있는 `landmarks_normalized`는 네 패널/);
+  assert.match(riTemplateText, /정면 너비와 어깨 기울기는 정면과 후면/);
+  assert.match(riTemplateText, /원본 MPD 범위 통과와 패널 간 일관성 통과는 서로 다른 판정/);
+  assert.match(riTemplateText, /서로 다른 후보의 패널을 섞거나 패널별 배율을 바꿔 편차를 숨긴 결과/);
   assert.match(riTemplateText, /근거가 없는 부위가 생성 결과의 새로운 시각적 극단이 되면 확정 RI로 채택하지 않습니다/);
   assert.doesNotMatch(riTemplateText, /\{unknowns_block\}/);
 });

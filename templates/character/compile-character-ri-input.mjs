@@ -7,7 +7,11 @@ import { pathToFileURL } from "node:url";
 import { parseYamlText, serializeYaml } from "./validate-character-mpd.mjs";
 
 const RI_INPUT_FORMAT = "assetprompter_character_ri_input";
-const COMPILER_VERSION = "0.1";
+const COMPILER_VERSION = "0.2";
+const PANEL_PLAN_FORMAT = "assetprompter_character_panel_consistency_plan";
+const ALL_PANELS = ["front", "three_quarter", "side", "back"];
+const FRONTAL_PANELS = ["front", "back"];
+const SIDE_PANEL = ["side"];
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -83,6 +87,144 @@ function attachPriorities(compiledRoot, priorities) {
   if (isPlainObject(guide)) guide.generation_priorities = priorities;
 }
 
+function measurementValue(value) {
+  if (!isPlainObject(value)) return undefined;
+  if (typeof value.target === "number") return value.target;
+  if (typeof value.min === "number" && typeof value.max === "number") {
+    return Number(((value.min + value.max) / 2).toFixed(12));
+  }
+  return undefined;
+}
+
+function perMeasurementTolerance(acceptance, path) {
+  if (!Array.isArray(acceptance?.per_measurement)) return undefined;
+  const override = acceptance.per_measurement.find((item) => item?.path === path);
+  return typeof override?.max_absolute_error === "number"
+    ? override.max_absolute_error
+    : undefined;
+}
+
+function panelSpread(value, acceptance, path, commonToleranceKey) {
+  const override = perMeasurementTolerance(acceptance, path);
+  if (typeof value?.min === "number" && typeof value?.max === "number") {
+    const halfRange = Number(((value.max - value.min) / 2).toFixed(12));
+    return typeof override === "number" ? Math.min(halfRange, override) : halfRange;
+  }
+  if (typeof value?.target !== "number") return undefined;
+  if (typeof override === "number") return override;
+  const common = acceptance?.[commonToleranceKey];
+  return typeof common === "number" ? common : undefined;
+}
+
+function addMeasurement(plan, value, path, applicablePanels, acceptance, toleranceKey) {
+  const generationValue = measurementValue(value);
+  if (generationValue === undefined) return;
+  const measurement = {
+    path,
+    generation_value: generationValue,
+    applicable_panels: applicablePanels,
+  };
+  const spread = panelSpread(value, acceptance, path, toleranceKey);
+  if (spread !== undefined) measurement.max_panel_spread = spread;
+  plan.push(measurement);
+}
+
+function addMeasurementGroup(plan, group, basePath, panels, acceptance, toleranceKey) {
+  if (!isPlainObject(group)) return;
+  for (const [name, value] of Object.entries(group)) {
+    addMeasurement(plan, value, `${basePath}.${name}`, panels, acceptance, toleranceKey);
+  }
+}
+
+function addRegionalMeasurements(plan, value, path, acceptance) {
+  if (!isPlainObject(value)) return;
+  if (measurementValue(value) !== undefined) {
+    const isDepth = path.endsWith("front_projection_beyond_ribcage");
+    const isVertical = path.includes(".vertical_extent_normalized.");
+    addMeasurement(
+      plan,
+      value,
+      path,
+      isDepth ? SIDE_PANEL : isVertical ? ALL_PANELS : FRONTAL_PANELS,
+      acceptance,
+      isDepth
+        ? "max_depth_error_in_skull_widths"
+        : isVertical
+          ? "max_vertical_landmark_error"
+          : "max_width_error_in_skull_widths",
+    );
+    return;
+  }
+  for (const [name, child] of Object.entries(value)) {
+    addRegionalMeasurements(plan, child, `${path}.${name}`, acceptance);
+  }
+}
+
+export function compileCharacterPanelConsistencyPlan(sourceGuide) {
+  if (!isPlainObject(sourceGuide)) return undefined;
+  const acceptance = sourceGuide.acceptance;
+  const measurements = [];
+  const basePath = "identity.body.proportion_guide";
+
+  addMeasurement(
+    measurements,
+    sourceGuide.head_count,
+    `${basePath}.head_count`,
+    ALL_PANELS,
+    acceptance,
+    "max_head_count_error",
+  );
+  addMeasurementGroup(
+    measurements,
+    sourceGuide.landmarks_normalized,
+    `${basePath}.landmarks_normalized`,
+    ALL_PANELS,
+    acceptance,
+    "max_vertical_landmark_error",
+  );
+  addMeasurementGroup(
+    measurements,
+    sourceGuide.frontal_widths_in_skull_widths,
+    `${basePath}.frontal_widths_in_skull_widths`,
+    FRONTAL_PANELS,
+    acceptance,
+    "max_width_error_in_skull_widths",
+  );
+  addMeasurementGroup(
+    measurements,
+    sourceGuide.shoulder_slope_degrees,
+    `${basePath}.shoulder_slope_degrees`,
+    FRONTAL_PANELS,
+    acceptance,
+    "max_shoulder_slope_error_degrees",
+  );
+  addMeasurementGroup(
+    measurements,
+    sourceGuide.lateral_depths_in_skull_widths,
+    `${basePath}.lateral_depths_in_skull_widths`,
+    SIDE_PANEL,
+    acceptance,
+    "max_depth_error_in_skull_widths",
+  );
+  addMeasurementGroup(
+    measurements,
+    sourceGuide.derived_ratios,
+    `${basePath}.derived_ratios`,
+    FRONTAL_PANELS,
+    acceptance,
+    "max_derived_ratio_error",
+  );
+  addRegionalMeasurements(
+    measurements,
+    sourceGuide.regional_constraints,
+    `${basePath}.regional_constraints`,
+    acceptance,
+  );
+
+  if (measurements.length === 0) return undefined;
+  return { format: PANEL_PLAN_FORMAT, version: 1, measurements };
+}
+
 export function compileCharacterRiInput(source) {
   if (!isPlainObject(source)) {
     throw new Error("Character MPD의 최상위 값은 객체여야 합니다.");
@@ -96,6 +238,7 @@ export function compileCharacterRiInput(source) {
 
   const identitySource = structuredClone(source.identity ?? {});
   const guide = identitySource?.body?.proportion_guide;
+  const panelConsistencyPlan = compileCharacterPanelConsistencyPlan(guide);
   let originalPriorities;
   if (isPlainObject(guide)) {
     originalPriorities = structuredClone(guide.generation_priorities);
@@ -115,6 +258,7 @@ export function compileCharacterRiInput(source) {
     },
     reference_ids: uniqueStrings(source.references?.map((reference) => reference?.id)),
     identity: identitySource,
+    panel_consistency_plan: panelConsistencyPlan,
     output_status:
       Array.isArray(source.unknowns) && source.unknowns.length > 0 ? "preview_only" : undefined,
   });

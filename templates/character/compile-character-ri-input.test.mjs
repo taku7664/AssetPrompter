@@ -92,7 +92,7 @@ test("전체 MPD에서 RI 생성에 필요한 값만 컴파일한다", () => {
   const output = compileCharacterRiInput(source);
 
   assert.equal(output.format, "assetprompter_character_ri_input");
-  assert.equal(output.compiler_version, "0.1");
+  assert.equal(output.compiler_version, "0.2");
   assert.deepEqual(output.source_mpd, {
     id: "character-01",
     schema_version: "0.10",
@@ -122,9 +122,97 @@ test("전체 MPD에서 RI 생성에 필요한 값만 컴파일한다", () => {
       "identity.body.proportion_guide.frontal_widths_in_skull_widths.shoulder_breadth",
     ],
   });
+  assert.deepEqual(output.panel_consistency_plan, {
+    format: "assetprompter_character_panel_consistency_plan",
+    version: 1,
+    measurements: [
+      {
+        path: "identity.body.proportion_guide.landmarks_normalized.skull_crown",
+        generation_value: 0,
+        applicable_panels: ["front", "three_quarter", "side", "back"],
+      },
+      {
+        path: "identity.body.proportion_guide.landmarks_normalized.sole",
+        generation_value: 1,
+        applicable_panels: ["front", "three_quarter", "side", "back"],
+      },
+      {
+        path: "identity.body.proportion_guide.frontal_widths_in_skull_widths.shoulder_breadth",
+        generation_value: 1.42,
+        applicable_panels: ["front", "back"],
+        max_panel_spread: 0.02,
+      },
+      {
+        path: "identity.body.proportion_guide.frontal_widths_in_skull_widths.bust_outer_width",
+        generation_value: 2.925,
+        applicable_panels: ["front", "back"],
+        max_panel_spread: 0.175,
+      },
+    ],
+  });
   assert.equal("attachment_anchors" in output.identity.body.distinct_parts[0], false);
   assert.equal("replaces" in output.identity.body.distinct_parts[0], false);
   assertNoNullOrEmpty(output);
+});
+
+test("패널 계획은 항목별 허용 오차와 측정 종류별 적용 패널을 사용한다", () => {
+  const source = {
+    format: "assetprompter_mpd",
+    schema_version: "0.10",
+    type: "character",
+    version: 1,
+    references: [],
+    identity: {
+      body: {
+        proportion_guide: {
+          head_count: { min: 5.5, max: 6.5 },
+          shoulder_slope_degrees: { left: { target: 12 }, right: {} },
+          lateral_depths_in_skull_widths: {
+            ribcage_depth: { target: 0.8 },
+          },
+          acceptance: {
+            max_head_count_error: 0.1,
+            max_depth_error_in_skull_widths: 0.06,
+            max_shoulder_slope_error_degrees: 1,
+            per_measurement: [
+              {
+                path: "identity.body.proportion_guide.head_count",
+                max_absolute_error: 0.1,
+              },
+              {
+                path: "identity.body.proportion_guide.lateral_depths_in_skull_widths.ribcage_depth",
+                max_absolute_error: 0.03,
+              },
+            ],
+          },
+        },
+      },
+    },
+    unknowns: [],
+  };
+
+  const output = compileCharacterRiInput(source);
+
+  assert.deepEqual(output.panel_consistency_plan.measurements, [
+    {
+      path: "identity.body.proportion_guide.head_count",
+      generation_value: 6,
+      applicable_panels: ["front", "three_quarter", "side", "back"],
+      max_panel_spread: 0.1,
+    },
+    {
+      path: "identity.body.proportion_guide.shoulder_slope_degrees.left",
+      generation_value: 12,
+      applicable_panels: ["front", "back"],
+      max_panel_spread: 1,
+    },
+    {
+      path: "identity.body.proportion_guide.lateral_depths_in_skull_widths.ribcage_depth",
+      generation_value: 0.8,
+      applicable_panels: ["side"],
+      max_panel_spread: 0.03,
+    },
+  ]);
 });
 
 test("미확정 항목이 없으면 Preview 상태를 만들지 않는다", () => {

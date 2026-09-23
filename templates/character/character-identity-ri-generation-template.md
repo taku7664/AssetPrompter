@@ -1,6 +1,6 @@
-# Character Identity RI Generation Template 0.13
+# Character Identity RI Generation Template 0.14
 
-`0.12`를 갱신합니다. `0.13`은 단일 3/4 Reference의 화면 외곽을 정면 너비와 측면 깊이로 동시에 확장하는 것을 금지하고, 보이는 개수와 총개수를 구분합니다.
+`0.13`을 갱신합니다. `0.14`는 네 패널이 하나의 공유 체형 리그와 생성값을 사용하게 하고, 패널별 역측정값과 패널 간 편차를 함께 판정합니다.
 
 ## 목적
 
@@ -12,6 +12,8 @@
 - `{ri_execution_input}`: 전체 MPD에서 자동으로 컴파일한 이미지 생성기용 경량 입력
 - `{passed_measurements_table}`: 이전 RI 후보를 보정할 때만 쓰는 Run 입력
 - `{failed_measurements_table}`
+- RI 실행 입력의 `panel_consistency_plan`: 전체 MPD에서 결정론적으로 만든 패널별 적용 경로와 생성값
+- `{panel_measurements}`: 후보의 패널별 역측정값과 패널 간 편차
 - `{rendered_body_guide}`: 선택 입력
 - `{body_reference_garment_block}`: RI 실행 입력의 연령 분류에서 컴파일한 기준복 지시
 - `{body_acceptance_table}`: 생성 뒤 판정기가 전체 MPD에서 읽는 입력이며 이미지 생성기에는 보내지 않음
@@ -40,6 +42,8 @@ Reference의 포즈와 원근으로 생긴 화면 외곽을 중립 정면·측�
 
 좌우 한 쌍일 수 있는 부위가 한쪽만 보이면 RI 실행 입력이 총개수를 확정한 경우에만 가려진 반대쪽을 생성합니다. 일반적인 대칭 해부를 근거로 입력의 개수를 늘리면 안 됩니다. `MUST`
 
+네 패널은 각자 체형을 해석하는 네 캐릭터가 아니라 하나의 공유 체형 리그를 서로 다른 각도에서 본 결과여야 합니다. `head_count`와 세로 기준점은 네 패널이 같은 생성값을 사용하고, 정면과 후면은 같은 정면 너비와 어깨 기울기를 사용해야 합니다. `MUST`
+
 ## RI 실행 입력 컴파일 규격
 
 - 전체 Character MPD가 유일한 원본입니다. RI 실행 입력은 생성할 때마다 전체 MPD에서 다시 만들어야 하며 사람이 따로 편집하면 안 됩니다. `MUST`
@@ -50,6 +54,41 @@ Reference의 포즈와 원근으로 생긴 화면 외곽을 중립 정면·측�
 - 전체 MPD의 `unknowns`에 항목이 하나라도 있으면 RI 실행 입력에 `output_status: preview_only`를 기록하되 상세 미확정 경로와 사유는 넣지 않습니다. `MUST`
 - 컴파일 결과는 `format: assetprompter_character_ri_input`과 Compiler 버전, 원본 MPD 식별 정보와 Reference ID 순서를 기록해야 합니다. `MUST`
 - RI 실행 입력에서 빠진 체형을 평균값이나 일반적인 체형으로 간주하면 안 됩니다. 생략은 미확정을 뜻합니다. `MUST`
+
+## 패널 일관성 계획
+
+RI Run은 생성 전에 Character Compiler로 전체 MPD에서 `panel_consistency_plan`을 결정론적으로 만들고 `MPD.ri.yml`에 넣어야 합니다. 이 계획은 MPD를 바꾸지 않으며 같은 MPD 버전이면 같은 결과가 나와야 합니다. `MUST`
+
+- `target`이 있으면 `generation_value`는 `target`입니다.
+- `target`이 없고 `min`과 `max`가 있으면 `generation_value`는 `(min + max) / 2`입니다.
+- `head_count`와 `landmarks_normalized`의 채워진 경로는 정면·3/4·측면·후면 네 패널에 적용합니다.
+- `frontal_widths_in_skull_widths`, `shoulder_slope_degrees`와 정면 너비로 계산한 비율은 정면과 후면에 적용합니다.
+- `lateral_depths_in_skull_widths`는 측면에 적용합니다. 3/4 패널에 정면 너비나 측면 깊이 숫자를 그대로 대입하지 않습니다.
+- `regional_constraints`는 해당 관계를 실제로 관찰할 수 있는 패널에만 적용합니다.
+- 값이 없는 경로는 계획에서 빼며 일관성 검사를 이유로 새 값을 만들지 않습니다.
+
+패널 간 허용 편차는 다음과 같이 정합니다.
+
+- `target`은 해당 측정 종류의 MPD 허용 오차 또는 `acceptance.per_measurement` 덮어쓰기를 사용합니다.
+- `min`·`max` 범위는 범위 폭의 절반을 `max_panel_spread`로 사용합니다.
+- 같은 경로에 항목별 허용 오차가 있으면 범위 폭의 절반과 항목별 허용 오차 중 더 작은 값을 사용합니다.
+- 허용 편차를 결정할 수 없으면 일관성 통과로 판정하지 않고 Preview로 남깁니다.
+
+```yaml
+format: assetprompter_character_panel_consistency_plan
+version: 1
+measurements:
+  - path: identity.body.proportion_guide.head_count
+    generation_value: 5.75
+    applicable_panels: [front, three_quarter, side, back]
+    max_panel_spread: 0.10
+  - path: identity.body.proportion_guide.frontal_widths_in_skull_widths.shoulder_breadth
+    generation_value: 1.14
+    applicable_panels: [front, back]
+    max_panel_spread: 0.05
+```
+
+후보를 역측정한 결과는 `panel_measurements`에 패널별 값, 최솟값, 최댓값과 `max - min` 편차를 기록합니다. 원본 MPD 범위 통과와 패널 간 일관성 통과를 하나의 판정으로 합치지 않습니다. `MUST`
 
 ## 입력 방식
 
@@ -109,6 +148,14 @@ RI 실행 입력에 shape_standard 또는 approved_shape_reference_ids가 있을
 RI 실행 입력의 identity.body.proportion_guide에 남은 수치만 적용하세요.
 수치를 `크다`, `작다`, `잘록하다` 같은 표현으로 바꿔 해석하지 마세요. 목표값이나 범위를 Reference 실루엣과 함께 유지하세요.
 target이 없고 min과 max만 있으면 생성에는 정확히 중앙값을 사용하세요. 범위의 최솟값이나 일반적인 체형에 가까운 끝값을 선택하지 마세요.
+
+[공유 체형 리그]
+
+네 패널을 따로 설계하지 말고 하나의 공유 체형 리그를 먼저 정한 뒤 같은 리그를 0도, 45도, 90도, 180도로 돌려 표현하세요.
+head_count와 세로 기준점은 네 패널에서 같은 generation_value를 사용하세요.
+정면과 후면 패널은 같은 정면 너비와 어깨 기울기를 사용하세요.
+측면은 확정된 측면 깊이만 사용하고, 3/4 패널은 같은 리그를 회전한 결과로 만드세요.
+각 패널을 서로 독립적인 캐릭터로 만들지 마세요.
 
 [부위별 관계]
 
@@ -177,14 +224,16 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 
 1. 시스템이 Reference에서 MPD 측정값과 범위를 만들고 근거 상태를 `measured`, `inferred`, `unmeasurable`로 나눕니다. `MUST`
 2. `direct_reference_mpd`와 `guided_reference_mpd` 중 입력 방식을 고릅니다. 실제 가이드가 없으면 직접 생성 방식을 고릅니다. `MUST`
-3. `generation_priorities`를 Prompt의 첫 조건으로 컴파일하고, 구조 개수와 극단 부위와 보상 변경 금지를 일반 조건보다 먼저 둡니다. `MUST`
-4. 첫 후보는 원본 Character Reference와 MPD 수치를 함께 사용해 생성합니다. 가이드 방식일 때만 실제 체형 가이드를 추가합니다. `MUST`
-5. 시스템이 후보와 Reference를 같은 눈금으로 맞춘 뒤 각 측정값과 부위 관계를 역측정합니다. 가이드 방식이면 가이드도 함께 맞춥니다. `MUST`
-6. 허용 오차를 통과한 경로는 RI Run의 `passed_measurements`에 넣습니다. 실패한 경로는 부위별로 묶어 같은 Run의 `failed_measurements`에 넣습니다. MPD를 고치지 않습니다. `MUST`
-7. 보정 후보는 직전 후보를 편집 대상으로 사용할 수 있지만, 원본 Character Reference와 MPD를 다시 함께 넣어야 합니다. 가이드 방식이면 같은 가이드도 다시 넣습니다. `MUST`
-8. 한 번의 보정은 서로 독립적인 부위 하나만 바꿉니다. 가슴 보정과 골반·대퇴 보정처럼 경계가 연결된 항목만 한 묶음으로 다룰 수 있습니다. `SHOULD`
-9. 보정 뒤 이전에 통과한 경로를 포함한 모든 값을 다시 잽니다. 새로 실패한 경로가 생기면 해당 후보를 채택하면 안 됩니다. `MUST`
-10. 같은 부위가 두 번의 보정 뒤에도 허용 오차를 벗어나면 MPD를 결과에 맞추지 않고 `provider_constraint`로 끝냅니다. `MUST`
+3. 전체 MPD에서 `panel_consistency_plan`을 컴파일하고 네 패널이 공유할 생성값과 적용 패널을 확정합니다. `MUST`
+4. `generation_priorities`를 Prompt의 첫 조건으로 컴파일하고, 구조 개수와 극단 부위와 보상 변경 금지를 일반 조건보다 먼저 둡니다. `MUST`
+5. 첫 후보는 원본 Character Reference와 MPD 수치를 함께 사용해 생성합니다. 가이드 방식일 때만 실제 체형 가이드를 추가합니다. `MUST`
+6. 시스템이 후보와 Reference를 같은 눈금으로 맞춘 뒤 각 측정값과 부위 관계를 패널별로 역측정해 `panel_measurements`를 만듭니다. 가이드 방식이면 가이드도 함께 맞춥니다. `MUST`
+7. 각 패널을 MPD 목표·범위와 먼저 비교하고, 이어서 같은 경로의 패널 간 편차를 `panel_consistency_plan.max_panel_spread`와 비교합니다. 두 판정을 모두 통과해야 합니다. `MUST`
+8. 허용 오차와 패널 간 편차를 모두 통과한 패널·경로 쌍은 RI Run의 `passed_measurements`에 넣습니다. 실패한 패널·경로 쌍은 부위별로 묶어 같은 Run의 `failed_measurements`에 넣습니다. MPD를 고치지 않습니다. `MUST`
+9. 보정 후보는 직전 후보를 편집 대상으로 사용할 수 있지만, 원본 Character Reference와 MPD와 같은 `panel_consistency_plan`을 다시 함께 넣어야 합니다. 가이드 방식이면 같은 가이드도 다시 넣습니다. `MUST`
+10. 한 번의 보정은 서로 독립적인 부위 하나만 바꿉니다. 가슴 보정과 골반·대퇴 보정처럼 경계가 연결된 항목만 한 묶음으로 다룰 수 있습니다. `SHOULD`
+11. 보정 뒤 이전에 통과한 모든 패널·경로 쌍을 다시 잽니다. 다른 패널의 편차가 새로 커지거나 통과 경로가 실패하면 해당 후보를 채택하면 안 됩니다. `MUST`
+12. 같은 부위가 두 번의 보정 뒤에도 허용 오차나 패널 간 편차를 벗어나면 MPD를 결과에 맞추지 않고 `provider_constraint`로 끝냅니다. `MUST`
 
 필수 경로가 미확정이라 결과를 검증할 수 없는 RI Run은 Preview입니다. 미확정 경로를 확인할 새 Reference나 사용자 확정값이 들어온 뒤에만 확정 RI 후보로 승격할 수 있습니다. `MUST`
 
@@ -194,9 +243,11 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 
 1. 직접 생성 방식은 정면과 3/4과 측면과 후면 네 패널만 조립합니다. `MUST`
 2. 가이드 방식은 입력에 사용한 체형 가이드를 첫 패널에 그대로 두고, 오른쪽에 네 시점을 배치합니다. 가이드를 다시 생성하면 안 됩니다. `MUST`
-3. 모든 패널의 두개골 윗점과 발바닥과 바닥선을 맞춥니다. `MUST`
-4. MPD 수치와 각 패널의 역측정값이 일치하는지 확인합니다. `MUST`
-5. 승인된 체형 기준 이미지나 가이드가 있으면 같은 눈금으로 겹쳤을 때 외곽선이 일치하는지 확인합니다. `MUST`
+3. 모든 패널의 두개골 윗점, 턱, 어깨선, 허리선, 무릎선, 발목선, 발바닥과 바닥선을 같은 좌표계에 맞춥니다. `MUST`
+4. 패널마다 따로 확대·축소해서 기준선을 맞추면 안 됩니다. 한 후보 안의 네 패널에는 하나의 공통 배율만 적용합니다. `MUST`
+5. 서로 다른 생성 후보에서 패널을 골라 한 RI로 합치면 안 됩니다. 개별 패널 생성이 필요한 제공자에서는 같은 체형 가이드와 `panel_consistency_plan`을 사용하고 네 패널이 모두 일관성 판정을 통과한 경우에만 조립합니다. `MUST`
+6. MPD 수치와 각 패널의 역측정값이 일치하는지 확인합니다. `MUST`
+7. 승인된 체형 기준 이미지나 가이드가 있으면 같은 눈금으로 겹쳤을 때 외곽선이 일치하는지 확인합니다. `MUST`
 
 ## 채택 규칙
 
@@ -205,6 +256,13 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 - 체형 가이드가 있으면 각 패널과 겹치거나 같은 눈금에서 비교합니다. 가이드가 없으면 Reference와 각 패널을 같은 눈금으로 맞춰 비교합니다. `MUST`
 - `target`이 있는 항목은 측정값과 목표값의 차이가 MPD의 해당 허용 오차 이내여야 합니다. `MUST`
 - `min`과 `max`가 있는 항목은 측정값이 닫힌 구간 `[min, max]` 안에 있어야 합니다. `MUST`
+- `head_count`와 값이 있는 `landmarks_normalized`는 네 패널이 각각 MPD 목표·범위를 통과하고, 같은 경로의 `max - min`이 `max_panel_spread` 이하여야 합니다. `MUST`
+- 정면 너비와 어깨 기울기는 정면과 후면이 각각 MPD 목표·범위를 통과하고, 두 패널의 편차가 `max_panel_spread` 이하여야 합니다. `MUST`
+- 측면 깊이는 측면 패널에서만 MPD 목표·범위와 비교합니다. 정면·3/4·후면에서 측면 깊이를 직접 재거나 서로 숫자로 비교하면 안 됩니다. `MUST`
+- 3/4 패널은 정면 너비나 측면 깊이 숫자를 그대로 대입해 판정하지 않습니다. 같은 리그를 회전한 결과인지 Reference의 대응 시점, 관절 높이와 부위 연결을 함께 비교합니다. `MUST`
+- 원본 MPD 범위 통과와 패널 간 일관성 통과는 서로 다른 판정입니다. 해당 경로에 필요한 두 판정을 모두 통과해야 합니다. `MUST`
+- 적용 대상 패널 하나라도 역측정할 수 없으면 그 경로는 통과가 아니라 `unmeasurable`입니다. `MUST`
+- 서로 다른 후보의 패널을 섞거나 패널별 배율을 바꿔 편차를 숨긴 결과는 측정값이 맞아도 채택하지 않습니다. `MUST`
 - 부위 관계의 차이값과 한쪽 돌출량과 세로 범위도 각각 역측정해야 합니다. 전체 너비 하나만 맞았다고 부위 관계를 통과시키면 안 됩니다. `MUST`
 - 체형 기준 이미지와 결과를 같은 크기와 중심선으로 맞춘 뒤, 같은 높이에서 좌우 외곽선의 최대 차이가 MPD의 `max_silhouette_boundary_error_in_skull_widths` 이하여야 합니다. `MUST`
 - 수치가 있는데 허용 오차가 없거나, 기준 이미지가 있는데 외곽선 최대 오차 기준이 없으면 채택할 수 없습니다. `MUST`
@@ -221,8 +279,12 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 - MPD ID와 버전
 - 입력 Reference의 해시와, 사용했다면 체형 가이드의 해시
 - 입력 방식: `direct_reference_mpd` 또는 `guided_reference_mpd`
+- Run에 사용한 `panel_consistency_plan`
+- 패널별 역측정값, 최솟값, 최댓값과 편차를 담은 `panel_measurements`
 - 사용한 체형 기준표 항목 ID와 체형 수치와 허용 오차
-- 통과한 치수와 실패한 부위 경로
+- MPD 목표·범위에 대한 원본 일치 판정
+- `max_panel_spread`에 대한 패널 간 일관성 판정
+- 통과한 패널·경로 쌍과 실패한 패널·경로 쌍
 - 적용한 기준복 Profile과 제공자 호환안 사용 여부
 - 컴파일된 프롬프트와 생성 설정
 - 후보와 조립 RI의 해시
