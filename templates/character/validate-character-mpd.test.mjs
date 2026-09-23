@@ -137,10 +137,13 @@ test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
   assert.match(riPromptText, /좌우 삼각 컵이나 끈으로 나뉘지 않는 연속된 앞판/);
   assert.match(riPromptText, /로우라이즈, 하이컷, 치키, 통과 끈형 옆선/);
   assert.match(riPromptText, /둔부 아래 경계선까지 덮는 후면/);
+  assert.match(riPromptText, /홍채의 기본색과 눈매, 얼굴 외곽과 이목구비 배치/);
+  assert.match(riPromptText, /머리 실루엣 특징을 뿔, 귀나 장식으로 임의 분류하지 마세요/);
+  assert.match(riPromptText, /여러 Reference 영역이 같은 항목에서 서로 충돌하면 하나를 임의로 고르거나 섞지 마세요/);
 });
 
-test("RI 0.19 Template은 정확 입력 5회 뒤 한 단계만 완화한다", () => {
-  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.19$/m);
+test("RI 0.20 Template은 정확 입력 5회 뒤 한 단계만 완화하고 정체성을 따로 판정한다", () => {
+  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.20$/m);
   assert.match(riTemplateText, /전체 Character MPD가 유일한 원본입니다/);
   assert.match(riTemplateText, /`evidence`, 상세 `unknowns`[\s\S]*이미지 생성기에 보내지 않습니다/);
   assert.match(riTemplateText, /`output_status: preview_only`/);
@@ -168,6 +171,14 @@ test("RI 0.19 Template은 정확 입력 5회 뒤 한 단계만 완화한다", ()
   assert.match(riTemplateText, /두 번째 완화안은 만들지 않습니다/);
   assert.match(riTemplateText, /가려진 체형 경로는 `unmeasurable`/);
   assert.match(riTemplateText, /근거가 없는 부위가 생성 결과의 새로운 시각적 극단이 되면 확정 RI로 채택하지 않습니다/);
+  assert.match(riTemplateText, /reference_identity_acceptance/);
+  assert.match(riTemplateText, /iris_base_hue: pass \| fail \| unmeasurable \| not_applicable \| source_conflict/);
+  assert.match(riTemplateText, /visible_head_silhouette_features: pass \| fail \| unmeasurable \| not_applicable \| source_conflict/);
+  assert.match(riTemplateText, /머리 실루엣 특징을 뿔·귀·장식으로 임의 분류하지 않습니다/);
+  assert.match(riTemplateText, /identity_mismatch/);
+  assert.match(riTemplateText, /정체성만 바꾸고 이미 통과한 체형과 기준복을 다시 검사/);
+  assert.match(riTemplateText, /같은 정체성 항목을 두 번 보정한 뒤에도/);
+  assert.match(riTemplateText, /source_conflict/);
   assert.doesNotMatch(riTemplateText, /\{unknowns_block\}/);
 });
 

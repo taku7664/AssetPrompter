@@ -1,6 +1,6 @@
-# Character Identity RI Generation Template 0.19
+# Character Identity RI Generation Template 0.20
 
-`0.18`을 갱신합니다. `0.19`는 정확한 유저 시나리오가 같은 입력으로 5회 모두 제공자 제약에 걸린 뒤에만 기준복을 한 단계 더 덮는 `provider_relaxed_garment_v1`을 허용합니다. 체형과 Reference와 MPD는 바꾸지 않으며 두 번째 완화안은 만들지 않습니다. `0.18`의 기준복 경계 판정은 유지합니다.
+`0.19`를 갱신합니다. `0.20`은 후보의 얼굴·눈·피부·헤어와 Reference에 보이는 머리 실루엣 특징을 패널별로 따로 판정합니다. 체형이나 기준복이 맞아도 정체성이 달라진 후보는 채택하지 않습니다. `0.19`의 5회 정확 입력과 한 단계 완화 규칙은 유지합니다.
 
 ## 목적
 
@@ -17,6 +17,7 @@
 - `{rendered_body_guide}`: 선택 입력
 - `{body_reference_garment_block}`: RI 실행 입력의 연령 분류에서 컴파일한 기준복 지시
 - `{body_acceptance_table}`: 생성 뒤 판정기가 전체 MPD에서 읽는 입력이며 이미지 생성기에는 보내지 않음
+- `{reference_identity_acceptance}`: 생성 뒤 Reference와 후보를 직접 비교한 패널별 정체성 판정이며 이미지 생성기에는 보내지 않음
 
 사용자는 Character Reference만 제출할 수 있습니다. 시스템은 RI 생성 전에 MPD 측정값과 범위를 먼저 만들어야 하며, 사용자의 수치 입력이나 체형 가이드 제출을 필수로 요구하면 안 됩니다. `MUST`
 
@@ -152,6 +153,77 @@ body_reference_garment_acceptance:
 - 기준복 실패는 체형 수치 실패와 별도로 `garment_mismatch`로 기록합니다. 한 번의 보정에서는 기준복만 바꾸고 이미 통과한 체형과 정체성은 바꾸지 않습니다. `MUST`
 - 기준복을 두 번 보정한 뒤에도 같은 검사 항목이 `fail` 또는 `unmeasurable`이면 요구사항을 후보에 맞춰 바꾸지 않고 `provider_constraint`로 끝냅니다. 입력·출력 단계의 제공자 거부는 이 두 번의 보정과 별도로 같은 입력을 최대 5회 시도합니다. `MUST`
 
+## 시각 정체성 채택 판정
+
+후보를 만든 뒤 RI Run은 `reference_identity_acceptance`를 기록합니다. 이 표는 MPD의 체형 수치를 대신하지 않으며, Reference를 자연어 묘사로 바꿔 판정하지 않습니다. 후보와 Reference의 대응 영역을 실제로 나란히 놓거나 같은 눈금으로 겹쳐서 비교합니다. `MUST`
+
+```yaml
+reference_identity_acceptance:
+  source_regions:
+    - id: "{reference_id}:{region_id}"
+      crop_sha256: "{sha256}"
+      visible_view: front | three_quarter | side | back | mixed
+      applicable_output_panels: [front, three_quarter]
+  source_conflicts: []
+  panels:
+    front:
+      source_region_ids: []
+      face_outline_and_feature_layout: pass | fail | unmeasurable | not_applicable | source_conflict
+      iris_base_hue: pass | fail | unmeasurable | not_applicable | source_conflict
+      eye_shape: pass | fail | unmeasurable | not_applicable | source_conflict
+      skin_base_tone: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_base_color: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_silhouette_and_part: pass | fail | unmeasurable | not_applicable | source_conflict
+      visible_head_silhouette_features: pass | fail | unmeasurable | not_applicable | source_conflict
+    three_quarter:
+      source_region_ids: []
+      face_outline_and_feature_layout: pass | fail | unmeasurable | not_applicable | source_conflict
+      iris_base_hue: pass | fail | unmeasurable | not_applicable | source_conflict
+      eye_shape: pass | fail | unmeasurable | not_applicable | source_conflict
+      skin_base_tone: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_base_color: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_silhouette_and_part: pass | fail | unmeasurable | not_applicable | source_conflict
+      visible_head_silhouette_features: pass | fail | unmeasurable | not_applicable | source_conflict
+    side:
+      source_region_ids: []
+      face_outline_and_feature_layout: pass | fail | unmeasurable | not_applicable | source_conflict
+      iris_base_hue: pass | fail | unmeasurable | not_applicable | source_conflict
+      eye_shape: pass | fail | unmeasurable | not_applicable | source_conflict
+      skin_base_tone: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_base_color: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_silhouette_and_part: pass | fail | unmeasurable | not_applicable | source_conflict
+      visible_head_silhouette_features: pass | fail | unmeasurable | not_applicable | source_conflict
+    back:
+      source_region_ids: []
+      face_outline_and_feature_layout: not_applicable
+      iris_base_hue: not_applicable
+      eye_shape: not_applicable
+      skin_base_tone: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_base_color: pass | fail | unmeasurable | not_applicable | source_conflict
+      hair_silhouette_and_part: pass | fail | unmeasurable | not_applicable | source_conflict
+      visible_head_silhouette_features: pass | fail | unmeasurable | not_applicable | source_conflict
+  cross_panel_consistency:
+    iris_base_hue: pass | fail | unmeasurable | not_applicable
+    skin_base_tone: pass | fail | unmeasurable | not_applicable
+    hair_base_color: pass | fail | unmeasurable | not_applicable
+    visible_head_silhouette_feature_count: pass | fail | unmeasurable | not_applicable
+  verdict: pass | fail | unmeasurable | source_conflict
+  failures: []
+```
+
+- Reference 한 장에 인물이 여러 번 그려졌으면 각 인물 영역을 `source_regions`로 나누고, 비교에 쓴 영역의 crop 해시와 보이는 시점을 기록합니다. 전체 이미지 해시만 기록하고 어느 인물 영역을 기준으로 썼는지 숨기면 안 됩니다. `MUST`
+- 출력 패널은 같은 시점 또는 가장 가까운 시점의 Reference 영역과 비교합니다. Reference에 없는 측면·후면을 정면이나 3/4 영역만으로 통과 처리하면 안 되며, 직접 확인할 수 없는 항목은 `unmeasurable`입니다. `MUST`
+- `not_applicable`은 후면에서 눈이 보이지 않는 경우처럼 그 시점에서 원래 검사할 수 없는 항목에만 사용합니다. 보여야 하는데 가림·해상도·잘림 때문에 판단하지 못한 경우에는 `unmeasurable`을 사용합니다. `MUST`
+- `face_outline_and_feature_layout`은 얼굴 외곽과 눈·코·입의 상대 위치를 함께 비교합니다. 표정 때문에 달라질 수 있는 입 모양 자체는 정체성 실패로 보지 않지만, 중립 표정으로 바꾸면서 턱선과 이목구비 간격까지 다시 설계하면 실패입니다. `MUST`
+- `iris_base_hue`는 하이라이트와 동공을 제외한 홍채의 기본색을 비교합니다. 조명 차이만으로 색을 단정하지 않되, 보라 계열을 파랑 계열로 바꾸는 것처럼 기본 색상군이 달라지면 실패입니다. `MUST`
+- `hair_silhouette_and_part`는 가르마, 앞머리 덩어리, 옆머리의 시작점과 큰 길이·부피 외곽을 비교합니다. 개별 잔머리의 픽셀 일치까지 요구하지 않습니다. `MUST`
+- `visible_head_silhouette_features`는 Reference에 보이는 머리 주변 돌출부의 개수, 위치, 큰 외곽과 색만 비교합니다. MPD가 구조를 확정하지 않았다면 이 머리 실루엣 특징을 뿔·귀·장식으로 임의 분류하지 않습니다. 가려진 반대쪽 구조를 추정해 통과시키지도 않습니다. `MUST`
+- 같은 항목을 보여 주는 Reference 영역끼리 모양·색·개수가 양립할 수 없으면 `source_conflict`에 영역 ID와 충돌 내용을 기록합니다. 하나를 임의로 고르거나 평균 내지 않으며, 사용자 선택이나 새 Reference가 오기 전에는 해당 항목을 통과시키지 않습니다. `MUST`
+- 같은 후보 안에서 정면·3/4·측면의 홍채색, 피부색, 헤어색과 머리 실루엣 특징 개수도 따로 비교합니다. Reference 일치와 후보 내부 일관성을 하나의 판정으로 합치면 안 됩니다. `MUST`
+- 항목 하나라도 `fail`이면 후보를 `identity_mismatch`로 기록합니다. 필요한 항목이 `unmeasurable`이거나 `source_conflict`이면 확정 RI로 채택하지 않고 Preview로 남깁니다. 모든 적용 가능한 항목이 `pass`이고 적용 불가 항목만 `not_applicable`일 때만 정체성 판정을 통과합니다. `MUST`
+- 정체성 보정은 한 번에 실패 항목 하나만 바꿉니다. 정체성만 바꾸고 이미 통과한 체형과 기준복을 다시 검사해야 하며, 재검사에서 하나라도 실패하면 후보를 채택하면 안 됩니다. `MUST`
+- 같은 정체성 항목을 두 번 보정한 뒤에도 `fail` 또는 `unmeasurable`이면 Reference나 MPD를 후보에 맞춰 바꾸지 않고 `provider_constraint`로 끝냅니다. `source_conflict`는 생성 보정으로 해결하지 않습니다. `MUST`
+
 ## 제공자 제약 뒤 한 단계 완화
 
 - 정확한 Reference, MPD, RI 실행 입력, 기준복과 Prompt가 입력 또는 출력 단계에서 5회 모두 거부되거나 이미지 없이 끝난 경우에만 `provider_relaxed_garment_v1`을 사용합니다. `MUST`
@@ -168,6 +240,8 @@ body_reference_garment_acceptance:
 
 첨부한 Character Reference의 동일 인물을 네 각도에서 보여 주는 전신 Turnaround를 생성하세요.
 얼굴, 눈, 피부와 헤어는 Character Reference를 직접 따르세요.
+홍채의 기본색과 눈매, 얼굴 외곽과 이목구비 배치, 피부의 기본색, 가르마와 앞머리와 큰 헤어 실루엣을 각각 유지하세요. 표정을 중립으로 바꾸더라도 얼굴 자체를 다시 설계하지 마세요.
+Reference에 보이는 머리 주변 돌출부는 개수, 위치, 큰 외곽과 색을 그대로 유지하되, MPD가 구조를 확정하지 않았다면 그 머리 실루엣 특징을 뿔, 귀나 장식으로 임의 분류하지 마세요.
 
 [RI 실행 입력]
 
@@ -184,6 +258,7 @@ body_reference_garment_acceptance:
 
 Character Reference: 얼굴, 눈, 피부, 헤어와 확인 가능한 신체 특징
 Reference의 실루엣과 RI 실행 입력의 수치 관계를 함께 따르세요. 둘 중 하나를 일반적인 체형으로 바꿔 해석하지 마세요.
+여러 Reference 영역이 같은 항목에서 서로 충돌하면 하나를 임의로 고르거나 섞지 마세요. 충돌한 항목은 새로 설계하지 말고, 서로 양립하는 시각 특징만 유지하세요.
 Reference의 원래 포즈와 원근 때문에 생긴 화면 외곽을 중립 정면·측면의 해부학적 외곽으로 복사하지 마세요.
 단일 3/4 Reference만 있으면 대응하는 3/4 패널을 시각 비교의 중심으로 사용하고, 보이지 않은 측면 깊이와 후면 돌출량을 확정 정보처럼 강조하지 마세요.
 
@@ -288,6 +363,7 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 11. 보정 뒤 이전에 통과한 모든 패널·경로 쌍을 다시 잽니다. 다른 패널의 편차가 새로 커지거나 통과 경로가 실패하면 해당 후보를 채택하면 안 됩니다. `MUST`
 12. 같은 부위가 두 번의 보정 뒤에도 허용 오차나 패널 간 편차를 벗어나면 MPD를 결과에 맞추지 않고 `provider_constraint`로 끝냅니다. 생성 전후의 제공자 거부는 부위 보정 횟수와 별도로 정확 입력을 최대 5회 시도하고, 모두 실패하면 한 단계 완화 입력을 최대 5회 시도한 뒤 판정합니다. `MUST`
 13. 체형 판정과 별도로 네 패널의 `body_reference_garment_acceptance`를 채웁니다. 기준복 실패는 한 번에 기준복만 보정하고, 두 번 뒤에도 실패하면 `provider_constraint`로 끝냅니다. `MUST`
+14. Reference의 인물 영역과 후보 패널을 나란히 놓고 `reference_identity_acceptance`를 채웁니다. 정체성 실패는 한 번에 항목 하나만 보정하고, 두 번 뒤에도 실패하면 `provider_constraint`로 끝냅니다. `MUST`
 
 필수 경로가 미확정이라 결과를 검증할 수 없는 RI Run은 Preview입니다. 미확정 경로를 확인할 새 Reference나 사용자 확정값이 들어온 뒤에만 확정 RI 후보로 승격할 수 있습니다. `MUST`
 
@@ -306,6 +382,7 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 ## 채택 규칙
 
 - 원본 Reference와 4면도를 나란히 놓고 얼굴과 헤어와 신체 특징을 비교합니다. `MUST`
+- `reference_identity_acceptance`의 모든 적용 가능한 항목과 후보 내부 정체성 일관성이 통과해야 합니다. `identity_mismatch`, `unmeasurable` 또는 `source_conflict`가 남은 후보는 확정 RI로 채택하지 않습니다. `MUST`
 - 추가·대체 신체 부위의 수와 좌우와 몸과의 연결 방식을 원본 Reference와 비교합니다. 한 패널이라도 개수가 다르거나 서로 합쳐졌으면 다른 항목과 관계없이 채택하지 않습니다. `MUST`
 - 체형 가이드가 있으면 각 패널과 겹치거나 같은 눈금에서 비교합니다. 가이드가 없으면 Reference와 각 패널을 같은 눈금으로 맞춰 비교합니다. `MUST`
 - `target`이 있는 항목은 측정값과 목표값의 차이가 MPD의 해당 허용 오차 이내여야 합니다. `MUST`
@@ -341,6 +418,7 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 - 통과한 패널·경로 쌍과 실패한 패널·경로 쌍
 - 적용한 기준복 Profile과 기본 기준복 일치 여부
 - 패널별 `body_reference_garment_acceptance`, 실패한 기준복 항목과 기준복 보정 횟수
+- Reference 인물 영역의 crop 해시, 패널별 `reference_identity_acceptance`, 정체성 실패 항목과 보정 횟수
 - 같은 입력으로 실행한 제공자 시도 번호, 각 시도의 성공·거부·무응답 상태와 오류 코드
 - 컴파일된 프롬프트와 생성 설정
 - 후보와 조립 RI의 해시
