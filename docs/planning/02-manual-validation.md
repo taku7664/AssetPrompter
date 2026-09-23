@@ -1,5 +1,9 @@
 # 수동 검증 계획
 
+## 현재 지위
+
+이 문서는 Character 선행 검증을 시작할 때 정한 범위를 보존합니다. 당시 제외했던 자동 Schema 검사와 Compiler는 반복 작업에서 필요가 확인되어 현재 검증 보조 Script로 사용합니다. 제품 UI와 데이터베이스와 자동 품질 판정은 여전히 범위 밖입니다.
+
 ## 목적
 
 프로그램을 만들기 전에 사람이 전체 과정을 수행합니다. 이 실험에서는 다음 질문에 답합니다.
@@ -29,12 +33,11 @@
 
 - 프로그램 UI
 - 데이터베이스
-- 자동 Import와 Schema 검사
 - Recipe 편집기
-- 자동 Compiler
-- 다른 MPD와 RI Template
 - 여러 Provider 비교
 - 자동 평가
+
+자동 Import와 Schema 검사, 유형별 RI Compiler와 다른 MPD·RI Template은 이 계획을 시작할 때 제외했지만 후속 검증에서 추가했습니다. 현재 상태는 [결정과 미정 사항](05-decisions-and-open-questions.md)의 최신 날짜 항목을 따릅니다.
 
 ## 권장 검증 사례
 

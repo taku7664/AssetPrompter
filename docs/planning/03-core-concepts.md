@@ -65,11 +65,11 @@ MPD와 원본 Reference에서 RI를 만드는 양식입니다. 유형마다 다�
 
 ## 현재 사용하지 않는 개념
 
-다음 개념은 원본 기획서에 있지만 첫 검증에서는 구현하거나 확정하지 않습니다.
+다음 개념은 원본 기획서에 있지만 현재 검증에서는 구현하거나 확정하지 않습니다.
 
 - Recipe 자동 조합
 - Target Capability Profile
-- Compiler
+- 여러 MPD를 Recipe로 병합하는 범용 Compiler
 - Conflict Severity
 - Dependency Graph
 - Staleness 자동 판정
@@ -78,3 +78,5 @@ MPD와 원본 Reference에서 RI를 만드는 양식입니다. 유형마다 다�
 - 자동 Export Pack
 
 수동 검증에서 실제 필요가 확인되면 프로그램 MVP 문서로 옮깁니다.
+
+유형별 RI Compiler는 이 목록의 범용 Compiler와 다릅니다. 현재 유형별 Compiler는 하나의 MPD에서 해당 RI를 조립하거나 생성하는 데 필요한 경량 실행 입력만 만들며, MPD의 의미를 자동 판정하거나 여러 MPD를 합치지 않습니다.
