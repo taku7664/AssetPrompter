@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -22,23 +24,27 @@ import {
 const templatesRoot = dirname(fileURLToPath(import.meta.url));
 const helperSource = readFileSync(join(templatesRoot, "mpd-ri-helper.mjs"), "utf8");
 
-const authoringTemplates = [
-  ["character", "character", "character"],
-  ["expression", "expression", "expression"],
-  ["pose", "pose", "pose"],
-  ["style", "style", "style"],
-  ["composition", "composition", "composition"],
-];
+function discoverAuthoringTemplates(root) {
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((directory) =>
+      readdirSync(join(root, directory.name), { withFileTypes: true })
+        .filter(
+          (entry) =>
+            entry.isFile() && entry.name.endsWith("-mpd-authoring-template.md"),
+        )
+        .map((entry) => join(root, directory.name, entry.name)),
+    )
+    .sort();
+}
+
+const authoringTemplates = discoverAuthoringTemplates(templatesRoot);
 
 test("모든 MPD Authoring Template에서 type과 버전을 읽는다", () => {
-  for (const [folder, prefix, type] of authoringTemplates) {
-    const templatePath = join(
-      templatesRoot,
-      folder,
-      `${prefix}-mpd-authoring-template.md`,
-    );
+  assert.ok(authoringTemplates.length > 0, "MPD Authoring Template이 없습니다.");
+  for (const templatePath of authoringTemplates) {
     const inspected = inspectAuthoringTemplate(templatePath, templatesRoot);
-    assert.equal(inspected.type, type);
+    const prefix = basename(templatePath).replace(/-mpd-authoring-template\.md$/, "");
     assert.equal(inspected.slug, prefix);
     assert.equal(inspected.templatePrefix, prefix);
     assert.match(inspected.schemaVersion, /^\d+(?:\.\d+)*$/);
@@ -60,37 +66,56 @@ test("콘솔에 드롭된 따옴표 포함 경로를 파일 경로로 정리한�
   );
 });
 
-test("Character Template은 공용 헬퍼가 실행할 파일을 모두 찾는다", () => {
-  const templatePath = join(
-    templatesRoot,
-    "character",
-    "character-mpd-authoring-template.md",
-  );
-  const workflow = resolveWorkflow(templatePath, templatesRoot);
+test("실행 파일이 갖춰진 모든 Template은 공용 헬퍼가 자동으로 연결한다", () => {
+  const workflows = authoringTemplates
+    .map((templatePath) => resolveWorkflow(templatePath, templatesRoot))
+    .filter((workflow) => workflow.missing.length === 0);
+  assert.ok(workflows.length > 0, "실행 파일이 갖춰진 Template이 없습니다.");
 
-  assert.equal(workflow.type, "character");
-  assert.deepEqual(workflow.missing, []);
-  assert.equal(workflow.outputDirectory, join(dirname(templatesRoot), "temp", "helper", "character"));
-  assert.equal(workflow.mpdPrompt, join(templatesRoot, "character", "character-mpd-generation-prompt.md"));
-  assert.equal(workflow.riPrompt, join(templatesRoot, "character", "character-ri-generation-prompt.md"));
-  assert.equal(workflow.validator, join(templatesRoot, "character", "validate-character-mpd.mjs"));
-  assert.equal(workflow.riCompiler, join(templatesRoot, "character", "compile-character-ri-input.mjs"));
+  for (const workflow of workflows) {
+    const typeDirectory = dirname(workflow.templatePath);
+    assert.equal(
+      workflow.outputDirectory,
+      join(dirname(templatesRoot), "temp", "helper", workflow.slug),
+    );
+    assert.equal(
+      workflow.mpdPrompt,
+      join(typeDirectory, `${workflow.templatePrefix}-mpd-generation-prompt.md`),
+    );
+    assert.equal(
+      workflow.riPrompt,
+      join(typeDirectory, `${workflow.templatePrefix}-ri-generation-prompt.md`),
+    );
+    assert.equal(
+      workflow.validator,
+      join(typeDirectory, `validate-${workflow.templatePrefix}-mpd.mjs`),
+    );
+    assert.equal(
+      workflow.riCompiler,
+      join(typeDirectory, `compile-${workflow.templatePrefix}-ri-input.mjs`),
+    );
+  }
 });
 
-test("아직 실행 파일이 없는 유형도 type을 인식한 뒤 부족한 파일을 보고한다", () => {
-  const templatePath = join(
-    templatesRoot,
-    "expression",
-    "expression-mpd-authoring-template.md",
+test("새 유형은 type을 인식한 뒤 부족한 실행 파일을 보고한다", (context) => {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), "assetprompter-helper-incomplete-"));
+  context.after(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+  const typeDirectory = join(fixtureRoot, "future-type");
+  mkdirSync(typeDirectory);
+  const templatePath = join(typeDirectory, "future-type-mpd-authoring-template.md");
+  writeFileSync(
+    templatePath,
+    '```yaml\nformat: assetprompter_mpd\nschema_version: "1.0"\ntype: future_type\n```\n',
+    "utf8",
   );
-  const workflow = resolveWorkflow(templatePath, templatesRoot);
+  const workflow = resolveWorkflow(templatePath, fixtureRoot);
 
-  assert.equal(workflow.type, "expression");
+  assert.equal(workflow.type, "future_type");
   assert.deepEqual(workflow.missing, [
-    "expression-mpd-generation-prompt.md",
-    "expression-ri-generation-prompt.md",
-    "validate-expression-mpd.mjs",
-    "compile-expression-ri-input.mjs",
+    "future-type-mpd-generation-prompt.md",
+    "future-type-ri-generation-prompt.md",
+    "validate-future-type-mpd.mjs",
+    "compile-future-type-ri-input.mjs",
   ]);
 });
 
@@ -229,30 +254,38 @@ test("AI 검증 모드는 실패 단계와 한계를 기계 판독 보고서에 
   assert.equal(report.checks.visual_result_checked, false);
 });
 
-test("AI 검증 모드는 구현이 갖춰진 Character와 Pose 흐름을 모두 실행한다", (context) => {
+test("AI 검증 모드는 실행 파일이 갖춰진 모든 유형을 자동으로 실행한다", (context) => {
   const rootOutputDirectory = mkdtempSync(join(tmpdir(), "assetprompter-helper-types-"));
   context.after(() => rmSync(rootOutputDirectory, { recursive: true, force: true }));
+  const workflows = authoringTemplates
+    .map((templatePath) => resolveWorkflow(templatePath, templatesRoot))
+    .filter((workflow) => workflow.missing.length === 0);
+  assert.ok(workflows.length > 0, "자동 검증할 수 있는 Template이 없습니다.");
 
-  for (const type of ["character", "pose"]) {
-    const outputDirectory = join(rootOutputDirectory, type);
+  for (const workflow of workflows) {
+    const outputDirectory = join(rootOutputDirectory, workflow.slug);
     const result = spawnSync(
       process.execPath,
       [
         join(templatesRoot, "mpd-ri-helper.mjs"),
         "--verify",
-        join(templatesRoot, type, `${type}-mpd-authoring-template.md`),
+        workflow.templatePath,
         "--output",
         outputDirectory,
       ],
       { encoding: "utf8" },
     );
-    assert.equal(result.status, 0, `${type}\n${result.stdout}\n${result.stderr}`);
+    assert.equal(
+      result.status,
+      0,
+      `${workflow.type}\n${result.stdout}\n${result.stderr}`,
+    );
 
     const report = JSON.parse(
       readFileSync(join(outputDirectory, "verification-report.json"), "utf8"),
     );
     assert.equal(report.status, "pass");
-    assert.equal(report.type, type);
+    assert.equal(report.type, workflow.type);
     assert.equal(report.checks.visual_result_checked, false);
   }
 });
