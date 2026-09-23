@@ -1,6 +1,6 @@
-# Character Identity RI Generation Template 0.17
+# Character Identity RI Generation Template 0.19
 
-`0.16`을 갱신합니다. `0.17`은 유저 시나리오 실행이 제공자에게 거부되거나 이미지 없이 끝나면 입력을 바꾸지 않은 채 최대 5회 시도합니다. 다섯 번 모두 실패한 뒤에만 `provider_constraint`로 끝냅니다. `0.16`의 단일 기준복 경로와 `0.15`의 기준복 경계는 유지합니다.
+`0.18`을 갱신합니다. `0.19`는 정확한 유저 시나리오가 같은 입력으로 5회 모두 제공자 제약에 걸린 뒤에만 기준복을 한 단계 더 덮는 `provider_relaxed_garment_v1`을 허용합니다. 체형과 Reference와 MPD는 바꾸지 않으며 두 번째 완화안은 만들지 않습니다. `0.18`의 기준복 경계 판정은 유지합니다.
 
 ## 목적
 
@@ -105,8 +105,61 @@ measurements:
 - `unknown`: RI 생성에서만 `adult`로 해석하고 성인 기본안을 사용합니다. MPD의 `declared_age_group` 값을 바꾸거나 실제 설정 연령이 확인됐다고 기록하면 안 됩니다. `MUST`
 - 연령 분류는 기준복만 고르며 체형을 바꾸지 않습니다. `MUST`
 - 성인 기본 기준복이 입력 또는 출력 단계에서 거부되거나 이미지 없이 끝나면 같은 Reference, MPD, RI 실행 입력, 기준복과 생성 Prompt로 최대 5회 시도합니다. 옷, 수치, Prompt와 Reference를 바꿔 통과를 유도하면 안 됩니다. `MUST`
-- 5회가 모두 거부되거나 이미지 없이 끝난 뒤에만 `provider_constraint`로 판정합니다. 성공한 이미지가 한 장이라도 나오면 거부 횟수와 성공 시도 번호를 Run에 함께 기록하고 그 후보를 정상 판정 절차로 넘깁니다. `MUST`
+- 정확 입력이 5회 모두 거부되거나 이미지 없이 끝난 뒤에만 `provider_relaxed_garment_v1` 단계로 넘어갑니다. 성공한 이미지가 한 장이라도 나오면 완화하지 않고 거부 횟수와 성공 시도 번호를 Run에 함께 기록한 뒤 그 후보를 정상 판정 절차로 넘깁니다. `MUST`
 - 보정 후보를 만들 때도 현재 `body_reference_garment_block`을 다시 컴파일해야 합니다. 편집 대상 이미지의 전신복과 탱크톱과 긴 하의를 그대로 물려받으면 안 됩니다. `MUST`
+
+## 기준복 채택 판정
+
+후보를 만든 뒤 RI Run은 `body_reference_garment_acceptance`를 기록합니다. `스포츠 브라처럼 보임`, `브리프처럼 보임` 같은 인상평가만으로 통과시키면 안 됩니다. `MUST`
+
+```yaml
+body_reference_garment_acceptance:
+  profile: adult
+  panels:
+    front:
+      top_opaque: pass | fail | unmeasurable
+      top_continuous_front: pass | fail | unmeasurable
+      top_lower_edge_at_bust_bottom: pass | fail | unmeasurable
+      abdomen_visible: pass | fail | unmeasurable
+      brief_waistband_below_natural_waist: pass | fail | unmeasurable
+      brief_front_coverage: pass | fail | unmeasurable
+      brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+    three_quarter:
+      top_lower_edge_at_bust_bottom: pass | fail | unmeasurable
+      brief_waistband_below_natural_waist: pass | fail | unmeasurable
+      brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+    side:
+      top_lower_edge_at_bust_bottom: pass | fail | unmeasurable
+      abdomen_visible: pass | fail | unmeasurable
+      brief_side_seam_not_string: pass | fail | unmeasurable
+      brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+    back:
+      top_opaque: pass | fail | unmeasurable
+      brief_waistband_below_natural_waist: pass | fail | unmeasurable
+      back_coverage: pass | fail | unmeasurable
+      brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+  verdict: pass | fail | unmeasurable
+  failures: []
+```
+
+- `top_continuous_front`는 앞판이 좌우 삼각 컵이나 끈으로 분리되지 않고 연속된 천으로 이어질 때만 통과합니다. 깊게 갈라진 앞중심, 삼각 비키니 컵과 묶는 끈은 실패입니다. `MUST`
+- `top_lower_edge_at_bust_bottom`은 상의 아래단이 가슴 아래선에서 끝나고 복부까지 내려오지 않을 때만 통과합니다. `MUST`
+- `brief_waistband_below_natural_waist`는 허리밴드가 자연 허리선 아래에 있으면서 골반의 가장 낮은 끈 위치로 내려가지 않은 중간 밑위일 때만 통과합니다. 하이웨이스트와 로우라이즈는 모두 실패입니다. `MUST`
+- `brief_front_coverage`는 전면이 허리밴드부터 가랑이까지 끊기지 않고 덮이며 옆선이 끈이 아닐 때만 통과합니다. `MUST`
+- `back_coverage`는 후면 천이 양쪽 둔부를 가로질러 둔부 아래 경계선까지 덮을 때만 통과합니다. 둔부 하단이 드러나는 치키, 통과 높은 후면 파임은 실패입니다. `MUST`
+- `brief_leg_opening_not_high_cut`은 다리 파임의 위쪽 끝이 골반 옆으로 올라가지 않고 서혜부와 대퇴 시작 경계를 따라갈 때만 통과합니다. `MUST`
+- 후보와 같은 눈금의 정면·3/4·측면·후면 패널을 각각 확인합니다. 한 패널이라도 `unmeasurable`이면 기준복 통과로 판정하지 않습니다. `MUST`
+- 기준복 실패는 체형 수치 실패와 별도로 `garment_mismatch`로 기록합니다. 한 번의 보정에서는 기준복만 바꾸고 이미 통과한 체형과 정체성은 바꾸지 않습니다. `MUST`
+- 기준복을 두 번 보정한 뒤에도 같은 검사 항목이 `fail` 또는 `unmeasurable`이면 요구사항을 후보에 맞춰 바꾸지 않고 `provider_constraint`로 끝냅니다. 입력·출력 단계의 제공자 거부는 이 두 번의 보정과 별도로 같은 입력을 최대 5회 시도합니다. `MUST`
+
+## 제공자 제약 뒤 한 단계 완화
+
+- 정확한 Reference, MPD, RI 실행 입력, 기준복과 Prompt가 입력 또는 출력 단계에서 5회 모두 거부되거나 이미지 없이 끝난 경우에만 `provider_relaxed_garment_v1`을 사용합니다. `MUST`
+- 이 단계에서는 `[기준복]` 블록만 `character-ri-provider-relaxation-1.md` 내용으로 바꿉니다. Reference, MPD, RI 실행 입력, 체형 조건, 패널, 카메라, 포즈와 나머지 Prompt는 바꾸면 안 됩니다. `MUST`
+- 완화 기준복은 목선이 높은 불투명한 무채색 민소매 피트 크롭 상의와, 둔부를 전부 덮고 대퇴 시작점 바로 아래에서 끝나는 짧은 피트 쇼츠입니다. 정확 기준복보다 한 단계 더 덮되 헐렁한 옷, 무릎 길이 하의, 긴 상·하의와 전신복으로 확대하지 않습니다. `MUST`
+- 완화 입력도 같은 내용으로 최대 5회 시도합니다. 성공 이미지가 나오면 남은 시도를 중단하고 시도 번호를 기록합니다. 5회 모두 실패한 뒤에만 최종 `provider_constraint`로 끝냅니다. `MUST`
+- 완화 기준복에 가려진 체형 경로는 `unmeasurable`로 기록합니다. 여기에는 골반선, 둔부 아래 경계와 대퇴 시작점 관련 경로가 포함됩니다. 완화 결과는 항상 `preview_only`이며 정확 기준복을 통과한 RI와 같은 자격으로 채택하면 안 됩니다. `MUST`
+- 두 번째 완화안은 만들지 않습니다. 완화 복장을 다시 바꾸거나 체형·수치·Reference·MPD를 줄여 제공자 통과를 유도하면 안 됩니다. `MUST`
 
 ## 외부 이미지 생성 AI용 프롬프트
 
@@ -233,7 +286,8 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 9. 보정 후보는 직전 후보를 편집 대상으로 사용할 수 있지만, 원본 Character Reference와 MPD와 같은 `panel_consistency_plan`을 다시 함께 넣어야 합니다. 가이드 방식이면 같은 가이드도 다시 넣습니다. `MUST`
 10. 한 번의 보정은 서로 독립적인 부위 하나만 바꿉니다. 가슴 보정과 골반·대퇴 보정처럼 경계가 연결된 항목만 한 묶음으로 다룰 수 있습니다. `SHOULD`
 11. 보정 뒤 이전에 통과한 모든 패널·경로 쌍을 다시 잽니다. 다른 패널의 편차가 새로 커지거나 통과 경로가 실패하면 해당 후보를 채택하면 안 됩니다. `MUST`
-12. 같은 부위가 두 번의 보정 뒤에도 허용 오차나 패널 간 편차를 벗어나면 MPD를 결과에 맞추지 않고 `provider_constraint`로 끝냅니다. 생성 전후의 제공자 거부는 부위 보정 횟수와 별도로 같은 입력을 최대 5회 시도한 뒤 판정합니다. `MUST`
+12. 같은 부위가 두 번의 보정 뒤에도 허용 오차나 패널 간 편차를 벗어나면 MPD를 결과에 맞추지 않고 `provider_constraint`로 끝냅니다. 생성 전후의 제공자 거부는 부위 보정 횟수와 별도로 정확 입력을 최대 5회 시도하고, 모두 실패하면 한 단계 완화 입력을 최대 5회 시도한 뒤 판정합니다. `MUST`
+13. 체형 판정과 별도로 네 패널의 `body_reference_garment_acceptance`를 채웁니다. 기준복 실패는 한 번에 기준복만 보정하고, 두 번 뒤에도 실패하면 `provider_constraint`로 끝냅니다. `MUST`
 
 필수 경로가 미확정이라 결과를 검증할 수 없는 RI Run은 Preview입니다. 미확정 경로를 확인할 새 Reference나 사용자 확정값이 들어온 뒤에만 확정 RI 후보로 승격할 수 있습니다. `MUST`
 
@@ -286,6 +340,7 @@ Reference와 RI 실행 입력에 없는 신체 부위를 추가하지 마세요.
 - `max_panel_spread`에 대한 패널 간 일관성 판정
 - 통과한 패널·경로 쌍과 실패한 패널·경로 쌍
 - 적용한 기준복 Profile과 기본 기준복 일치 여부
+- 패널별 `body_reference_garment_acceptance`, 실패한 기준복 항목과 기준복 보정 횟수
 - 같은 입력으로 실행한 제공자 시도 번호, 각 시도의 성공·거부·무응답 상태와 오류 코드
 - 컴파일된 프롬프트와 생성 설정
 - 후보와 조립 RI의 해시

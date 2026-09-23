@@ -51,7 +51,7 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 
 | 종류 | MPD 한 개가 설명하는 대상 | RI 형태 | 현재 버전 |
 | --- | --- | --- | --- |
-| [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.17 |
+| [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.19 |
 | [Expression](expression/README.md) | 표정 Reference 한 장 | 원본 또는 얼굴 crop 한 장 | MPD 0.2 / RI 0.3 |
 | [Costume & Props](costume-props/README.md) | 의상과 소품 한 세트 | 원본 설정 시트 또는 원본 crop Atlas | MPD 0.6 / RI 0.9 |
 | [Pose](pose/README.md) | 한 자세 | 원본 자세와 수치 골격 | MPD 0.3 / RI 0.4 |

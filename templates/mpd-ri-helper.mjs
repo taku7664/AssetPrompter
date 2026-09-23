@@ -111,10 +111,15 @@ export function resolveWorkflow(templatePath, templatesRoot = here) {
   const missing = Object.entries(paths)
     .filter(([, path]) => !existsSync(path))
     .map(([key]) => names[key]);
+  const relaxationPath = join(
+    typeDirectory,
+    `${inspected.templatePrefix}-ri-provider-relaxation-1.md`,
+  );
 
   return {
     ...inspected,
     ...paths,
+    riProviderRelaxation1: existsSync(relaxationPath) ? relaxationPath : null,
     missing,
     outputDirectory: join(dirname(resolve(templatesRoot)), "temp", "helper", inspected.slug),
   };
@@ -174,6 +179,27 @@ export function renderRiPrompt(promptText, riInputText, label = "RI 생성 Promp
   return promptText.replace(RI_INPUT_MARKER, riInputText.trim());
 }
 
+export function renderRelaxedRiPrompt(
+  promptText,
+  riInputText,
+  relaxationText,
+  label = "RI 생성 Prompt 한 단계 완화안",
+) {
+  const rendered = renderRiPrompt(promptText, riInputText, label);
+  const startMarker = "[기준복]\n\n";
+  const endMarker = "\n[패널]";
+  const start = rendered.indexOf(startMarker);
+  const end = rendered.indexOf(endMarker, start + startMarker.length);
+  if (start < 0 || end < 0 || rendered.indexOf(startMarker, start + 1) >= 0) {
+    throw new Error(`${label}에서 교체할 기준복 블록을 하나로 식별하지 못했습니다.`);
+  }
+  const relaxation = relaxationText.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim();
+  if (!relaxation.startsWith("[기준복]\n\n")) {
+    throw new Error(`${label}의 완화 블록은 [기준복]으로 시작해야 합니다.`);
+  }
+  return `${rendered.slice(0, start)}${relaxation}\n${rendered.slice(end)}`;
+}
+
 function runNodeScript(scriptPath, args) {
   const result = spawnSync(process.execPath, [scriptPath, ...args], { stdio: "inherit" });
   return result.status ?? 1;
@@ -214,6 +240,9 @@ export function verifyWorkflow(
     migrationReport: join(targetDirectory, "MPD.report.json"),
     riInput: join(targetDirectory, "MPD.ri.yml"),
     riPrompt: join(targetDirectory, "RI.prompt.txt"),
+    ...(workflow.riProviderRelaxation1
+      ? { riPromptRelaxed1: join(targetDirectory, "RI.prompt.relaxed-1.txt") }
+      : {}),
     verificationReport: join(targetDirectory, "verification-report.json"),
   };
   const report = {
@@ -232,6 +261,7 @@ export function verifyWorkflow(
       validator_passed: false,
       ri_compiler_passed: false,
       ri_prompt_rendered: false,
+      ...(workflow.riProviderRelaxation1 ? { ri_prompt_relaxed_1_rendered: false } : {}),
       visual_result_checked: false,
     },
     outputs: { ...paths },
@@ -300,6 +330,16 @@ export function verifyWorkflow(
     );
     writeFileSync(paths.riPrompt, renderedPrompt, "utf8");
     report.checks.ri_prompt_rendered = true;
+    if (workflow.riProviderRelaxation1) {
+      const relaxedPrompt = renderRelaxedRiPrompt(
+        readFileSync(workflow.riPrompt, "utf8"),
+        readFileSync(paths.riInput, "utf8"),
+        readFileSync(workflow.riProviderRelaxation1, "utf8"),
+        basename(workflow.riProviderRelaxation1),
+      );
+      writeFileSync(paths.riPromptRelaxed1, relaxedPrompt, "utf8");
+      report.checks.ri_prompt_relaxed_1_rendered = true;
+    }
     report.status = "pass";
     writeVerificationReport(paths.verificationReport, report);
     return report;
@@ -448,6 +488,7 @@ export async function runInteractive(workflow) {
   const mpdSource = join(workflow.outputDirectory, "MPD.source.yml");
   const mpdOutput = join(workflow.outputDirectory, "MPD.yml");
   const riInput = join(workflow.outputDirectory, "MPD.ri.yml");
+  const relaxedRiPrompt = join(workflow.outputDirectory, "RI.prompt.relaxed-1.txt");
   const reader = createInterface({ input: process.stdin, output: process.stdout });
 
   try {
@@ -467,14 +508,27 @@ export async function runInteractive(workflow) {
       if (runNodeScript(workflow.riCompiler, [mpdOutput, "--output", riInput]) !== 0) {
         throw new Error("RI 실행 입력을 만들지 못했습니다.");
       }
+      if (workflow.riProviderRelaxation1) {
+        const relaxedPrompt = renderRelaxedRiPrompt(
+          readFileSync(workflow.riPrompt, "utf8"),
+          readFileSync(riInput, "utf8"),
+          readFileSync(workflow.riProviderRelaxation1, "utf8"),
+          basename(workflow.riProviderRelaxation1),
+        );
+        writeFileSync(relaxedRiPrompt, relaxedPrompt, "utf8");
+      }
 
       copyRiPromptToClipboard(workflow.riPrompt, riInput);
       console.log("\n[3/4] 경량 RI 실행 입력을 포함한 RI 실행용 Template Prompt를 클립보드에 복사했습니다.");
       console.log("Reference와 Prompt를 해당 유형의 생성 모델, 조립 도구 또는 작업자에게 전달하세요.");
       while (true) {
+        const choices = workflow.riProviderRelaxation1 ? ["Y", "N", "R", "L"] : ["Y", "N", "R"];
         const stepThreeChoice = await askChoice(
           reader,
-          "RI 산출을 마쳤으면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
+          workflow.riProviderRelaxation1
+            ? "RI 산출을 마쳤으면 Y, 취소하려면 N, 정확 Prompt를 다시 복사하려면 R, 정확 입력이 5회 모두 실패한 뒤 한 단계 완화하려면 L을 입력하세요."
+            : "RI 산출을 마쳤으면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
+          choices,
         );
         if (stepThreeChoice === "N") {
           console.log("\n작업을 취소했습니다.");
@@ -483,6 +537,11 @@ export async function runInteractive(workflow) {
         if (stepThreeChoice === "R") {
           copyRiPromptToClipboard(workflow.riPrompt, riInput);
           console.log("[재복사] RI 실행용 Template Prompt를 클립보드에 다시 복사했습니다.");
+          continue;
+        }
+        if (stepThreeChoice === "L") {
+          copyFileToClipboard(relaxedRiPrompt);
+          console.log("[한 단계 완화] RI.prompt.relaxed-1.txt를 복사했습니다. 정확 입력 5회 실패 뒤에만 사용하세요.");
           continue;
         }
         break;

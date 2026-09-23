@@ -132,12 +132,15 @@ test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
   assert.match(riPromptText, /정면과 후면 패널은 같은 frontal_widths_in_skull_widths/);
   assert.match(riPromptText, /각 패널을 서로 독립적인 캐릭터로 만들지 마세요/);
   assert.match(riPromptText, /브리프의 허리밴드는 자연 허리선 아래/);
-  assert.match(riPromptText, /다리 부분이 대퇴로 내려오지 않는 중간 밑위/);
+  assert.match(riPromptText, /자연 허리선 아래의 중간 밑위/);
   assert.match(riPromptText, /가슴 외곽을 압박해 줄이거나 패딩으로 키우지 마세요/);
+  assert.match(riPromptText, /좌우 삼각 컵이나 끈으로 나뉘지 않는 연속된 앞판/);
+  assert.match(riPromptText, /로우라이즈, 하이컷, 치키, 통과 끈형 옆선/);
+  assert.match(riPromptText, /둔부 아래 경계선까지 덮는 후면/);
 });
 
-test("RI 0.17 Template은 단일 기준복 경로로 최대 5회 같은 입력을 재시도한다", () => {
-  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.17$/m);
+test("RI 0.19 Template은 정확 입력 5회 뒤 한 단계만 완화한다", () => {
+  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.19$/m);
   assert.match(riTemplateText, /전체 Character MPD가 유일한 원본입니다/);
   assert.match(riTemplateText, /`evidence`, 상세 `unknowns`[\s\S]*이미지 생성기에 보내지 않습니다/);
   assert.match(riTemplateText, /`output_status: preview_only`/);
@@ -153,7 +156,17 @@ test("RI 0.17 Template은 단일 기준복 경로로 최대 5회 같은 입력�
   assert.match(riTemplateText, /자연 허리선 아래에 두고 다리 부분이 대퇴로 내려오지 않는 중간 밑위/);
   assert.doesNotMatch(riTemplateText, /제공자 호환안|대체 기준복|짧은 운동용 상의/);
   assert.match(riTemplateText, /같은 Reference, MPD, RI 실행 입력, 기준복과 생성 Prompt로 최대 5회/);
-  assert.match(riTemplateText, /5회가 모두 거부되거나 이미지 없이 끝난 뒤에만 `provider_constraint`/);
+  assert.match(riTemplateText, /완화 입력도 같은 내용으로 최대 5회/);
+  assert.match(riTemplateText, /5회 모두 실패한 뒤에만 최종 `provider_constraint`/);
+  assert.match(riTemplateText, /body_reference_garment_acceptance/);
+  assert.match(riTemplateText, /back_coverage: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /둔부 아래 경계선/);
+  assert.match(riTemplateText, /한 패널이라도 `unmeasurable`이면 기준복 통과로 판정하지 않습니다/);
+  assert.match(riTemplateText, /기준복을 두 번 보정한 뒤에도/);
+  assert.match(riTemplateText, /provider_relaxed_garment_v1/);
+  assert.match(riTemplateText, /정확 입력이 5회 모두/);
+  assert.match(riTemplateText, /두 번째 완화안은 만들지 않습니다/);
+  assert.match(riTemplateText, /가려진 체형 경로는 `unmeasurable`/);
   assert.match(riTemplateText, /근거가 없는 부위가 생성 결과의 새로운 시각적 극단이 되면 확정 RI로 채택하지 않습니다/);
   assert.doesNotMatch(riTemplateText, /\{unknowns_block\}/);
 });

@@ -86,6 +86,12 @@ test("실행 파일이 갖춰진 모든 Template은 공용 헬퍼가 자동으�
       workflow.riPrompt,
       join(typeDirectory, `${workflow.templatePrefix}-ri-generation-prompt.md`),
     );
+    if (workflow.type === "character") {
+      assert.equal(
+        workflow.riProviderRelaxation1,
+        join(typeDirectory, "character-ri-provider-relaxation-1.md"),
+      );
+    }
     assert.equal(
       workflow.validator,
       join(typeDirectory, `validate-${workflow.templatePrefix}-mpd.mjs`),
@@ -143,6 +149,7 @@ test("생성 단계와 마지막 단계에서 R 재시도를 제공한다", () =
   assert.match(helperSource, /stepOneChoice === "R"[\s\S]*copyFileToClipboard/);
   assert.match(helperSource, /stepTwoChoice === "R"[\s\S]*retryMpdGeneration = true/);
   assert.match(helperSource, /stepThreeChoice === "R"[\s\S]*copyRiPromptToClipboard/);
+  assert.match(helperSource, /stepThreeChoice === "L"[\s\S]*RI\.prompt\.relaxed-1\.txt/);
   assert.match(helperSource, /finalChoice === "R"[\s\S]*처음부터 다시 시작합니다/);
 });
 
@@ -174,6 +181,7 @@ test("AI 검증 모드는 클립보드 없이 전체 MPD-RI 조립 흐름을 실
     "MPD.report.json",
     "MPD.ri.yml",
     "RI.prompt.txt",
+    "RI.prompt.relaxed-1.txt",
     "verification-report.json",
   ]) {
     assert.equal(existsSync(join(outputDirectory, name)), true, `${name}이 없습니다.`);
@@ -182,6 +190,10 @@ test("AI 검증 모드는 클립보드 없이 전체 MPD-RI 조립 흐름을 실
   const prompt = readFileSync(join(outputDirectory, "RI.prompt.txt"), "utf8");
   assert.doesNotMatch(prompt, /\{여기에 RI 실행 입력 YAML 전체를 붙여 넣기\}/);
   assert.match(prompt, /format:\s*"assetprompter_character_ri_input"/);
+  const relaxedPrompt = readFileSync(join(outputDirectory, "RI.prompt.relaxed-1.txt"), "utf8");
+  assert.match(relaxedPrompt, /provider_relaxed_garment_v1/);
+  assert.doesNotMatch(relaxedPrompt, /불투명한 무채색 스포츠 브라형 상의와 기본 브리프만/);
+  assert.match(relaxedPrompt, /format:\s*"assetprompter_character_ri_input"/);
 
   const report = JSON.parse(
     readFileSync(join(outputDirectory, "verification-report.json"), "utf8"),
@@ -191,6 +203,7 @@ test("AI 검증 모드는 클립보드 없이 전체 MPD-RI 조립 흐름을 실
   assert.equal(report.checks.validator_passed, true);
   assert.equal(report.checks.ri_compiler_passed, true);
   assert.equal(report.checks.ri_prompt_rendered, true);
+  assert.equal(report.checks.ri_prompt_relaxed_1_rendered, true);
   assert.equal(report.checks.visual_result_checked, false);
 
   const suppliedMpdOutput = join(outputDirectory, "supplied-mpd");
