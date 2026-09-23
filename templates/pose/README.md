@@ -1,14 +1,37 @@
 # Pose Template
 
-자세 하나를 기록하는 Pose MPD와 Pose RI Template입니다.
+## 작업 전
 
-- Pose MPD 1개는 자세 1개만 설명합니다.
-- Pose는 관절 배치와 체중과 접지에만 권위를 가집니다.
-- 캐릭터 체형과 얼굴과 의상과 화풍은 Pose 정보가 아닙니다.
-- Pose RI는 원본 자세와 수치 골격 패널을 한 장에 배치합니다.
+Pose MPD, Pose RI 또는 이 폴더의 Template과 Prompt 관련 작업을 처음 시작하는 작업자는 [MEMORY.md](MEMORY.md)를 먼저 읽어야 합니다. `MUST`
 
-자세의 전체 모양은 Reference가 전달하며 MPD는 관절 좌표와 접지와 앞뒤 관계만 보완합니다.
+이 폴더에는 자세 하나를 기록하는 Pose MPD와, 원본 crop과 수치 골격을 조립하는 Pose RI 규격을 둡니다.
 
-Pose RI는 원본 자세와 결정론적 골격 가이드를 조립합니다. 생성 마네킹은 Preview로만 다룹니다.
+## 파일
 
-현재 MPD 기준 버전은 `0.2`, RI 기준 버전은 `0.3`입니다.
+- `pose-mpd-authoring-template.md`: Pose MPD 작성 규칙과 YAML 골격
+- `pose-ri-generation-template.md`: 원본 crop과 수치 골격을 조립하고 검수하는 규칙
+- `pose-mpd-generation-prompt.md`: 이미지 판독 모델에 파일 전체를 보내는 MPD 생성용 Prompt
+- `pose-ri-generation-prompt.md`: 조립 도구나 작업 모델에 파일 전체를 보내는 RI 조립용 Prompt
+- `validate-pose-mpd.mjs`: Authoring Template의 표시된 YAML 규격과 Pose 관계를 검사하고 0.2 MPD를 마이그레이션하는 Script
+- `validate-pose-mpd.test.mjs`: 좌표계, Reference 순서, 관절 연결, 앞뒤 순환과 0.2 마이그레이션 회귀 Test
+- `compile-pose-ri-input.mjs`: 검증된 전체 MPD에서 RI 조립에 필요한 `MPD.ri.yml`을 만드는 Compiler
+- `compile-pose-ri-input.test.mjs`: Reference 순서, 가려진 관절 제거와 Preview 상태를 검사하는 회귀 Test
+- `MEMORY.md`: 작업자가 먼저 읽는 사용 절차와 반복 규칙
+
+## MPD 검사와 마이그레이션
+
+공용 `../mpd-ri-helper.bat`에 `pose-mpd-authoring-template.md`를 끌어다 놓습니다. Helper는 MPD 원문을 `temp/helper/pose/MPD.source.yml`에 보존하고, 현재 규격으로 검사한 `MPD.yml`과 RI 조립용 `MPD.ri.yml`을 만듭니다.
+
+Validator는 원본을 덮어쓰지 않습니다. 0.2 MPD의 고정 관절 객체와 선형 `z_order`, 손발 방향, 접지 필드를 0.3 목록 구조로 옮깁니다. 운영 상태와 자유문장 제약은 결과에서 제거하고 보고서에 원래 값을 남깁니다.
+
+첫 실행에서는 고정 버전 `js-yaml@5.4.2`를 받기 위해 인터넷 연결이 필요할 수 있습니다. 검사는 YAML 구조와 수치 관계만 확인하며 Reference와 자세의 시각적 일치는 확인하지 않습니다.
+
+## 현재 범위
+
+Pose MPD 1개는 한 사람의 한 순간만 설명합니다. Pose는 관절 배치, 무게 중심, 접지와 하중, 앞뒤 관계, 손발과 움직이는 부위의 방향에만 권위를 가집니다.
+
+좌표는 최종 출력 화면이 아니라 Reference crop에서 정의한 `pose_frame` 기준입니다. Composition은 이 frame을 최종 화면에 배치합니다. Character는 신체 구조와 체형을, Costume & Props는 의상과 소품을 담당합니다.
+
+Pose RI는 원본 crop과 결정론적 수치 골격을 조립합니다. 생성형 마네킹은 Preview로만 다룹니다.
+
+현재 기준 버전은 Pose MPD `0.3`, Pose RI Assembly `0.4`입니다.
