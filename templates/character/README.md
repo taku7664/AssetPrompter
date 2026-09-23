@@ -20,7 +20,7 @@ Character MPD, Character RI 또는 이 폴더의 Template과 Prompt 관련 작�
 
 ## MPD 검사와 마이그레이션
 
-`../mpd-ri-helper.bat`에 `character-mpd-authoring-template.md`를 끌어다 놓으세요. 2번 단계에서는 생성 결과 원문을 `temp/helper/character/MPD.source.yml`로 보존하고 자동으로 검사합니다. 검사와 마이그레이션을 통과한 전체 명세는 같은 작업 폴더의 `MPD.yml`에 저장합니다. 이어서 `null`, 빈 구조, 근거와 미확정 상세, 생성에 쓰지 않는 허용 오차를 제거한 `MPD.ri.yml`을 자동으로 만들고, 이 경량본만 RI Prompt에 넣습니다. 검사를 통과하지 못하면 3번 단계로 넘어가지 않습니다.
+`../mpd-ri-helper.bat`에 `character-mpd-authoring-template.md`를 끌어다 놓으세요. 2번 단계에서는 생성 결과 원문을 `temp/helper/character/MPD.source.yml`로 보존하고 자동으로 검사합니다. 검사와 마이그레이션을 통과한 전체 명세는 같은 작업 폴더의 `MPD.yml`에 저장합니다. 이어서 `null`, 빈 구조, 근거와 미확정 상세, 생성에 쓰지 않는 허용 오차를 제거한 `MPD.ri.yml`을 자동으로 만들고, 이 경량본만 RI Prompt에 넣습니다. Compiler 0.3은 좌표·단위 정의인 `skull_crown: 0`, `sole: 1`, `head_width: 1`을 생성 제약에서 제거합니다. 검사를 통과하지 못하면 3번 단계로 넘어가지 않습니다.
 
 AI나 자동화 작업자는 저장소 루트에서 `node templates/mpd-ri-helper.mjs --verify templates/character/character-mpd-authoring-template.md --mpd <검증할-MPD.yml> --output <결과-폴더>`를 실행하세요. 이 명령은 클립보드를 쓰지 않고 MPD 검증·마이그레이션, RI 입력 컴파일과 최종 Prompt 조립을 검사합니다.
 

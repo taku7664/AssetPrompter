@@ -594,6 +594,20 @@ function validateMeasurementEvidence(document, errors) {
   }
 }
 
+function validateEvidenceStates(document, errors) {
+  const allowed = new Set(["measured", "user_provided", "inferred", "unmeasurable"]);
+  if (!Array.isArray(document.evidence)) return;
+  document.evidence.forEach((entry, index) => {
+    if (!isPlainObject(entry) || allowed.has(entry.state)) return;
+    addValidationIssue(
+      errors,
+      "invalid_evidence_state",
+      `evidence[${index}].state`,
+      "measured, user_provided, inferred, unmeasurable 중 하나여야 합니다.",
+    );
+  });
+}
+
 function validateMeasurementContextCompatibility(document, errors) {
   const guide = getAtPath(document, "identity.body.proportion_guide");
   if (!guide.exists || !isPlainObject(guide.value)) return;
@@ -684,7 +698,21 @@ function validateDerivedRatios(document, errors) {
     const ratio = measurementInterval(getAtPath(document, ratioPath).value);
     const numerator = measurementInterval(getAtPath(document, numeratorPath).value);
     const denominator = measurementInterval(getAtPath(document, denominatorPath).value);
-    if (!ratio || !numerator || !denominator || denominator.min <= 0 || denominator.max <= 0) continue;
+    if (!ratio) continue;
+    const ratioEvidence = Array.isArray(document.evidence)
+      ? document.evidence.filter((entry) => isPlainObject(entry) && entry.path === ratioPath)
+      : [];
+    if (ratioEvidence.some((entry) => entry.state === "user_provided")) continue;
+    if (!numerator || !denominator) {
+      addValidationIssue(
+        errors,
+        "derived_ratio_sources_missing",
+        ratioPath,
+        `사용자가 비율 자체를 지정하지 않았다면 ${numeratorPath}와 ${denominatorPath}의 값에서 계산해야 합니다.`,
+      );
+      continue;
+    }
+    if (denominator.min <= 0 || denominator.max <= 0) continue;
 
     const expected = {
       min: numerator.min / denominator.max,
@@ -736,6 +764,7 @@ export function validateCharacterMpd(document, schemaOrRoot) {
   validateArrayItems(document, schema, errors);
   validatePriorityPaths(document, errors);
   validateMeasurementEvidence(document, errors);
+  validateEvidenceStates(document, errors);
   validateMeasurementContextCompatibility(document, errors);
   validateDerivedRatios(document, errors);
   collectUnknownFields(document, canonical, schema, errors);

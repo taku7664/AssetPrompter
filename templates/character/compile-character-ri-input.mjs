@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { parseYamlText, serializeYaml } from "./validate-character-mpd.mjs";
 
 const RI_INPUT_FORMAT = "assetprompter_character_ri_input";
-const COMPILER_VERSION = "0.2";
+const COMPILER_VERSION = "0.3";
 const PANEL_PLAN_FORMAT = "assetprompter_character_panel_consistency_plan";
 const ALL_PANELS = ["front", "three_quarter", "side", "back"];
 const FRONTAL_PANELS = ["front", "back"];
@@ -174,17 +174,25 @@ export function compileCharacterPanelConsistencyPlan(sourceGuide) {
     acceptance,
     "max_head_count_error",
   );
+  const landmarks = isPlainObject(sourceGuide.landmarks_normalized)
+    ? Object.fromEntries(Object.entries(sourceGuide.landmarks_normalized)
+      .filter(([name]) => !["skull_crown", "sole"].includes(name)))
+    : sourceGuide.landmarks_normalized;
   addMeasurementGroup(
     measurements,
-    sourceGuide.landmarks_normalized,
+    landmarks,
     `${basePath}.landmarks_normalized`,
     ALL_PANELS,
     acceptance,
     "max_vertical_landmark_error",
   );
+  const frontalWidths = isPlainObject(sourceGuide.frontal_widths_in_skull_widths)
+    ? Object.fromEntries(Object.entries(sourceGuide.frontal_widths_in_skull_widths)
+      .filter(([name]) => name !== "head_width"))
+    : sourceGuide.frontal_widths_in_skull_widths;
   addMeasurementGroup(
     measurements,
-    sourceGuide.frontal_widths_in_skull_widths,
+    frontalWidths,
     `${basePath}.frontal_widths_in_skull_widths`,
     FRONTAL_PANELS,
     acceptance,
@@ -245,6 +253,13 @@ export function compileCharacterRiInput(source) {
     delete guide.generation_priorities;
     delete guide.measurement_contexts;
     delete guide.acceptance;
+    if (isPlainObject(guide.landmarks_normalized)) {
+      delete guide.landmarks_normalized.skull_crown;
+      delete guide.landmarks_normalized.sole;
+    }
+    if (isPlainObject(guide.frontal_widths_in_skull_widths)) {
+      delete guide.frontal_widths_in_skull_widths.head_width;
+    }
   }
 
   const compiled = pruneEmpty({

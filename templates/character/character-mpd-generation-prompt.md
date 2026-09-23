@@ -18,7 +18,7 @@ MPD에는 생성과 판정에 필요한 수치, 범위, 관계, 부위 개수, �
 [판독 규칙]
 
 1. 사용자 확정 정보가 이미지 추정보다 우선합니다. 충돌하면 사용자가 고친 값을 쓰고 evidence에 충돌 사실을 기록하세요.
-2. 직접 보이는 값은 measured, 여러 단서로 보완한 값은 inferred, 가림이나 원근 때문에 잴 수 없는 값은 unmeasurable로 구분하세요.
+2. 직접 보이는 값은 measured, 사용자가 수치 자체를 지정한 값은 user_provided, 여러 단서로 보완한 값은 inferred, 가림이나 원근 때문에 잴 수 없는 값은 unmeasurable로 구분하세요.
 3. 정확한 값 하나를 확정할 수 있으면 target만 쓰세요. 범위만 확정할 수 있으면 min과 max만 쓰세요. 근거가 없으면 셋 다 null로 두고 unknowns에 이유를 쓰세요.
 4. 큰 편, 작은 편, 잘록한 편, 굴곡이 큼 같은 표현을 생성 조건으로 쓰지 마세요. 머리 너비와 전체 키를 기준으로 수치나 범위로 바꾸세요.
 5. 정면 너비만 보고 가슴이나 엉덩이의 입체 부피를 확정하지 마세요. 측면 돌출량이 보이지 않으면 깊이 값은 null로 두세요.
@@ -36,7 +36,7 @@ MPD에는 생성과 판정에 필요한 수치, 범위, 관계, 부위 개수, �
 17. 사용자가 몸에 붙는 옷을 입은 Reference의 외곽을 체형 목표로 명시했을 때만 `contour_basis: user_target`으로 기록하세요. Reference만 보고 사용자의 선택을 대신 확정하지 마세요.
 18. `contour_basis: user_target`은 보이는 외곽선의 목표 권한만 바꿉니다. 3/4 화면 폭을 정면 너비로 바꾸거나 3/4 외곽에서 측면 깊이와 보이지 않는 후면 돌출량을 만들지 마세요.
 19. `generation_priorities.extreme_regions`와 `generation_priorities.compensation_locks`에는 실제 target 또는 min·max가 있는 경로만 넣으세요. null인 경로를 잠금으로 만들지 마세요.
-20. derived_ratios는 원본 치수에서 계산하세요. 분자와 분모가 범위이면 가능한 최솟값은 `분자 min / 분모 max`, 최댓값은 `분자 max / 분모 min`으로 계산하세요. 생성 실패를 막으려고 범위를 임의로 좁히지 마세요.
+20. derived_ratios는 원본 치수에서 계산하세요. 원본 치수가 없으면 사용자가 비율 자체를 지정하고 evidence를 user_provided로 기록한 경우에만 쓸 수 있습니다. 분자와 분모가 범위이면 가능한 최솟값은 `분자 min / 분모 max`, 최댓값은 `분자 max / 분모 min`으로 계산하세요. 생성 실패를 막으려고 범위를 임의로 좁히지 마세요.
 21. 좌우 한 쌍일 수 있는 부위가 한쪽만 보이면 보이는 개수와 해부학적 좌우만 기록하세요. 사용자 정보나 다른 Reference 없이 가려진 반대쪽을 총개수에 더하지 마세요.
 22. 작성·검토·병합 상태, RI 연결과 준비 상태, 생성 가이드와 RI 후보의 통과·실패 경로를 MPD에 넣지 마세요.
 23. references, measurement_contexts, evidence와 unknowns의 항목은 아래 배열 규격만 사용하세요. 임의의 필드 이름을 만들지 마세요.
@@ -103,7 +103,7 @@ located_features 항목:
 
 evidence 항목:
   path: YAML 전체 경로 하나
-  state: measured | inferred | unmeasurable
+  state: measured | user_provided | inferred | unmeasurable
   source_reference_ids: [Reference ID]
   measurement_context_id: 측정 환경 ID 또는 null
   confidence: high | medium | low

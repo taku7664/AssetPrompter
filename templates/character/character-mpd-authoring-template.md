@@ -55,7 +55,7 @@ Character MPD는 의상과 무기와 장신구를 기록하지 않습니다.
 - `shoulder_slope_degrees`는 목 밑점에서 어깨뼈 끝으로 내려가는 선과 수평선 사이의 각도입니다.
 - `bust_to_waist_width_ratio`는 `bust_outer_width / waist_outer_width`, `hip_to_waist_width_ratio`는 `full_hip_outer_width / waist_outer_width`로 계산합니다.
 - `shoulder_to_hip_width_ratio`는 `shoulder_breadth / full_hip_outer_width`로 계산합니다.
-- 계산 비율은 원본 수치에서 계산하거나 사용자가 비율 자체를 지정한 경우에만 기록합니다. 외곽선을 보고 별도로 짐작하지 않습니다. `MUST`
+- 계산 비율은 원본 수치에서 계산하거나 사용자가 비율 자체를 지정한 경우에만 기록합니다. 사용자가 비율 자체를 지정했으면 해당 `evidence.state`를 `user_provided`로 기록합니다. 외곽선을 보고 별도로 짐작하지 않습니다. `MUST`
 - 분자와 분모가 모두 범위이면 가능한 최솟값과 최댓값을 계산해 비율의 `min`과 `max`에 기록합니다. `MUST`
 - 옷이나 자세 때문에 실제 신체선을 잴 수 없으면 의상 외곽선을 신체 수치로 기록하지 않습니다.
 - 3/4 시점이나 원근이 강한 이미지에서 잰 화면 너비를 정투영 정면 너비로 취급하지 않습니다.
@@ -332,6 +332,8 @@ generation_priorities:
   confidence: medium
   note: "의상 바깥선이 아닌 사용자가 표시한 신체선에서 측정"
 ```
+
+`state`는 `measured`, `user_provided`, `inferred`, `unmeasurable` 중 하나를 씁니다. 사용자가 수치나 비율 자체를 지정한 경우에만 `user_provided`를 씁니다. `MUST`
 
 ## 미확정 값 규격
 

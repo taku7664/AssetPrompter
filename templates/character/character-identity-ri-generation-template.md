@@ -53,6 +53,7 @@ Reference의 포즈와 원근으로 생긴 화면 외곽을 중립 정면·측�
 - `declared_age_group: unknown`은 값 자체를 유지합니다. 이미지 생성 Prompt가 `adult` 기준복을 적용하며 실제 설정 연령을 확정하지 않습니다. `MUST`
 - 전체 MPD의 `unknowns`에 항목이 하나라도 있으면 RI 실행 입력에 `output_status: preview_only`를 기록하되 상세 미확정 경로와 사유는 넣지 않습니다. `MUST`
 - 컴파일 결과는 `format: assetprompter_character_ri_input`과 Compiler 버전, 원본 MPD 식별 정보와 Reference ID 순서를 기록해야 합니다. `MUST`
+- `skull_crown: 0`, `sole: 1`, `head_width: 1`은 좌표와 단위의 정의이므로 RI 생성값이나 `panel_consistency_plan` 측정 항목으로 보내면 안 됩니다. 실제로 관찰한 세로 기준점과 폭만 생성 제약으로 보냅니다. `MUST`
 - RI 실행 입력에서 빠진 체형을 평균값이나 일반적인 체형으로 간주하면 안 됩니다. 생략은 미확정을 뜻합니다. `MUST`
 
 ## 패널 일관성 계획

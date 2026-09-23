@@ -226,3 +226,47 @@ test("계산된 파생 비율 범위는 통과한다", () => {
 
   assert.equal(errors.some((item) => item.code === "derived_ratio_mismatch"), false);
 });
+
+test("원본 치수가 없는 파생 비율은 이미지 추정값으로 만들 수 없다", () => {
+  const source = structuredClone(canonical);
+  const guide = source.identity.body.proportion_guide;
+  const path = "identity.body.proportion_guide.derived_ratios.bust_to_waist_width_ratio";
+  guide.derived_ratios.bust_to_waist_width_ratio = measurement(1.55, 1.85);
+  source.evidence = [evidence(path, "ctx_front")];
+
+  const { errors } = validateCharacterMpd(source, schema);
+
+  assert.ok(errors.some((item) => item.code === "derived_ratio_sources_missing" && item.path === path));
+});
+
+test("사용자가 비율 자체를 지정하면 원본 치수 없이도 허용한다", () => {
+  const source = structuredClone(canonical);
+  const guide = source.identity.body.proportion_guide;
+  const path = "identity.body.proportion_guide.derived_ratios.bust_to_waist_width_ratio";
+  guide.derived_ratios.bust_to_waist_width_ratio = measurement(1.55, 1.85);
+  source.evidence = [{
+    ...evidence(path, null),
+    state: "user_provided",
+    source_reference_ids: [],
+  }];
+
+  const { errors } = validateCharacterMpd(source, schema);
+
+  assert.equal(errors.some((item) => item.code === "derived_ratio_sources_missing"), false);
+});
+
+test("근거 상태를 임의 문자열로 써서 사용자 제공값 검사를 우회할 수 없다", () => {
+  const source = structuredClone(canonical);
+  const path = "identity.body.proportion_guide.derived_ratios.bust_to_waist_width_ratio";
+  source.identity.body.proportion_guide.derived_ratios.bust_to_waist_width_ratio = measurement(1.55, 1.85);
+  source.evidence = [{
+    ...evidence(path, null),
+    state: "provided_by_user",
+    source_reference_ids: [],
+  }];
+
+  const { errors } = validateCharacterMpd(source, schema);
+
+  assert.ok(errors.some((item) => item.code === "invalid_evidence_state" && item.path === "evidence[0].state"));
+  assert.ok(errors.some((item) => item.code === "derived_ratio_sources_missing" && item.path === path));
+});

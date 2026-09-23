@@ -92,7 +92,7 @@ test("전체 MPD에서 RI 생성에 필요한 값만 컴파일한다", () => {
   const output = compileCharacterRiInput(source);
 
   assert.equal(output.format, "assetprompter_character_ri_input");
-  assert.equal(output.compiler_version, "0.2");
+  assert.equal(output.compiler_version, "0.3");
   assert.deepEqual(output.source_mpd, {
     id: "character-01",
     schema_version: "0.10",
@@ -109,7 +109,7 @@ test("전체 MPD에서 RI 생성에 필요한 값만 컴파일한다", () => {
   assert.equal("measurement_contexts" in guide, false);
   assert.equal("acceptance" in guide, false);
   assert.equal("head_count" in guide, false);
-  assert.equal("chin" in guide.landmarks_normalized, false);
+  assert.equal("landmarks_normalized" in guide, false);
   assert.deepEqual(guide.frontal_widths_in_skull_widths.bust_outer_width, {
     min: 2.75,
     max: 3.1,
@@ -126,16 +126,6 @@ test("전체 MPD에서 RI 생성에 필요한 값만 컴파일한다", () => {
     format: "assetprompter_character_panel_consistency_plan",
     version: 1,
     measurements: [
-      {
-        path: "identity.body.proportion_guide.landmarks_normalized.skull_crown",
-        generation_value: 0,
-        applicable_panels: ["front", "three_quarter", "side", "back"],
-      },
-      {
-        path: "identity.body.proportion_guide.landmarks_normalized.sole",
-        generation_value: 1,
-        applicable_panels: ["front", "three_quarter", "side", "back"],
-      },
       {
         path: "identity.body.proportion_guide.frontal_widths_in_skull_widths.shoulder_breadth",
         generation_value: 1.42,

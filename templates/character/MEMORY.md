@@ -57,6 +57,8 @@
 - RI 실행 입력에서는 `null`, 빈 배열과 빈 객체, `evidence`, 상세 `unknowns`, 측정 환경과 채택용 허용 오차를 제거합니다. 실제 값이 없는 경로를 가리키는 극단 부위와 보상 변경 금지 경로도 제거합니다. `MUST`
 - 전체 MPD에 미확정 항목이 있으면 상세 사유 대신 `output_status: preview_only`만 RI 실행 입력에 남깁니다. `MUST`
 - Character Compiler는 같은 MPD에서 `panel_consistency_plan`을 만들어 `MPD.ri.yml`에 넣습니다. 네 패널은 이 계획의 같은 생성값을 공유합니다. `MUST`
+- `skull_crown: 0`, `sole: 1`, `head_width: 1`은 정규화 기준 정의일 뿐 관찰한 체형값이 아닙니다. Compiler 0.3부터 RI 실행 입력과 패널 일관성 계획에서 제거합니다. `MUST`
+- 파생 비율은 원본 치수에서 계산해야 합니다. 원본 치수가 없으면 사용자가 비율 자체를 지정하고 `evidence.state: user_provided`로 기록한 경우에만 허용합니다. `MUST`
 - `target`이 있으면 그대로 사용합니다. `target`이 없고 `min`과 `max`만 있으면 생성값은 `(min + max) / 2`로 계산합니다.
 - RI 생성 입력에서 생략된 체형은 확정된 캐릭터 정보가 아닙니다. 생략된 부위를 임의로 강조하거나, 확정된 극단 부위를 다른 부위로 재분배하면 안 됩니다. `MUST`
 - 한 부위의 극단값을 전체 체형 유형으로 일반화하면 안 됩니다. 예를 들어 극단적인 가슴 폭은 큰 골반과 굵은 허벅지와 넓은 어깨를 뜻하지 않습니다. `MUST`
