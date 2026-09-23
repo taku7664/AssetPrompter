@@ -515,6 +515,195 @@ function validateMeasurementFields(document, canonical, errors, path = []) {
   }
 }
 
+function measurementInterval(value) {
+  if (!isMeasurementShape(value)) return null;
+  if (typeof value.target === "number" && Number.isFinite(value.target)) {
+    return { min: value.target, max: value.target };
+  }
+  if (
+    typeof value.min === "number"
+    && Number.isFinite(value.min)
+    && typeof value.max === "number"
+    && Number.isFinite(value.max)
+  ) {
+    return { min: value.min, max: value.max };
+  }
+  return null;
+}
+
+function validatePriorityPaths(document, errors) {
+  const prioritiesPath = "identity.body.proportion_guide.generation_priorities";
+  const priorities = getAtPath(document, prioritiesPath);
+  if (!priorities.exists || !isPlainObject(priorities.value)) return;
+
+  for (const key of ["extreme_regions", "compensation_locks"]) {
+    const paths = priorities.value[key];
+    if (!Array.isArray(paths)) continue;
+    paths.forEach((path, index) => {
+      const itemPath = `${prioritiesPath}.${key}[${index}]`;
+      if (typeof path !== "string" || path.length === 0) {
+        addValidationIssue(errors, "invalid_priority_path", itemPath, "값이 있는 수치 경로 문자열이어야 합니다.");
+        return;
+      }
+      const target = getAtPath(document, path);
+      if (!target.exists) {
+        addValidationIssue(errors, "priority_path_missing", itemPath, `현재 MPD에 없는 경로입니다: ${path}`);
+        return;
+      }
+      if (measurementInterval(target.value) === null) {
+        addValidationIssue(errors, "priority_without_value", itemPath, `값이나 범위가 없는 경로는 생성 우선순위나 보상 잠금으로 사용할 수 없습니다: ${path}`);
+      }
+    });
+  }
+}
+
+function collectPopulatedMeasurements(value, path, output) {
+  if (isMeasurementShape(value)) {
+    if (measurementInterval(value) !== null) output.push(path);
+    return;
+  }
+  if (!isPlainObject(value)) return;
+  for (const [key, child] of Object.entries(value)) {
+    collectPopulatedMeasurements(child, `${path}.${key}`, output);
+  }
+}
+
+function validateMeasurementEvidence(document, errors) {
+  const guidePath = "identity.body.proportion_guide";
+  const guide = getAtPath(document, guidePath);
+  if (!guide.exists || !isPlainObject(guide.value)) return;
+  const measurements = [];
+  collectPopulatedMeasurements(guide.value, guidePath, measurements);
+  const normalizationConstants = new Set([
+    `${guidePath}.landmarks_normalized.skull_crown`,
+    `${guidePath}.landmarks_normalized.sole`,
+    `${guidePath}.frontal_widths_in_skull_widths.head_width`,
+  ]);
+  const evidenceEntries = Array.isArray(document.evidence) ? document.evidence : [];
+
+  for (const path of measurements) {
+    if (normalizationConstants.has(path)) continue;
+    const entries = evidenceEntries.filter((entry) => isPlainObject(entry) && entry.path === path);
+    if (entries.length === 0) {
+      addValidationIssue(errors, "measurement_evidence_missing", path, "측정값이나 범위에는 같은 경로를 가리키는 evidence가 필요합니다.");
+      continue;
+    }
+    if (entries.every((entry) => entry.state === "unmeasurable")) {
+      addValidationIssue(errors, "unmeasurable_with_value", path, "unmeasurable로 기록한 경로에는 측정값이나 범위를 함께 둘 수 없습니다.");
+    }
+  }
+}
+
+function validateMeasurementContextCompatibility(document, errors) {
+  const guide = getAtPath(document, "identity.body.proportion_guide");
+  if (!guide.exists || !isPlainObject(guide.value)) return;
+  const contexts = new Map(
+    (Array.isArray(guide.value.measurement_contexts) ? guide.value.measurement_contexts : [])
+      .filter((context) => isPlainObject(context) && typeof context.id === "string")
+      .map((context) => [context.id, context]),
+  );
+  const referenceViews = new Map(
+    (Array.isArray(document.references) ? document.references : [])
+      .filter((reference) => isPlainObject(reference) && typeof reference.id === "string")
+      .map((reference) => [reference.id, Array.isArray(reference.observed_views) ? reference.observed_views : []]),
+  );
+  const evidenceEntries = Array.isArray(document.evidence) ? document.evidence : [];
+
+  const groups = [
+    {
+      key: "frontal_widths_in_skull_widths",
+      allowedViews: new Set(["front", "multiple"]),
+      requiredObservedView: "front",
+      viewMessage: "정면 너비는 front 또는 정면을 포함한 multiple 측정 환경이 필요합니다.",
+    },
+    {
+      key: "lateral_depths_in_skull_widths",
+      allowedViews: new Set(["side", "multiple"]),
+      requiredObservedView: "side",
+      viewMessage: "측면 깊이와 돌출량은 side 또는 측면을 포함한 multiple 측정 환경이 필요합니다.",
+    },
+  ];
+
+  for (const group of groups) {
+    const measurements = guide.value[group.key];
+    if (!isPlainObject(measurements)) continue;
+    for (const [name, value] of Object.entries(measurements)) {
+      if (measurementInterval(value) === null) continue;
+      const path = `identity.body.proportion_guide.${group.key}.${name}`;
+      const pathEvidence = evidenceEntries.filter(
+        (entry) => isPlainObject(entry) && entry.path === path && entry.state !== "unmeasurable",
+      );
+      for (const entry of pathEvidence) {
+        if (entry.measurement_context_id === null || entry.measurement_context_id === undefined) {
+          if (Array.isArray(entry.source_reference_ids) && entry.source_reference_ids.length > 0) {
+            addValidationIssue(errors, "measurement_context_required", path, "Reference에서 얻은 측정값은 measurement_context_id를 생략할 수 없습니다.");
+          }
+          continue;
+        }
+        const context = contexts.get(entry.measurement_context_id);
+        if (!context) {
+          addValidationIssue(errors, "measurement_context_missing", path, `근거가 가리키는 측정 환경을 찾지 못했습니다: ${entry.measurement_context_id}`);
+          continue;
+        }
+        let viewMatches = group.allowedViews.has(context.view);
+        if (context.view === "multiple") {
+          const observedViews = new Set(
+            (Array.isArray(context.source_reference_ids) ? context.source_reference_ids : [])
+              .flatMap((referenceId) => referenceViews.get(referenceId) ?? []),
+          );
+          viewMatches = observedViews.has(group.requiredObservedView);
+        }
+        if (!viewMatches) {
+          addValidationIssue(errors, "measurement_view_mismatch", path, group.viewMessage);
+        }
+        if (!["orthographic", "near_orthographic"].includes(context.projection)) {
+          addValidationIssue(errors, "measurement_projection_mismatch", path, "정투영 또는 정투영에 가까운 측정 환경이 필요합니다.");
+        }
+        if (context.contour_basis === "clothed_silhouette") {
+          addValidationIssue(errors, "contour_basis_mismatch", path, "의상 외곽은 해부학적 너비나 깊이 수치로 승격할 수 없습니다. 사용자가 목표 외곽으로 확정한 경우에만 별도 user_target 근거를 사용하세요.");
+        }
+      }
+    }
+  }
+}
+
+function validateDerivedRatios(document, errors) {
+  const definitions = [
+    ["bust_to_waist_width_ratio", "bust_outer_width", "waist_outer_width"],
+    ["hip_to_waist_width_ratio", "full_hip_outer_width", "waist_outer_width"],
+    ["shoulder_to_hip_width_ratio", "shoulder_breadth", "full_hip_outer_width"],
+    ["upper_thigh_to_calf_width_ratio", "upper_thigh_width", "calf_width"],
+  ];
+  const base = "identity.body.proportion_guide";
+  const tolerance = 0.01;
+
+  for (const [ratioName, numeratorName, denominatorName] of definitions) {
+    const ratioPath = `${base}.derived_ratios.${ratioName}`;
+    const numeratorPath = `${base}.frontal_widths_in_skull_widths.${numeratorName}`;
+    const denominatorPath = `${base}.frontal_widths_in_skull_widths.${denominatorName}`;
+    const ratio = measurementInterval(getAtPath(document, ratioPath).value);
+    const numerator = measurementInterval(getAtPath(document, numeratorPath).value);
+    const denominator = measurementInterval(getAtPath(document, denominatorPath).value);
+    if (!ratio || !numerator || !denominator || denominator.min <= 0 || denominator.max <= 0) continue;
+
+    const expected = {
+      min: numerator.min / denominator.max,
+      max: numerator.max / denominator.min,
+    };
+    if (
+      Math.abs(ratio.min - expected.min) > tolerance
+      || Math.abs(ratio.max - expected.max) > tolerance
+    ) {
+      addValidationIssue(
+        errors,
+        "derived_ratio_mismatch",
+        ratioPath,
+        `원본 치수 범위에서 계산한 가능한 비율 범위 ${expected.min.toFixed(4)}–${expected.max.toFixed(4)}와 일치해야 합니다.`,
+      );
+    }
+  }
+}
+
 function collectUnknownFields(value, schemaValue, schema, warnings, path = []) {
   if (isPlainObject(value) && isPlainObject(schemaValue)) {
     for (const key of Object.keys(value)) {
@@ -545,6 +734,10 @@ export function validateCharacterMpd(document, schemaOrRoot) {
   if (document.version !== undefined && (!Number.isInteger(document.version) || document.version < 1)) addValidationIssue(errors, "invalid_version", "version", "1 이상의 정수여야 합니다.");
   validateMeasurementFields(document, canonical, errors);
   validateArrayItems(document, schema, errors);
+  validatePriorityPaths(document, errors);
+  validateMeasurementEvidence(document, errors);
+  validateMeasurementContextCompatibility(document, errors);
+  validateDerivedRatios(document, errors);
   collectUnknownFields(document, canonical, schema, errors);
   return { errors, warnings };
 }
@@ -658,7 +851,7 @@ export function runCli(args) {
       return 1;
     }
     console.log(`[PASS] 형식 검증을 통과했습니다. 경고 ${migrationWarnings.length + validation.warnings.length}개가 있습니다.`);
-    console.log("이 검사는 형식만 확인하며 이미지의 시각적 정확성은 확인하지 않습니다.");
+    console.log("이 검사는 형식, 시점과 수치의 내부 일관성을 확인하지만 이미지의 시각적 정확성은 확인하지 않습니다.");
     return 0;
   } catch (error) {
     console.error(`[ERROR] ${error.message}`);

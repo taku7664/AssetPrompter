@@ -129,12 +129,13 @@ test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
   assert.match(riPromptText, /declared_age_group이 unknown이면 RI 생성에서 adult로 해석/);
 });
 
-test("RI 0.12 Template은 경량 입력과 미지정 체형의 극단화를 분리한다", () => {
-  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.12$/m);
+test("RI 0.13 Template은 경량 입력과 단일 시점의 한계를 분리한다", () => {
+  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.13$/m);
   assert.match(riTemplateText, /전체 Character MPD가 유일한 원본입니다/);
   assert.match(riTemplateText, /`evidence`, 상세 `unknowns`[\s\S]*이미지 생성기에 보내지 않습니다/);
   assert.match(riTemplateText, /`output_status: preview_only`/);
   assert.match(riTemplateText, /한 부위의 극단값을 전체 체형 유형으로 일반화하면 안 됩니다/);
+  assert.match(riTemplateText, /단일 3\/4 Reference의 화면 외곽을 정면 너비와 측면 깊이로 동시에 확장하는 것을 금지/);
   assert.match(riTemplateText, /근거가 없는 부위가 생성 결과의 새로운 시각적 극단이 되면 확정 RI로 채택하지 않습니다/);
   assert.doesNotMatch(riTemplateText, /\{unknowns_block\}/);
 });

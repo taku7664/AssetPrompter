@@ -33,9 +33,13 @@ MPD에는 생성과 판정에 필요한 수치, 범위, 관계, 부위 개수, �
 14. Reference에 보이는 얼굴과 헤어를 긴 자연어로 재서술하지 마세요. references와 부위별 visual_source_ids로 연결하세요.
 15. 확인하지 못한 사실을 그럴듯하게 채우지 마세요.
 16. 불확실하다는 이유로 측정 범위를 평균 체형 쪽으로 줄이지 마세요. Reference와 가장 가까운 판독값을 중심으로 실제 측정 오차만 범위에 포함하세요.
-17. 사용자가 몸에 붙는 옷을 입은 Reference의 체형을 목표로 지정했으면 보이는 외곽선을 `contour_basis: user_target`으로 기록하세요. 옷 바깥선을 해부학적 사실이라고 주장하지는 마세요.
-18. 작성·검토·병합 상태, RI 연결과 준비 상태, 생성 가이드와 RI 후보의 통과·실패 경로를 MPD에 넣지 마세요.
-19. references, measurement_contexts, evidence와 unknowns의 항목은 아래 배열 규격만 사용하세요. 임의의 필드 이름을 만들지 마세요.
+17. 사용자가 몸에 붙는 옷을 입은 Reference의 외곽을 체형 목표로 명시했을 때만 `contour_basis: user_target`으로 기록하세요. Reference만 보고 사용자의 선택을 대신 확정하지 마세요.
+18. `contour_basis: user_target`은 보이는 외곽선의 목표 권한만 바꿉니다. 3/4 화면 폭을 정면 너비로 바꾸거나 3/4 외곽에서 측면 깊이와 보이지 않는 후면 돌출량을 만들지 마세요.
+19. `generation_priorities.extreme_regions`와 `generation_priorities.compensation_locks`에는 실제 target 또는 min·max가 있는 경로만 넣으세요. null인 경로를 잠금으로 만들지 마세요.
+20. derived_ratios는 원본 치수에서 계산하세요. 분자와 분모가 범위이면 가능한 최솟값은 `분자 min / 분모 max`, 최댓값은 `분자 max / 분모 min`으로 계산하세요. 생성 실패를 막으려고 범위를 임의로 좁히지 마세요.
+21. 좌우 한 쌍일 수 있는 부위가 한쪽만 보이면 보이는 개수와 해부학적 좌우만 기록하세요. 사용자 정보나 다른 Reference 없이 가려진 반대쪽을 총개수에 더하지 마세요.
+22. 작성·검토·병합 상태, RI 연결과 준비 상태, 생성 가이드와 RI 후보의 통과·실패 경로를 MPD에 넣지 마세요.
+23. references, measurement_contexts, evidence와 unknowns의 항목은 아래 배열 규격만 사용하세요. 임의의 필드 이름을 만들지 마세요.
 
 [측정 기준]
 
@@ -48,6 +52,9 @@ MPD에는 생성과 판정에 필요한 수치, 범위, 관계, 부위 개수, �
 - bust_to_waist_width_ratio = bust_outer_width / waist_outer_width
 - hip_to_waist_width_ratio = full_hip_outer_width / waist_outer_width
 - shoulder_to_hip_width_ratio = shoulder_breadth / full_hip_outer_width
+- frontal_widths_in_skull_widths는 정면 또는 정면을 포함한 복수 시점의 정투영·근사 정투영 근거가 있을 때만 채움
+- lateral_depths_in_skull_widths는 측면 또는 측면을 포함한 복수 시점의 정투영·근사 정투영 근거, 사용자 제공 수치 또는 승인된 측면 체형 가이드가 있을 때만 채움
+- 단일 3/4 Reference에서 정면 골격 폭과 측면 깊이를 동시에 만들지 않음
 
 [출력]
 
