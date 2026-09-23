@@ -160,7 +160,7 @@ function copyRiPromptToClipboard(promptPath, riInputPath) {
     },
   );
   if (result.status !== 0) {
-    throw new Error("RI 생성용 Prompt를 클립보드에 복사하지 못했습니다.");
+    throw new Error("RI 실행용 Prompt를 클립보드에 복사하지 못했습니다.");
   }
 }
 
@@ -236,8 +236,8 @@ export function verifyWorkflow(
     },
     outputs: { ...paths },
     limitations: [
-      "이미지 생성은 실행하지 않습니다.",
-      "생성된 이미지의 시각적 정확성은 검사하지 않습니다.",
+      "RI 이미지 생성이나 결정론적 조립은 실행하지 않습니다.",
+      "RI 결과 이미지의 시각적 정확성은 검사하지 않습니다.",
     ],
   };
 
@@ -463,14 +463,14 @@ export async function runInteractive(workflow) {
 
       console.log("\n검증을 통과한 MPD.yml을 저장했습니다.");
       console.log("모델 원문은 MPD.source.yml, 제거값은 MPD.report.json에 남겼습니다.");
-      console.log("\nRI 생성에 필요한 값만 MPD.ri.yml로 컴파일합니다.");
+      console.log("\nRI 실행에 필요한 값만 MPD.ri.yml로 컴파일합니다.");
       if (runNodeScript(workflow.riCompiler, [mpdOutput, "--output", riInput]) !== 0) {
         throw new Error("RI 실행 입력을 만들지 못했습니다.");
       }
 
       copyRiPromptToClipboard(workflow.riPrompt, riInput);
-      console.log("\n[3/4] 경량 RI 실행 입력을 포함한 생성용 Template Prompt를 클립보드에 복사했습니다.");
-      console.log("대상 이미지를 이 Prompt와 같이 첨부해 RI를 산출하세요.");
+      console.log("\n[3/4] 경량 RI 실행 입력을 포함한 RI 실행용 Template Prompt를 클립보드에 복사했습니다.");
+      console.log("Reference와 Prompt를 해당 유형의 생성 모델, 조립 도구 또는 작업자에게 전달하세요.");
       while (true) {
         const stepThreeChoice = await askChoice(
           reader,
@@ -482,7 +482,7 @@ export async function runInteractive(workflow) {
         }
         if (stepThreeChoice === "R") {
           copyRiPromptToClipboard(workflow.riPrompt, riInput);
-          console.log("[재복사] RI 생성용 Template Prompt를 클립보드에 다시 복사했습니다.");
+          console.log("[재복사] RI 실행용 Template Prompt를 클립보드에 다시 복사했습니다.");
           continue;
         }
         break;
@@ -538,7 +538,7 @@ async function runCli(args) {
     const report = verifyWorkflow(workflow, options);
     console.log(`\n[PASS] ${workflow.type} MPD-RI 자동 검증을 통과했습니다.`);
     console.log(`[보고서] ${report.outputs.verificationReport}`);
-    console.log("이미지 생성과 결과 이미지의 시각적 정확성은 검사하지 않았습니다.");
+    console.log("RI 이미지 생성·조립과 결과 이미지의 시각적 정확성은 검사하지 않았습니다.");
     return 0;
   }
 

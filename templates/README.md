@@ -8,25 +8,34 @@
 
 생성 단계의 `[Y/N/R]`에서 `R`을 누르면 해당 Prompt를 다시 복사하거나 이전 생성 단계로 돌아갑니다. 마지막 결과 확인에서 `R`을 누르면 같은 Template으로 전체 과정을 처음부터 다시 시작합니다.
 
-현재 전체 흐름을 실행할 파일이 모두 갖춰진 유형은 Character와 Pose입니다. 다른 유형도 `type`은 인식하지만 생성 Prompt, Validator 또는 Compiler가 없으면 빠진 파일명을 보여 주고 중단합니다.
+Helper는 선택한 Template의 유형 폴더에서 필요한 MPD 작성 Prompt, RI 실행 Prompt, Validator와 Compiler를 모두 찾으면 수동 작업 흐름을 실행합니다. 새 유형도 같은 규격을 따르면 Helper를 고치지 않고 바로 인식하며, 필요한 파일이 빠졌으면 그 파일명을 보여 주고 중단합니다.
 
-현재 Helper는 Character처럼 외부 이미지 생성 모델로 RI를 만드는 흐름만 처리합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 현재 구현은 같은 유형 폴더에서 다음 네 파일을 찾습니다.
+Helper는 RI를 직접 만들지 않습니다. Character의 RI 실행 Prompt는 외부 이미지 생성 모델에 전달하고, Pose와 Style의 RI 실행 Prompt는 원본 픽셀을 보존하는 조립 도구나 작업자에게 전달합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 같은 유형 폴더에서 다음 네 파일을 찾습니다.
 
 - `<type>-mpd-generation-prompt.md`
 - `<type>-ri-generation-prompt.md`
 - `validate-<type>-mpd.mjs`
 - `compile-<type>-ri-input.mjs`
 
-RI 생성 Prompt에는 `{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}`를 정확히 한 번 둡니다.
+RI 실행 Prompt에는 `{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}`를 정확히 한 번 둡니다.
 
-이 네 파일은 현재 Helper 구현의 요구사항이지 모든 RI 유형의 공통 계약이 아닙니다. 원본 채택, crop/Atlas 조립과 수치 렌더링처럼 이미지 생성 Prompt가 필요 없는 유형에 빈 Prompt를 만들어 맞추면 안 됩니다. 해당 유형의 조립 경로를 먼저 정한 뒤 Helper가 그 경로를 지원할 때 연결합니다.
+이 네 파일은 현재 Helper 구현의 요구사항이지 모든 RI 유형의 공통 계약이 아닙니다. 원본 채택만으로 끝나는 유형에 빈 Prompt를 만들어 맞추면 안 됩니다. RI 실행 Prompt가 있더라도 생성형 보완, 원본 crop/Atlas 조립과 수치 렌더링을 같은 작업으로 취급하면 안 됩니다.
+
+| 유형 | RI 실행 경로 |
+| --- | --- |
+| Character | 생성형 보완 뒤 수치 가이드와 조립 |
+| Pose | 원본 crop과 수치 골격을 결정론적으로 조립 |
+| Style | 원본 또는 crop을 다시 그리지 않고 조립 |
+| Expression | 원본 채택 또는 얼굴 crop, 현재 Helper 미연결 |
+| Costume & Props | 원본 채택 또는 crop/Atlas, 현재 Helper 미연결 |
+| Composition | MPD 좌표를 결정론적으로 렌더링, 현재 Helper 미연결 |
 
 ### AI 자동 검증
 
 AI나 자동화 작업자는 클립보드와 대화형 입력을 거치지 않고 전체 조립 흐름을 실행할 수 있습니다.
 
 ```powershell
-node templates/mpd-ri-helper.mjs --verify templates/character/character-mpd-authoring-template.md --mpd <검증할-MPD.yml> --output <결과-폴더>
+node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-template.md --mpd MPD.yml --output temp/verify/TYPE
 ```
 
 `--mpd`를 생략하면 Authoring Template의 MPD YAML 골격으로 연결 상태를 시험합니다. 실제 생성 결과를 검사할 때는 `--mpd`를 반드시 지정하세요. `--output`을 생략하면 `temp/verify/<type-slug>/`에 아래 파일을 만듭니다.
@@ -34,7 +43,7 @@ node templates/mpd-ri-helper.mjs --verify templates/character/character-mpd-auth
 - `MPD.source.yml`: 검사에 넣은 원문
 - `MPD.yml`: 현재 Template 규격으로 마이그레이션하고 검증한 전체 MPD
 - `MPD.report.json`: 추가·제거·변환한 필드와 남은 문제
-- `MPD.ri.yml`: RI 생성에 필요한 값만 남긴 입력
+- `MPD.ri.yml`: RI 실행에 필요한 값만 남긴 입력
 - `RI.prompt.txt`: RI 입력을 자리표시자에 넣은 최종 Prompt
 - `verification-report.json`: 단계별 통과 여부와 실패 단계
 
@@ -42,11 +51,11 @@ node templates/mpd-ri-helper.mjs --verify templates/character/character-mpd-auth
 
 | 종류 | MPD 한 개가 설명하는 대상 | RI 형태 | 현재 버전 |
 | --- | --- | --- | --- |
-| [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.12 |
+| [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.13 |
 | [Expression](expression/README.md) | 표정 Reference 한 장 | 원본 또는 얼굴 crop 한 장 | MPD 0.2 / RI 0.3 |
-| [Costume & Props](costume-props/README.md) | 의상과 소품 한 세트 | 원본 시트 또는 crop Atlas | MPD 0.2 / RI 0.3 |
-| [Pose](pose/README.md) | 한 자세 | 원본 자세와 수치 골격 | MPD 0.2 / RI 0.3 |
-| [Style](style/README.md) | 일관된 표현 규칙 하나 | 원본 Style Reference 묶음 | MPD 0.2 / RI 0.3 |
+| [Costume & Props](costume-props/README.md) | 의상과 소품 한 세트 | 원본 설정 시트 또는 원본 crop Atlas | MPD 0.6 / RI 0.9 |
+| [Pose](pose/README.md) | 한 자세 | 원본 자세와 수치 골격 | MPD 0.3 / RI 0.4 |
+| [Style](style/README.md) | 일관된 표현 규칙 하나 | 원본 Style Reference 묶음 | MPD 0.3 / RI 0.4 |
 | [Composition](composition/README.md) | 화면 구도 하나 | 수치로 직접 그린 가이드 | 0.1 |
 
 ## 공통 원칙
@@ -59,8 +68,8 @@ node templates/mpd-ri-helper.mjs --verify templates/character/character-mpd-auth
 - 사용자가 적지 않은 값이 산출에 꼭 필요하면 추정값임을 밝히고 별도 확인 대상으로 둡니다.
 - 각 MPD의 권위 범위는 해당 Template이 정합니다. Character 0.10은 같은 고정 범위를 MPD마다 반복하지 않습니다. 아직 개편하지 않은 다른 Template에는 `authority_scope`가 남아 있습니다.
 - RI는 해당 MPD를 사람이 빠르게 판독하기 위한 기준 이미지입니다.
-- 프로그램은 MPD와 채택한 RI 한 장의 연결을 별도 자산 기록으로 관리합니다. Character MPD 0.10에는 후속 산출물 ID를 넣지 않습니다. 아직 개편하지 않은 다른 Template에는 `ri_binding`이 남아 있습니다.
-- 원본을 보존한 crop과 Atlas를 제외한 생성형 후보와 보조 Preview는 RI가 아닙니다.
+- 프로그램은 MPD와 채택한 RI의 연결을 별도 자산 기록으로 관리합니다. Character 0.10, Costume & Props 0.6, Pose 0.3과 Style 0.3 MPD에는 후속 산출물 ID를 넣지 않습니다. Expression과 Composition은 아직 이 구조로 개편하지 않았습니다.
+- 검수와 승인을 거치지 않은 생성형 후보와 보조 Preview는 RI가 아닙니다.
 - 생성형 AI가 MPD를 반복해서 지키지 못해도 MPD를 결과물에 맞춰 고치지 않습니다. 해당 Run을 실패로 기록합니다.
 
 ## 합성 우선순위
