@@ -88,7 +88,9 @@ Template의 재사용 여부를 보려면 캐릭터 사례가 최소 2개 필요
 
 ### 4 Character Identity RI 생성
 
-- Character Identity RI Generation Template에 MPD 값을 넣습니다.
+- 전체 Character MPD를 보존하고 Character Identity RI Generation Template `0.11` 규칙으로 경량 RI 실행 입력을 컴파일합니다.
+- `null`, 빈 구조, 근거·미확정 상세·채택용 허용 오차가 RI 실행 입력에서 빠졌는지 확인합니다.
+- 값이 없는 경로가 `extreme_regions`나 `compensation_locks`에 남지 않았는지 확인합니다.
 - 외부 이미지 생성 서비스에 원본 자료와 생성 프롬프트를 전달합니다.
 - 사용한 서비스와 모델 이름과 입력 자료의 순서를 기록합니다.
 - 서비스가 제공하면 seed와 생성 설정도 기록합니다.
