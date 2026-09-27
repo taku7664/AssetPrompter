@@ -18,8 +18,6 @@ import {
   extractTemplateSchema,
   serializeYaml,
 } from "./validate-pose-mpd.mjs";
-import { compilePoseRiInput } from "./compile-pose-ri-input.mjs";
-import { assemblePoseRi } from "./assemble-pose-ri.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const templatesRoot = dirname(here);
@@ -27,7 +25,6 @@ const repoRoot = dirname(templatesRoot);
 const templatePath = join(here, "pose-mpd-authoring-template.md");
 const helperPath = join(templatesRoot, "mpd-ri-helper.mjs");
 
-// 1×1 opaque PNG. Geometry tests use normalized coordinates, so pixel count is irrelevant.
 const PNG_BYTES = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   "base64",
@@ -36,8 +33,8 @@ const PNG_BYTES = Buffer.from(
 function makePoseMpd(referencePath) {
   const template = readFileSync(templatePath, "utf8");
   const source = structuredClone(extractTemplateSchema(template).root);
-  source.id = "pose-helper-assembly-test";
-  source.name = "helper assembly test";
+  source.id = "pose-helper-prompt-test";
+  source.name = "display mannequin prompt test";
   source.references = [{
     image_number: 1,
     id: "pose-ref-01",
@@ -97,8 +94,8 @@ function makePoseMpd(referencePath) {
   return source;
 }
 
-test("Pose Helper는 실제 MPD를 받으면 RI와 Run 기록까지 직접 조립한다", (context) => {
-  const fixture = mkdtempSync(join(tmpdir(), "assetprompter-pose-assembly-"));
+test("Pose Helper는 입체 디스플레이 마네킹 RI 생성 Prompt를 컴파일한다", (context) => {
+  const fixture = mkdtempSync(join(tmpdir(), "assetprompter-pose-prompt-"));
   context.after(() => rmSync(fixture, { recursive: true, force: true }));
   const referenceDirectory = join(fixture, "references");
   const outputDirectory = join(fixture, "output");
@@ -115,49 +112,25 @@ test("Pose Helper는 실제 MPD를 받으면 RI와 Run 기록까지 직접 조�
   );
 
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-  const riPath = join(outputDirectory, "RI.svg");
-  const runPath = join(outputDirectory, "RI.run.json");
-  assert.equal(existsSync(riPath), true, "RI.svg가 없습니다.");
-  assert.equal(existsSync(runPath), true, "RI.run.json이 없습니다.");
+  const promptPath = join(outputDirectory, "RI.prompt.txt");
+  assert.equal(existsSync(promptPath), true, "RI.prompt.txt가 없습니다.");
+  assert.equal(existsSync(join(outputDirectory, "RI.svg")), false);
+  assert.equal(existsSync(join(outputDirectory, "RI.run.json")), false);
 
-  const svg = readFileSync(riPath, "utf8");
-  assert.match(svg, /id="composition-canvas"/);
-  assert.match(svg, /id="neutral-mannequin"/);
-  assert.match(svg, /id="mannequin-head"/);
-  assert.match(svg, /id="mannequin-head"[^>]*transform="rotate\(/);
-  assert.match(svg, /id="mannequin-neck"/);
-  assert.doesNotMatch(svg, /id="pose-source"|id="numeric-skeleton"|data:image\/png;base64,/);
-  assert.doesNotMatch(svg, /preview_only|helper assembly test|Jookpub|Wikimedia/);
-
-  const run = JSON.parse(readFileSync(runPath, "utf8"));
-  assert.equal(run.approval_state, "preview_only");
-  assert.ok(run.coordinate_roundtrip_max_error <= 1e-12);
-  assert.deepEqual(run.canvas.aspect_ratio, { width: 2, height: 3 });
-  assert.equal(run.pose_subject.id, "subject_01");
-  assert.equal(run.output.path, riPath);
+  const prompt = readFileSync(promptPath, "utf8");
+  assert.match(prompt, /입체 디스플레이 마네킹/);
+  assert.match(prompt, /머리부터 손발까지 연속된 부피/);
+  assert.match(prompt, /사각 판 몸통/);
+  assert.match(prompt, /평면 SVG 도식/);
+  assert.match(prompt, /format: "assetprompter_pose_ri_input"/);
+  assert.doesNotMatch(prompt, /\{여기에 RI 실행 입력 YAML 전체를 붙여 넣기\}/);
 
   const report = JSON.parse(
     readFileSync(join(outputDirectory, "verification-report.json"), "utf8"),
   );
   assert.equal(report.status, "pass");
-  assert.equal(report.ri_mode, "source_assembly");
-  assert.equal(report.checks.ri_assembled, true);
+  assert.equal(report.ri_mode, "prompt");
+  assert.equal(report.checks.ri_prompt_rendered, true);
   assert.equal(report.checks.visual_result_checked, false);
-  assert.equal(report.outputs.riOutput, riPath);
-  assert.equal(report.outputs.riRun, runPath);
-});
-
-test("Pose 조립기는 원본 Reference의 SHA-256이 다르면 중단한다", (context) => {
-  const fixture = mkdtempSync(join(tmpdir(), "assetprompter-pose-hash-"));
-  context.after(() => rmSync(fixture, { recursive: true, force: true }));
-  const referencePath = join(fixture, "pose.png");
-  writeFileSync(referencePath, PNG_BYTES);
-  const input = compilePoseRiInput(makePoseMpd(referencePath));
-  input.references[0].sha256 = "0".repeat(64);
-
-  assert.throws(
-    () => assemblePoseRi(input, { outputPath: join(fixture, "RI.svg") }),
-    /Reference SHA-256이 다릅니다/,
-  );
-  assert.equal(existsSync(join(fixture, "RI.svg")), false);
+  assert.equal(report.outputs.riPrompt, promptPath);
 });

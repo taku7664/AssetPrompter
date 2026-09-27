@@ -88,12 +88,6 @@ test("실행 파일이 갖춰진 모든 Template은 공용 헬퍼가 자동으�
         workflow.riAssemblyTemplate,
         join(typeDirectory, `${workflow.templatePrefix}-ri-generation-template.md`),
       );
-      if (workflow.type === "pose") {
-        assert.equal(
-          workflow.riAssembler,
-          join(typeDirectory, "assemble-pose-ri.mjs"),
-        );
-      }
     } else {
       assert.equal(
         workflow.riPrompt,

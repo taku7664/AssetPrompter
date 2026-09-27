@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { compilePoseRiInput } from "./compile-pose-ri-input.mjs";
 
-test("전체 Pose MPD에서 RI 조립에 필요한 값과 Reference 순서만 컴파일한다", () => {
+test("전체 Pose MPD에서 RI 생성에 필요한 값과 Reference 순서만 컴파일한다", () => {
   const source = {
     format: "assetprompter_mpd",
     schema_version: "0.4",

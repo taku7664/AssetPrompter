@@ -10,7 +10,7 @@
 
 Helper는 선택한 Template의 유형 폴더에서 MPD 작성 Prompt, Validator와 Compiler를 찾습니다. RI 실행 경로가 Prompt 방식이면 RI 실행 Prompt를 사용합니다. 원본 조립 방식이면 유형 폴더의 `*-helper-workflow.json`에서 `source_assembly`를 읽습니다. 설정에 `ri_assembler`가 있으면 Helper가 조립기를 실행하고, 없으면 RI Assembly Template을 안내합니다. 필요한 파일이 빠졌으면 그 파일명을 보여 주고 중단합니다.
 
-Helper는 Character의 RI 실행 Prompt를 외부 이미지 생성 모델에 전달합니다. Pose에서는 자세와 화면 구도를 중립 마네킹 한 장으로 직접 조립합니다. Style의 RI 실행 Prompt는 원본 픽셀을 보존하는 조립 도구나 작업자에게 전달하고, Costume & Props에서는 원본 시트 채택 또는 crop/Atlas 조립에 필요한 MPD 입력과 Assembly Template 경로를 준비합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 같은 유형 폴더에서 다음 파일을 찾습니다.
+Helper는 Character와 Pose의 RI 실행 Prompt를 외부 이미지 생성 모델에 전달합니다. Pose Prompt는 자세와 화면 구도를 입체 디스플레이 마네킹 한 장으로 생성하도록 지시합니다. Style의 RI 실행 Prompt는 원본 픽셀을 보존하는 조립 도구나 작업자에게 전달하고, Costume & Props에서는 원본 시트 채택 또는 crop/Atlas 조립에 필요한 MPD 입력과 Assembly Template 경로를 준비합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 같은 유형 폴더에서 다음 파일을 찾습니다.
 
 - `<type>-mpd-generation-prompt.md`
 - `validate-<type>-mpd.mjs`
@@ -21,12 +21,12 @@ Helper는 Character의 RI 실행 Prompt를 외부 이미지 생성 모델에 전
 
 Prompt 경로의 RI 실행 Prompt에는 `{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}`를 정확히 한 번 둡니다. 원본 조립 경로에는 RI 실행 Prompt를 요구하지 않습니다.
 
-원본 조립 경로에서는 이미지가 충분히 읽히는지, crop을 어디서 자를지 작업자가 확인합니다. Pose처럼 조립기가 연결된 유형에 실제 MPD를 `--verify`로 넣으면 Helper가 RI와 Run 기록까지 만듭니다. 조립기가 없는 유형에서는 파일 연결과 MPD 형식, RI 조립 입력만 검사합니다.
+원본 조립 경로에서는 이미지가 충분히 읽히는지, crop을 어디서 자를지 작업자가 확인합니다. 조립기가 연결된 유형에 실제 MPD를 `--verify`로 넣으면 Helper가 RI와 Run 기록까지 만듭니다. Pose는 Prompt 경로이므로 실제 MPD를 넣으면 `RI.prompt.txt`까지 만들고, 이미지 생성과 시각 검수는 작업자가 이어서 수행합니다. 조립기가 없는 유형에서는 파일 연결과 MPD 형식, RI 조립 입력만 검사합니다.
 
 | 유형 | RI 실행 경로 |
 | --- | --- |
 | Character | 생성형 보완 뒤 수치 가이드와 조립 |
-| Pose | 자세와 구도를 중립 마네킹으로 Helper가 결정론적으로 조립 |
+| Pose | Helper가 입체 디스플레이 마네킹 생성 Prompt를 컴파일 |
 | Style | 원본 또는 crop을 다시 그리지 않고 조립 |
 | Expression | 원본 채택 또는 얼굴 crop, 현재 Helper 미연결 |
 | Costume & Props | 원본 채택 또는 crop/Atlas, Helper 연결 |
@@ -45,7 +45,7 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 - `MPD.yml`: 현재 Template 규격을 통과한 전체 MPD. 지원하는 이전 버전은 유형별 Validator가 변환
 - `MPD.report.json`: 검사 결과와 해당 유형에서 수행한 필드 변환 기록
 - `MPD.ri.yml`: RI 실행에 필요한 값만 남긴 입력
-- `RI.prompt.txt`: Prompt 경로에서만 만드는 최종 Prompt. Pose와 Costume & Props의 원본 조립 경로에서는 만들지 않음
+- `RI.prompt.txt`: Prompt 경로에서 만드는 최종 Prompt. Pose에서는 이 파일을 생성 모델에 전달
 - `RI.svg`: 조립기가 연결된 원본 조립 경로에서 만드는 RI
 - `RI.run.json`: 조립 입력, 원본·결과 해시, 좌표 역측정값과 승인 상태 기록
 - `verification-report.json`: 단계별 통과 여부와 실패 단계
@@ -57,7 +57,7 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 | [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.22 |
 | [Expression](expression/README.md) | 표정 Reference 한 장 | 원본 또는 얼굴 crop 한 장 | MPD 0.2 / RI 0.3 |
 | [Costume & Props](costume-props/README.md) | 의상과 소품 한 세트 | 원본 설정 시트 또는 원본 crop Atlas | MPD 0.6 / RI 0.9 |
-| [Pose](pose/README.md) | 한 자세와 한 화면 구도 | 중립 마네킹 | MPD 0.4 / RI 0.5 |
+| [Pose](pose/README.md) | 한 자세와 한 화면 구도 | 입체 디스플레이 마네킹 | MPD 0.4 / RI 0.6 |
 | [Style](style/README.md) | 일관된 표현 규칙 하나 | 원본 Style Reference 묶음 | MPD 0.3 / RI 0.4 |
 
 폐기된 Composition 0.1 문서는 [폐기 안내](composition/README.md)에서 확인할 수 있습니다.

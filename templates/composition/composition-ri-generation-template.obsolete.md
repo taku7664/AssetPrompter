@@ -2,7 +2,7 @@
 
 > **폐기됨 — 2026-09-27**
 >
-> Pose·Composition Mannequin RI 0.5가 이 규격을 대체합니다. 별도 Composition RI는 만들지 않습니다. 새 작업에는 이 파일을 사용하지 마세요.
+> Pose & Composition Display Mannequin RI 0.6이 이 규격을 대체합니다. 별도 Composition RI는 만들지 않습니다. 새 작업에는 이 파일을 사용하지 마세요.
 
 ## 목적
 

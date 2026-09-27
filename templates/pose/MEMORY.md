@@ -3,7 +3,7 @@
 ## 적용
 
 - 작업자는 Pose MPD, Pose RI, 이 폴더의 Template 또는 Prompt 관련 작업을 처음 시작할 때 이 파일을 먼저 읽습니다. `MUST`
-- 이 파일은 작업자용 규칙과 사용 절차를 보관합니다. 이미지 판독 모델이나 RI 조립 모델에 그대로 보내지 않습니다. `MUST`
+- 이 파일은 작업자용 규칙과 사용 절차를 보관합니다. 이미지 판독 모델이나 RI 생성 모델에 그대로 보내지 않습니다. `MUST`
 
 ## 실행용 Prompt와 설명 문서 분리
 
@@ -36,16 +36,18 @@
 - Validator는 원본 MPD를 덮어쓰지 않습니다. 제거한 필드는 보고서에 원래 값과 경로를 남깁니다. `MUST`
 - 더 높은 Schema 버전을 현재 버전으로 낮추면 안 됩니다. `MUST`
 - RI Compiler는 가려졌거나 좌표가 없는 관절과 그 관절에 의존하는 연결선을 실행 입력에서 뺍니다. `MUST`
-- `unknowns`가 남아 있으면 RI 조립 입력에 `output_status: preview_only`를 기록합니다. `MUST`
+- `unknowns`가 남아 있으면 RI 실행 입력에 `output_status: preview_only`를 기록합니다. `MUST`
 - Validator 통과는 형식과 수치 관계만 확인합니다. Reference와의 시각적 일치를 확인한 것으로 취급하면 안 됩니다. `MUST`
 
-## RI 조립과 판정
+## RI 생성과 판정
 
-- Pose RI는 수치 골격을 내부 배치 기준으로 사용해 중립 회색 마네킹을 조립합니다. 원본을 다시 생성하거나 보정하지 않습니다. `MUST`
-- Pose RI 산출물은 공용 Helper가 `assemble-pose-ri.mjs`를 실행해 만들어야 합니다. Helper 밖에서 같은 모양을 수동으로 조립해 대신하면 안 됩니다. `MUST`
-- 실제 MPD를 넣은 Helper Run은 `RI.svg`와 `RI.run.json`을 함께 만들어야 합니다. `MUST`
+- Pose RI는 수치 골격을 내부 자세 리그로 사용해 입체 디스플레이 마네킹을 생성합니다. 원본 인물의 외형을 다시 생성하면 안 됩니다. `MUST`
+- Pose RI 생성 Prompt는 공용 Helper가 `pose-ri-generation-prompt.md`와 `MPD.ri.yml`을 합쳐 만들어야 합니다. Helper 밖에서 다른 Prompt로 대신하면 안 됩니다. `MUST`
+- Helper가 만든 Prompt와 Pose Reference를 이미지 생성 모델에 전달해 래스터 RI 후보를 만들어야 합니다. `MUST`
+- 평면 SVG, 굵은 골격선, 캡슐 팔다리, 구형 관절, 타원형 손발과 사각 판 몸통은 마네킹 RI가 아닙니다. `MUST`
+- 마네킹은 머리부터 손발까지 이어진 인체 부피, 자연스러운 몸통 곡면, 실제 손발 형태와 매끈한 흰색·옅은 회색 수지 재질을 가져야 합니다. `MUST`
 - 최종 RI에는 원본 Reference, 관절점, 뼈대 선과 좌우 범례를 표시하면 안 됩니다. `MUST`
-- 마네킹의 배치 좌표를 역측정한 x와 y의 오차가 각각 `0.005` 이내인지 확인합니다. `MUST`
+- 원본 Reference와 생성 결과를 나란히 놓고 머리축, 어깨선, 팔꿈치·손목, 골반, 무릎·발목과 손발 방향을 비교합니다. `MUST`
 - 좌우, 앞뒤와 접지 관계를 원본과 MPD에 나란히 대조합니다. `MUST`
 - Preview의 실패를 MPD나 RI로 가져오지 않습니다. `MUST`
-- 조립 결과, 해시, 역측정값과 승인 상태는 MPD 밖의 Run 기록에 둡니다. `MUST`
+- 생성 결과, 해시, 관절별 비교와 승인 상태는 MPD 밖의 Run 기록에 둡니다. `MUST`

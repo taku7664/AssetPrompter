@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+// 폐기됨: Pose RI 0.6은 Helper가 만든 생성 Prompt로 입체 디스플레이 마네킹을 만듭니다.
+// 이 0.2 SVG 조립기는 결정 이력 확인용이며 새 RI 산출에 사용하면 안 됩니다.
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, isAbsolute, resolve } from "node:path";
