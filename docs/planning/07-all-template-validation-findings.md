@@ -2,6 +2,8 @@
 
 검증일: 2026-09-23
 
+2026년 9월 27일 정정: 아래 Pose와 Composition 결과도 당시 분리 규격의 시험 기록입니다. 새 규격은 [Pose·Composition 통합 결정](05-decisions-and-open-questions.md)에 따라 자세와 화면 구도를 하나의 중립 마네킹 RI로 조립합니다. 원본과 수치 골격을 최종 RI로 삼거나 별도 Composition RI를 만드는 경로는 폐기했습니다.
+
 ## 검증 목적
 
 Character, Expression, Costume & Props, Pose, Style, Composition MPD와 RI Template을 실제 자료에 적용해 다음을 확인했습니다.
@@ -75,6 +77,16 @@ Character, Expression, Costume & Props, Pose, Style, Composition MPD와 RI Templ
 - `800×1200` SVG와 PNG를 수치로 직접 그렸습니다.
 - 출력 경계 상자는 `(200, 96)`부터 `(600, 1104)`까지이므로 정규화 좌표가 MPD와 정확히 일치합니다.
 - 생성형 AI를 사용하지 않았으며 통과했습니다.
+
+## 2026년 9월 27일 Pose·Composition 통합 재검증
+
+- Wikimedia Commons의 [Jookpub pose reference - Standing 136](https://commons.wikimedia.org/wiki/File:Jookpub_pose_reference_-_Standing_136.jpg)을 실제 Reference로 사용했습니다. 원본은 `1280×1920` JPEG이며 CC BY 3.0으로 표시돼 있습니다.
+- Pose MPD 0.4에는 `pose_frame` 관절 좌표와 `2:3` 최종 캔버스, `bbox x=0.25, y=0.08, width=0.50, height=0.84`인 Pose 피사체를 함께 기록했습니다.
+- 공용 Helper가 MPD 검사, RI 입력 컴파일과 마네킹 조립을 모두 통과해 `800×1200` SVG를 만들었습니다. 좌표 역측정 최대 오차는 `1.1102230246251565e-16`이었습니다.
+- 최종 RI에는 원본 사진, 관절점, 뼈대 선과 좌우 범례가 없고, 화면 구도 안의 중립 회색 마네킹만 남았습니다.
+- 원본과 나란히 비교했을 때 접은 오른팔, 내린 왼팔, 교차한 다리, 양발 위치와 기울어진 머리축은 같은 방향으로 보였습니다. 처음 산출물에서는 머리와 몸통이 끊기고 머리 기울기가 사라졌으나, 목 부품과 `head_top → chin` 회전을 추가한 뒤 다시 조립했습니다.
+- 마네킹 몸통은 원본의 곡면 실루엣을 재현하지 않는 단순 사각형에 가깝습니다. 이번 RI는 체형이 아니라 관절과 화면 배치를 전달하므로 이 차이는 남겼습니다.
+- 중심 질량과 발바닥 접촉·하중을 확정하지 못했으므로 Run의 승인 상태는 `preview_only`입니다. Helper의 `visual_result_checked`는 자동 검사가 시각 일치를 판정하지 않는다는 뜻으로 `false`를 유지했습니다.
 
 ## 형식 검사
 

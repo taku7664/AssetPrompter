@@ -1,5 +1,9 @@
 # Composition MPD Authoring Template 0.1
 
+> **폐기됨 — 2026-09-27**
+>
+> Pose MPD 0.4의 `composition` 블록이 이 규격을 대체합니다. Composition 0.2는 만들지 않습니다. 새 작업에는 이 파일을 사용하지 마세요.
+
 ## 목적
 
 하나 이상의 Composition Reference와 사용자 설명에서 화면 배치 규칙을 판독해 YAML 형식의 Composition MPD를 작성합니다.

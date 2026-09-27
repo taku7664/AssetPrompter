@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { parseYamlText, serializeYaml } from "./validate-pose-mpd.mjs";
 
 const RI_INPUT_FORMAT = "assetprompter_pose_ri_input";
-const COMPILER_VERSION = "0.1";
+const COMPILER_VERSION = "0.2";
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -77,6 +77,7 @@ export function compilePoseRiInput(source) {
     reference_ids: references.map((reference) => reference.id),
     references,
     pose,
+    composition: structuredClone(source.composition ?? {}),
     output_status: Array.isArray(source.unknowns) && source.unknowns.length > 0
       ? "preview_only"
       : undefined,

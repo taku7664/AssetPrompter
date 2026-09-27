@@ -15,7 +15,7 @@
 ## 권위 경계
 
 - Style은 선, 형태 단순화, 채색, 명암, 팔레트, 재질 표현과 표면 질감만 담당합니다.
-- Character의 정체성과 체형, Expression의 표정, Costume & Props의 디자인, Pose의 자세, Composition의 화면 배치와 Reference의 장면 내용을 가져오지 않습니다. `MUST`
+- Character의 정체성과 체형, Expression의 표정, Costume & Props의 디자인, Pose의 자세·화면 배치와 Reference의 장면 내용을 가져오지 않습니다. `MUST`
 - 작가명과 작품명은 출처 기록에 사용할 수 있지만 생성 지시를 대신하지 않습니다. 실제 Reference를 첨부해야 합니다. `MUST`
 - Reference가 전달하는 시각 정보를 자연어로 길게 복제하지 않습니다. `MUST`
 

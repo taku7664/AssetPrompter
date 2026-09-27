@@ -326,6 +326,7 @@ export function migratePoseMpd(source, schema) {
     return { document: clone(source), report };
   }
   const document = clone(source);
+  const compositionWasMissing = !isPlainObject(document.composition);
   if (typeof document.schema_version === "number") {
     document.schema_version = String(document.schema_version);
     report.converted_paths.push("schema_version");
@@ -346,9 +347,21 @@ export function migratePoseMpd(source, schema) {
     document.schema_version = canonical.schema_version;
     report.converted_paths.push("schema_version");
   }
+  if (compositionWasMissing) {
+    document.composition = clone(canonical.composition);
+    report.added_paths.push("composition");
+  }
   stripUnknownFields(document, canonical, schema, report);
   const merged = mergeCanonicalShape(canonical, document, report);
   applyArrayItemDefaults(merged, schema, report);
+  if (comparison < 0 && compositionWasMissing) {
+    merged.unknowns ??= [];
+    merged.unknowns.push({
+      paths: ["composition"],
+      reason: "Pose 0.3에는 최종 화면 구도가 없으므로 Pose 0.4로 옮긴 기본 구도를 검토해야 함",
+    });
+    report.added_paths.push("unknowns[composition migration]");
+  }
   return { document: merged, report };
 }
 
@@ -558,6 +571,103 @@ export function validatePoseMpd(document, schema) {
       errors,
     );
   }
+
+  const composition = document.composition;
+  const aspect = composition?.canvas?.aspect_ratio;
+  if (!(typeof aspect?.width === "number" && aspect.width > 0
+    && typeof aspect?.height === "number" && aspect.height > 0)) {
+    errors.push(issue("invalid_canvas_aspect_ratio", "composition.canvas.aspect_ratio", "width와 height는 0보다 커야 합니다."));
+  }
+  validateEnum(
+    composition?.canvas?.orientation,
+    ["portrait", "landscape", "square", "custom", "unknown"],
+    "invalid_canvas_orientation",
+    "composition.canvas.orientation",
+    errors,
+  );
+
+  const subjects = Array.isArray(composition?.subjects) ? composition.subjects : [];
+  const subjectIds = subjects.map((item) => item?.id).filter((value) => typeof value === "string");
+  for (const id of new Set(duplicates(subjectIds))) {
+    errors.push(issue("duplicate_composition_subject_id", "composition.subjects", `피사체 ID '${id}'가 중복됩니다.`));
+  }
+  if (!subjectIds.includes(composition?.pose_subject_id)) {
+    errors.push(issue("unknown_pose_subject", "composition.pose_subject_id", "composition.subjects에 있는 ID를 가리켜야 합니다."));
+  }
+  subjects.forEach((subject, index) => {
+    validateEnum(
+      subject?.role,
+      ["primary", "secondary", "background"],
+      "invalid_composition_subject_role",
+      `composition.subjects[${index}].role`,
+      errors,
+    );
+    const bbox = subject?.bbox;
+    const validBbox = isPlainObject(bbox)
+      && isUnitNumber(bbox.x) && isUnitNumber(bbox.y)
+      && typeof bbox.width === "number" && bbox.width > 0 && bbox.width <= 1
+      && typeof bbox.height === "number" && bbox.height > 0 && bbox.height <= 1
+      && bbox.x + bbox.width <= 1 + Number.EPSILON
+      && bbox.y + bbox.height <= 1 + Number.EPSILON;
+    if (!validBbox) {
+      errors.push(issue("composition_bbox_out_of_bounds", `composition.subjects[${index}].bbox`, "bbox는 최종 화면 0부터 1 사이에 있어야 합니다."));
+    }
+    const center = subject?.center;
+    if (!(isPlainObject(center) && isUnitNumber(center.x) && isUnitNumber(center.y))) {
+      errors.push(issue("composition_center_out_of_bounds", `composition.subjects[${index}].center`, "center는 최종 화면 0부터 1 사이여야 합니다."));
+    } else if (validBbox) {
+      const expectedX = bbox.x + bbox.width / 2;
+      const expectedY = bbox.y + bbox.height / 2;
+      if (Math.abs(center.x - expectedX) > 0.005 || Math.abs(center.y - expectedY) > 0.005) {
+        errors.push(issue("composition_center_mismatch", `composition.subjects[${index}].center`, "bbox 중심과 x, y 각각 0.005 이내로 맞아야 합니다."));
+      }
+    }
+    for (const side of ["top", "right", "bottom", "left"]) {
+      if (!isUnitNumber(subject?.crop?.[side])) {
+        errors.push(issue("invalid_composition_crop", `composition.subjects[${index}].crop.${side}`, "0부터 1 사이여야 합니다."));
+      }
+    }
+    validateEnum(
+      subject?.facing_direction,
+      ["forward", "backward", "left", "right", "toward_camera", "away_from_camera", "unknown"],
+      "invalid_facing_direction",
+      `composition.subjects[${index}].facing_direction`,
+      errors,
+    );
+    for (const field of ["lead_room", "headroom", "footroom"]) {
+      if (subject?.[field] != null && !isUnitNumber(subject[field])) {
+        errors.push(issue("invalid_composition_spacing", `composition.subjects[${index}].${field}`, "0부터 1 사이이거나 null이어야 합니다."));
+      }
+    }
+    if (!Number.isInteger(subject?.overlap_order) || subject.overlap_order < 1) {
+      errors.push(issue("invalid_overlap_order", `composition.subjects[${index}].overlap_order`, "1 이상의 정수여야 합니다."));
+    }
+  });
+
+  const horizon = composition?.horizon;
+  if (![true, false, null].includes(horizon?.visible)) {
+    errors.push(issue("invalid_horizon_visibility", "composition.horizon.visible", "true, false 또는 null이어야 합니다."));
+  }
+  if (horizon?.visible === true && !isUnitNumber(horizon.y)) {
+    errors.push(issue("invalid_horizon_y", "composition.horizon.y", "보이는 지평선의 y는 0부터 1 사이여야 합니다."));
+  }
+  if (horizon?.visible === false && horizon.y != null) {
+    errors.push(issue("hidden_horizon_has_y", "composition.horizon.y", "보이지 않는 지평선의 y는 null이어야 합니다."));
+  }
+  if (typeof horizon?.tilt_degrees !== "number" || !Number.isFinite(horizon.tilt_degrees)) {
+    errors.push(issue("invalid_horizon_tilt", "composition.horizon.tilt_degrees", "유한한 숫자여야 합니다."));
+  }
+
+  const anchors = Array.isArray(composition?.anchors) ? composition.anchors : [];
+  const anchorIds = anchors.map((item) => item?.id).filter((value) => typeof value === "string");
+  for (const id of new Set(duplicates(anchorIds))) {
+    errors.push(issue("duplicate_anchor_id", "composition.anchors", `기준점 ID '${id}'가 중복됩니다.`));
+  }
+  anchors.forEach((anchor, index) => {
+    if (!isUnitNumber(anchor?.x) || !isUnitNumber(anchor?.y)) {
+      errors.push(issue("anchor_out_of_bounds", `composition.anchors[${index}]`, "x와 y는 최종 화면 0부터 1 사이여야 합니다."));
+    }
+  });
 
   const sourceIds = new Set(referenceIds);
   for (const [index, entry] of (document.evidence ?? []).entries()) {

@@ -1,12 +1,12 @@
 # AssetPrompter 기획 문서
 
-이 폴더에는 AssetPrompter의 제품 방향과 검증 계획을 정리합니다. 지금은 제품 MVP를 만들기 전 단계입니다. 사람이 A–F MPD와 RI 작업을 수행하되, 반복 가능한 형식 검사와 RI 실행 입력 준비에는 검증 보조 Script를 사용합니다.
+이 폴더에는 AssetPrompter의 제품 방향과 검증 계획을 정리합니다. 지금은 제품 MVP를 만들기 전 단계입니다. 사람이 활성 MPD와 RI 작업을 수행하되, 반복 가능한 형식 검사와 RI 실행 입력 준비에는 검증 보조 Script를 사용합니다.
 
 ## 현재 결정
 
-- Character 선행 검증을 마쳤고 A–F Template 전체 검증까지 확장했습니다.
+- Character 선행 검증을 마쳤고 기존 A–F Template 전체 검증까지 확장했습니다. 이후 Pose와 Composition을 합쳐 현재 활성 유형은 다섯 가지입니다.
 - 제품 UI와 자산 관리 프로그램은 아직 만들지 않습니다.
-- Character, Costume & Props, Pose와 Style에는 MPD Validator와 RI Compiler가 있습니다. 공용 Helper는 검증된 유형의 실행을 보조하며, Pose에서는 원본 crop과 수치 골격의 결정론적 조립까지 수행합니다. 이 도구들은 제품 MVP 범위를 확정한 결과가 아닙니다.
+- Character, Costume & Props, Pose와 Style에는 MPD Validator와 RI Compiler가 있습니다. 공용 Helper는 검증된 유형의 실행을 보조하며, Pose에서는 자세와 화면 구도를 중립 마네킹 한 장으로 조립합니다. 이 도구들은 제품 MVP 범위를 확정한 결과가 아닙니다.
 - 사람이 전체 작업을 통제하며, 생성형 보완이 필요한 단계에서만 외부 AI와 이미지 생성 서비스를 사용합니다.
 - 수동 작업 중 반복되는 판단과 불편을 기록한 뒤 프로그램 MVP를 정합니다.
 - Reference와 RI가 전달할 시각 정보를 MPD 자연어로 중복하지 않습니다.

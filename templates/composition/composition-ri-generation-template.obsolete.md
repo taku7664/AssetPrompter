@@ -1,5 +1,9 @@
 # Composition Guide RI Generation Template 0.1
 
+> **폐기됨 — 2026-09-27**
+>
+> Pose·Composition Mannequin RI 0.5가 이 규격을 대체합니다. 별도 Composition RI는 만들지 않습니다. 새 작업에는 이 파일을 사용하지 마세요.
+
 ## 목적
 
 Composition MPD의 정규화 수치를 사람이 바로 비교할 수 있는 가이드 이미지로 변환합니다. 이 RI는 생성 AI가 아니라 결정론적 렌더러가 그려야 합니다.

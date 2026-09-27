@@ -6,7 +6,7 @@ import { compilePoseRiInput } from "./compile-pose-ri-input.mjs";
 test("전체 Pose MPD에서 RI 조립에 필요한 값과 Reference 순서만 컴파일한다", () => {
   const source = {
     format: "assetprompter_mpd",
-    schema_version: "0.3",
+    schema_version: "0.4",
     id: "pose-01",
     type: "pose",
     version: 2,
@@ -33,6 +33,25 @@ test("전체 Pose MPD에서 RI 조립에 필요한 값과 Reference 순서만 �
       ground_contacts: [],
       orientations: [],
     },
+    composition: {
+      canvas: { aspect_ratio: { width: 2, height: 3 }, orientation: "portrait" },
+      pose_subject_id: "subject_01",
+      subjects: [{
+        id: "subject_01",
+        role: "primary",
+        bbox: { x: 0.25, y: 0.08, width: 0.5, height: 0.84 },
+        center: { x: 0.5, y: 0.5 },
+        crop: { top: 0, right: 0, bottom: 0, left: 0 },
+        facing_direction: "forward",
+        lead_room: null,
+        headroom: 0.08,
+        footroom: 0.08,
+        overlap_order: 1,
+      }],
+      horizon: { visible: false, y: null, tilt_degrees: 0 },
+      anchors: [],
+      negative_space: { dominant_region: "none", purpose: "" },
+    },
     compatibility: { incompatible_conditions: [] },
     evidence: [{ path: "pose.landmarks[0]", state: "observed", source_reference_ids: ["main"], confidence: "high", note: "visible" }],
     unknowns: [{ paths: ["pose.landmarks[1].position"], reason: "occluded" }],
@@ -40,11 +59,13 @@ test("전체 Pose MPD에서 RI 조립에 필요한 값과 Reference 순서만 �
 
   const output = compilePoseRiInput(source);
   assert.equal(output.format, "assetprompter_pose_ri_input");
-  assert.equal(output.compiler_version, "0.1");
+  assert.equal(output.compiler_version, "0.2");
   assert.deepEqual(output.reference_ids, ["main", "detail"]);
   assert.deepEqual(output.references.map((item) => item.id), ["main", "detail"]);
   assert.equal(output.pose.landmarks.length, 1);
   assert.equal(output.pose.landmarks[0].id, "wing_tip");
+  assert.equal(output.composition.pose_subject_id, "subject_01");
+  assert.equal(output.composition.subjects[0].bbox.width, 0.5);
   assert.equal("compatibility" in output, false);
   assert.equal("evidence" in output, false);
   assert.equal(output.output_status, "preview_only");
@@ -53,13 +74,14 @@ test("전체 Pose MPD에서 RI 조립에 필요한 값과 Reference 순서만 �
 test("미확정 항목이 없으면 Preview 상태를 만들지 않는다", () => {
   const output = compilePoseRiInput({
     format: "assetprompter_mpd",
-    schema_version: "0.3",
+    schema_version: "0.4",
     id: "pose-01",
     type: "pose",
     version: 1,
     name: "pose",
     references: [],
     pose: { landmarks: [] },
+    composition: { subjects: [] },
     unknowns: [],
   });
 

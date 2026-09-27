@@ -10,7 +10,7 @@ Template에는 특정 캐릭터의 실제 값을 넣지 않습니다. 여러 캐
 
 ## MPD
 
-특정 대상을 설명하는 구조화된 명세입니다. 초기 검증에서는 Character MPD를 먼저 만들었고, 현재는 Character, Expression, Costume & Props, Pose, Style, Composition을 다룹니다.
+특정 대상을 설명하는 구조화된 명세입니다. 초기 검증에서는 Character MPD를 먼저 만들었고, 현재는 Character, Expression, Costume & Props, Pose, Style을 다룹니다. 화면 구도는 Pose MPD의 `composition` 블록이 맡습니다.
 
 Character MPD에는 다음 종류의 정보가 들어갈 수 있습니다.
 

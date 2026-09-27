@@ -1,6 +1,6 @@
 # MPD와 RI Template
 
-이 폴더에는 AssetPrompter가 다루는 여섯 종류의 MPD와 RI 작성 규격이 있습니다.
+이 폴더에는 AssetPrompter가 다루는 다섯 종류의 활성 MPD와 RI 작성 규격이 있습니다. Composition 0.1은 Pose 0.4에 합쳤으며 별도 유형으로 사용하지 않습니다.
 
 ## 공용 MPD·RI Helper
 
@@ -10,7 +10,7 @@
 
 Helper는 선택한 Template의 유형 폴더에서 MPD 작성 Prompt, Validator와 Compiler를 찾습니다. RI 실행 경로가 Prompt 방식이면 RI 실행 Prompt를 사용합니다. 원본 조립 방식이면 유형 폴더의 `*-helper-workflow.json`에서 `source_assembly`를 읽습니다. 설정에 `ri_assembler`가 있으면 Helper가 조립기를 실행하고, 없으면 RI Assembly Template을 안내합니다. 필요한 파일이 빠졌으면 그 파일명을 보여 주고 중단합니다.
 
-Helper는 Character의 RI 실행 Prompt를 외부 이미지 생성 모델에 전달합니다. Pose에서는 원본 crop과 수치 골격을 전용 조립기로 직접 조립합니다. Style의 RI 실행 Prompt는 원본 픽셀을 보존하는 조립 도구나 작업자에게 전달하고, Costume & Props에서는 원본 시트 채택 또는 crop/Atlas 조립에 필요한 MPD 입력과 Assembly Template 경로를 준비합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 같은 유형 폴더에서 다음 파일을 찾습니다.
+Helper는 Character의 RI 실행 Prompt를 외부 이미지 생성 모델에 전달합니다. Pose에서는 자세와 화면 구도를 중립 마네킹 한 장으로 직접 조립합니다. Style의 RI 실행 Prompt는 원본 픽셀을 보존하는 조립 도구나 작업자에게 전달하고, Costume & Props에서는 원본 시트 채택 또는 crop/Atlas 조립에 필요한 MPD 입력과 Assembly Template 경로를 준비합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 같은 유형 폴더에서 다음 파일을 찾습니다.
 
 - `<type>-mpd-generation-prompt.md`
 - `validate-<type>-mpd.mjs`
@@ -26,11 +26,10 @@ Prompt 경로의 RI 실행 Prompt에는 `{여기에 RI 실행 입력 YAML 전체
 | 유형 | RI 실행 경로 |
 | --- | --- |
 | Character | 생성형 보완 뒤 수치 가이드와 조립 |
-| Pose | 원본 crop과 수치 골격을 Helper가 결정론적으로 조립 |
+| Pose | 자세와 구도를 중립 마네킹으로 Helper가 결정론적으로 조립 |
 | Style | 원본 또는 crop을 다시 그리지 않고 조립 |
 | Expression | 원본 채택 또는 얼굴 crop, 현재 Helper 미연결 |
 | Costume & Props | 원본 채택 또는 crop/Atlas, Helper 연결 |
-| Composition | MPD 좌표를 결정론적으로 렌더링, 현재 Helper 미연결 |
 
 ### AI 자동 검증
 
@@ -58,9 +57,10 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 | [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.22 |
 | [Expression](expression/README.md) | 표정 Reference 한 장 | 원본 또는 얼굴 crop 한 장 | MPD 0.2 / RI 0.3 |
 | [Costume & Props](costume-props/README.md) | 의상과 소품 한 세트 | 원본 설정 시트 또는 원본 crop Atlas | MPD 0.6 / RI 0.9 |
-| [Pose](pose/README.md) | 한 자세 | 원본 자세와 수치 골격 | MPD 0.3 / RI 0.4 |
+| [Pose](pose/README.md) | 한 자세와 한 화면 구도 | 중립 마네킹 | MPD 0.4 / RI 0.5 |
 | [Style](style/README.md) | 일관된 표현 규칙 하나 | 원본 Style Reference 묶음 | MPD 0.3 / RI 0.4 |
-| [Composition](composition/README.md) | 화면 구도 하나 | 수치로 직접 그린 가이드 | 0.1 |
+
+폐기된 Composition 0.1 문서는 [폐기 안내](composition/README.md)에서 확인할 수 있습니다.
 
 ## 공통 원칙
 
@@ -72,7 +72,7 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 - 사용자가 적지 않은 값이 산출에 꼭 필요하면 추정값임을 밝히고 별도 확인 대상으로 둡니다.
 - 각 MPD의 권위 범위는 해당 Template이 정합니다. Character 0.10은 같은 고정 범위를 MPD마다 반복하지 않습니다. 아직 개편하지 않은 다른 Template에는 `authority_scope`가 남아 있습니다.
 - RI는 해당 MPD를 사람이 빠르게 판독하기 위한 기준 이미지입니다.
-- 프로그램은 MPD와 채택한 RI의 연결을 별도 자산 기록으로 관리합니다. Character 0.10, Costume & Props 0.6, Pose 0.3과 Style 0.3 MPD에는 후속 산출물 ID를 넣지 않습니다. Expression과 Composition은 아직 이 구조로 개편하지 않았습니다.
+- 프로그램은 MPD와 채택한 RI의 연결을 별도 자산 기록으로 관리합니다. Character 0.10, Costume & Props 0.6, Pose 0.4와 Style 0.3 MPD에는 후속 산출물 ID를 넣지 않습니다. Expression은 아직 이 구조로 개편하지 않았습니다.
 - 검수와 승인을 거치지 않은 생성형 후보와 보조 Preview는 RI가 아닙니다.
 - 생성형 AI가 MPD를 반복해서 지키지 못해도 MPD를 결과물에 맞춰 고치지 않습니다. 해당 Run을 실패로 기록합니다.
 
@@ -85,8 +85,7 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 | 신체, 얼굴, 머리 | Character |
 | 표정 | Expression |
 | 의상, 장비, 액세서리, 소품 | Costume & Props |
-| 관절 배치, 체중, 접지 | Pose |
+| 관절 배치, 체중, 접지, 화면 배치, 여백, 지평선 | Pose |
 | 선, 채색, 명암, 재질 표현 | Style |
-| 화면 배치, 여백, 지평선 | Composition |
 
 담당 MPD가 없으면 다른 MPD나 Reference에서 그 항목을 임의로 끌어오지 않습니다.

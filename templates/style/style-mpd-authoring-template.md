@@ -4,7 +4,7 @@
 
 Style Reference를 표현 방식의 시각 정보 본체로 연결하고, 각 Reference에서 가져올 범위와 적용 우선순위만 YAML로 기록합니다.
 
-Style MPD는 특정 인물이나 사물과 장면을 설명하지 않습니다. 같은 표현 방식을 다른 Character, Costume, Pose와 Composition에 재사용할 수 있어야 합니다.
+Style MPD는 특정 인물이나 사물과 장면을 설명하지 않습니다. 같은 표현 방식을 다른 Character, Costume과 Pose의 자세·화면 구도에 재사용할 수 있어야 합니다.
 
 ## 작성 규칙
 

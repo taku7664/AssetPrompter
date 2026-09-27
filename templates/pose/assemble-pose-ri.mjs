@@ -2,15 +2,17 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, extname, isAbsolute, resolve } from "node:path";
+import { extname, isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { parseYamlText } from "./validate-pose-mpd.mjs";
 
 const RI_INPUT_FORMAT = "assetprompter_pose_ri_input";
-const ASSEMBLER_VERSION = "0.1";
-const PANEL_HEIGHT = 1200;
-const COLORS = { left: "#2476ff", right: "#e5484d", center: "#262b33" };
+const ASSEMBLER_VERSION = "0.2";
+const LONG_EDGE = 1200;
+const MANNEQUIN_FILL = "#c7cbd2";
+const MANNEQUIN_EDGE = "#737984";
+const GUIDE = "#8b94a3";
 
 function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex").toUpperCase();
@@ -25,8 +27,7 @@ function escapeXml(value) {
 }
 
 function readPngSize(bytes) {
-  const signature = "89504e470d0a1a0a";
-  if (bytes.length < 24 || bytes.subarray(0, 8).toString("hex") !== signature) return null;
+  if (bytes.length < 24 || bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return null;
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), mime: "image/png" };
 }
 
@@ -46,7 +47,6 @@ function readJpegSize(bytes) {
     const length = bytes.readUInt16BE(offset);
     if (length < 2 || offset + length > bytes.length) break;
     if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
-      if (length < 7) break;
       return {
         width: bytes.readUInt16BE(offset + 5),
         height: bytes.readUInt16BE(offset + 3),
@@ -71,16 +71,29 @@ function requireNumber(value, label) {
   return value;
 }
 
-function validateCrop(crop) {
-  if (!crop || typeof crop !== "object") throw new Error("pose.frame.crop_box_normalized가 필요합니다.");
-  const x = requireNumber(crop.x, "crop.x");
-  const y = requireNumber(crop.y, "crop.y");
-  const width = requireNumber(crop.width, "crop.width");
-  const height = requireNumber(crop.height, "crop.height");
-  if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > 1 || y + height > 1) {
-    throw new Error("crop_box_normalized는 원본 0..1 범위 안에 있어야 합니다.");
-  }
-  return { x, y, width, height };
+function canvasSize(aspect) {
+  const width = requireNumber(aspect?.width, "composition.canvas.aspect_ratio.width");
+  const height = requireNumber(aspect?.height, "composition.canvas.aspect_ratio.height");
+  if (width <= 0 || height <= 0) throw new Error("캔버스 종횡비는 0보다 커야 합니다.");
+  return width >= height
+    ? { width: LONG_EDGE, height: LONG_EDGE * height / width }
+    : { width: LONG_EDGE * width / height, height: LONG_EDGE };
+}
+
+function mapBbox(bbox, canvas) {
+  return {
+    x: bbox.x * canvas.width,
+    y: bbox.y * canvas.height,
+    width: bbox.width * canvas.width,
+    height: bbox.height * canvas.height,
+  };
+}
+
+function mapPosePoint(position, box) {
+  return {
+    x: box.x + requireNumber(position?.x, "landmark.position.x") * box.width,
+    y: box.y + requireNumber(position?.y, "landmark.position.y") * box.height,
+  };
 }
 
 function orderConnections(connections, relations) {
@@ -107,61 +120,127 @@ function orderConnections(connections, relations) {
   return ordered.length === connections.length ? ordered : connections;
 }
 
-function mapPoint(position, panelX, panelWidth) {
-  return {
-    x: panelX + requireNumber(position?.x, "landmark.position.x") * panelWidth,
-    y: requireNumber(position?.y, "landmark.position.y") * PANEL_HEIGHT,
-  };
+function connectionWidth(id, box) {
+  if (/torso|clavicle|shoulder|pelvis/.test(id)) return box.width * 0.13;
+  if (/thigh/.test(id)) return box.width * 0.105;
+  if (/lower_leg/.test(id)) return box.width * 0.085;
+  if (/upper_arm/.test(id)) return box.width * 0.075;
+  if (/forearm/.test(id)) return box.width * 0.062;
+  if (/hand|foot|heel/.test(id)) return box.width * 0.055;
+  return box.width * 0.07;
 }
 
-function renderSkeleton(input, panelX, panelWidth) {
+function point(landmarks, id, box) {
+  const landmark = landmarks.get(id);
+  return landmark ? mapPosePoint(landmark.position, box) : null;
+}
+
+function renderTorso(landmarks, box) {
+  const rightShoulder = point(landmarks, "right_shoulder", box);
+  const leftShoulder = point(landmarks, "left_shoulder", box);
+  const rightHip = point(landmarks, "right_hip", box);
+  const leftHip = point(landmarks, "left_hip", box);
+  if (!(rightShoulder && leftShoulder && rightHip && leftHip)) return "";
+  const points = [rightShoulder, leftShoulder, leftHip, rightHip]
+    .map((item) => `${item.x},${item.y}`)
+    .join(" ");
+  return `<polygon id="mannequin-torso" points="${points}" fill="${MANNEQUIN_FILL}" stroke="${MANNEQUIN_EDGE}" stroke-width="${Math.max(1.5, box.width * 0.006)}" stroke-linejoin="round"/>`;
+}
+
+function renderHead(landmarks, box) {
+  const top = point(landmarks, "head_top", box);
+  const chin = point(landmarks, "chin", box);
+  if (!(top && chin)) return "";
+  const shoulderRight = point(landmarks, "right_shoulder", box);
+  const shoulderLeft = point(landmarks, "left_shoulder", box);
+  const shoulderSpan = shoulderRight && shoulderLeft
+    ? Math.abs(shoulderLeft.x - shoulderRight.x)
+    : box.width * 0.35;
+  const cx = (top.x + chin.x) / 2;
+  const cy = (top.y + chin.y) / 2;
+  const ry = Math.max(Math.abs(chin.y - top.y) / 2, box.height * 0.035);
+  const rx = Math.max(shoulderSpan * 0.22, box.width * 0.065);
+  const angle = Math.atan2(chin.y - top.y, chin.x - top.x) * 180 / Math.PI - 90;
+  return `<ellipse id="mannequin-head" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${angle} ${cx} ${cy})" fill="${MANNEQUIN_FILL}" stroke="${MANNEQUIN_EDGE}" stroke-width="${Math.max(1.5, box.width * 0.006)}"/>`;
+}
+
+function renderNeck(landmarks, box) {
+  const chin = point(landmarks, "chin", box);
+  const neckBase = point(landmarks, "neck_base", box);
+  if (!(chin && neckBase)) return "";
+  const width = Math.max(8, box.width * 0.08);
+  const outlineWidth = Math.max(1.25, width * 0.06);
+  return `<g id="mannequin-neck"><line x1="${chin.x}" y1="${chin.y}" x2="${neckBase.x}" y2="${neckBase.y}" stroke="${MANNEQUIN_EDGE}" stroke-width="${width + outlineWidth * 2}" stroke-linecap="round"/><line x1="${chin.x}" y1="${chin.y}" x2="${neckBase.x}" y2="${neckBase.y}" stroke="${MANNEQUIN_FILL}" stroke-width="${width}" stroke-linecap="round"/></g>`;
+}
+
+function renderExtremities(landmarks, box) {
+  const ids = ["right_hand_tip", "left_hand_tip", "right_toe", "left_toe"];
+  return ids.map((id) => {
+    const value = point(landmarks, id, box);
+    if (!value) return "";
+    const isFoot = id.endsWith("toe");
+    return `<ellipse class="mannequin-extremity" cx="${value.x}" cy="${value.y}" rx="${box.width * (isFoot ? 0.055 : 0.035)}" ry="${box.height * (isFoot ? 0.018 : 0.025)}" fill="${MANNEQUIN_FILL}" stroke="${MANNEQUIN_EDGE}" stroke-width="${Math.max(1, box.width * 0.004)}"/>`;
+  }).join("");
+}
+
+function renderMannequin(input, box) {
   const landmarks = new Map((input.pose.landmarks ?? []).map((item) => [item.id, item]));
-  if (landmarks.size === 0) throw new Error("그릴 landmark가 없습니다.");
+  if (landmarks.size === 0) throw new Error("마네킹을 만들 landmark가 없습니다.");
   const connections = orderConnections(input.pose.connections ?? [], input.pose.depth_relations ?? []);
-  const lineWidth = Math.max(3, panelWidth * 0.012);
-  const pointRadius = Math.max(4, panelWidth * 0.014);
-  const lines = connections.map((connection) => {
-    const from = landmarks.get(connection.from_landmark_id);
-    const to = landmarks.get(connection.to_landmark_id);
-    if (!from || !to) throw new Error(`연결선 '${connection.id}'의 관절을 찾지 못했습니다.`);
-    const start = mapPoint(from.position, panelX, panelWidth);
-    const end = mapPoint(to.position, panelX, panelWidth);
-    const side = from.anatomical_side === to.anatomical_side ? from.anatomical_side : "center";
-    return `<line x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" stroke="${COLORS[side] ?? COLORS.center}" stroke-width="${lineWidth}" stroke-linecap="round"/>`;
-  }).join("");
-  const points = [...landmarks.values()].map((landmark) => {
-    const point = mapPoint(landmark.position, panelX, panelWidth);
-    const color = COLORS[landmark.anatomical_side] ?? COLORS.center;
-    return `<circle cx="${point.x}" cy="${point.y}" r="${pointRadius}" fill="#fff" stroke="${color}" stroke-width="${Math.max(2, lineWidth * 0.5)}"/>`;
-  }).join("");
-  const groundY = input.pose.frame.ground_line_y;
-  const ground = Number.isFinite(groundY)
-    ? `<line x1="${panelX}" y1="${groundY * PANEL_HEIGHT}" x2="${panelX + panelWidth}" y2="${groundY * PANEL_HEIGHT}" stroke="#0f9d68" stroke-width="${Math.max(2, lineWidth * 0.45)}" stroke-dasharray="${lineWidth * 1.8} ${lineWidth * 1.4}"/>`
-    : "";
-  const contacts = (input.pose.ground_contacts ?? []).flatMap((contact) =>
-    (contact.contact_landmark_ids ?? []).map((id, pointIndex) => ({ id, contact, pointIndex })),
-  ).map(({ id, contact, pointIndex }) => {
-    const landmark = landmarks.get(id);
-    if (!landmark) return "";
-    const point = mapPoint(landmark.position, panelX, panelWidth);
-    const dash = contact.contact_type === "unknown" ? ` stroke-dasharray="${lineWidth} ${lineWidth}"` : "";
-    const fill = contact.bears_weight === true ? "#0f9d68" : "none";
-    const weight = pointIndex === 0 && Number.isFinite(contact.weight_share)
-      ? `<text x="${point.x + pointRadius * 2.2}" y="${point.y - pointRadius * 1.2}" font-family="sans-serif" font-size="${pointRadius * 1.3}" fill="#0f7a52">${Math.round(contact.weight_share * 100)}%</text>`
-      : "";
-    return `<circle cx="${point.x}" cy="${point.y}" r="${pointRadius * 1.9}" fill="${fill}" fill-opacity="0.22" stroke="#0f9d68" stroke-width="${Math.max(2, lineWidth * 0.45)}"${dash}/>${weight}`;
-  }).join("");
-  const center = input.pose.center_of_mass_normalized;
-  const centerOfMass = Number.isFinite(center?.x) && Number.isFinite(center?.y)
+  const limbs = connections
+    .filter((connection) => connection.id !== "head_axis")
+    .map((connection) => {
+      const from = landmarks.get(connection.from_landmark_id);
+      const to = landmarks.get(connection.to_landmark_id);
+      if (!from || !to) throw new Error(`연결선 '${connection.id}'의 관절을 찾지 못했습니다.`);
+      const start = mapPosePoint(from.position, box);
+      const end = mapPosePoint(to.position, box);
+      const width = Math.max(5, connectionWidth(connection.id, box));
+      const outlineWidth = Math.max(1.25, width * 0.06);
+      return `<line class="mannequin-limb-outline" x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" stroke="${MANNEQUIN_EDGE}" stroke-width="${width + outlineWidth * 2}" stroke-linecap="round"/><line class="mannequin-limb" data-segment="${escapeXml(connection.id)}" x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" stroke="${MANNEQUIN_FILL}" stroke-width="${width}" stroke-linecap="round"/>`;
+    }).join("");
+  const joints = [...landmarks.values()]
+    .filter((landmark) => !["head_top", "chin"].includes(landmark.id))
+    .map((landmark) => {
+      const value = mapPosePoint(landmark.position, box);
+      const radius = Math.max(3, box.width * 0.022);
+      return `<circle class="mannequin-joint" cx="${value.x}" cy="${value.y}" r="${radius}" fill="${MANNEQUIN_FILL}"/>`;
+    }).join("");
+  const contacts = (input.pose.ground_contacts ?? []).flatMap((contact) => contact.contact_landmark_ids ?? [])
+    .map((id) => point(landmarks, id, box))
+    .filter(Boolean);
+  const shadow = contacts.length > 0
     ? (() => {
-      const point = mapPoint(center, panelX, panelWidth);
-      const size = pointRadius * 1.4;
-      return `<path d="M ${point.x - size} ${point.y} H ${point.x + size} M ${point.x} ${point.y - size} V ${point.y + size}" stroke="#a855f7" stroke-width="${Math.max(2, lineWidth * 0.55)}"/>`;
+      const xs = contacts.map((item) => item.x);
+      const ys = contacts.map((item) => item.y);
+      return `<ellipse class="ground-shadow" cx="${(Math.min(...xs) + Math.max(...xs)) / 2}" cy="${Math.max(...ys) + box.height * 0.012}" rx="${Math.max(box.width * 0.12, (Math.max(...xs) - Math.min(...xs)) / 2 + box.width * 0.04)}" ry="${box.height * 0.012}" fill="#30343a" opacity="0.18"/>`;
     })()
     : "";
-  const legendY = Math.max(18, pointRadius * 2.2);
-  const legend = `<g aria-label="anatomical-side-legend"><circle cx="${panelX + panelWidth - pointRadius * 7.5}" cy="${legendY}" r="${pointRadius * 0.7}" fill="${COLORS.right}"/><text x="${panelX + panelWidth - pointRadius * 6.2}" y="${legendY + pointRadius * 0.45}" font-family="sans-serif" font-size="${pointRadius * 1.4}" fill="#262b33">R</text><circle cx="${panelX + panelWidth - pointRadius * 3.3}" cy="${legendY}" r="${pointRadius * 0.7}" fill="${COLORS.left}"/><text x="${panelX + panelWidth - pointRadius * 2}" y="${legendY + pointRadius * 0.45}" font-family="sans-serif" font-size="${pointRadius * 1.4}" fill="#262b33">L</text></g>`;
-  return `${lines}${points}${ground}${contacts}${centerOfMass}${legend}`;
+  return `<g id="neutral-mannequin">${shadow}${limbs}${renderNeck(landmarks, box)}${renderTorso(landmarks, box)}${joints}${renderHead(landmarks, box)}${renderExtremities(landmarks, box)}</g>`;
+}
+
+function renderComposition(input, canvas, poseSubject) {
+  const thirdLines = [1 / 3, 2 / 3].map((ratio) =>
+    `<line x1="${canvas.width * ratio}" y1="0" x2="${canvas.width * ratio}" y2="${canvas.height}"/><line x1="0" y1="${canvas.height * ratio}" x2="${canvas.width}" y2="${canvas.height * ratio}"/>`,
+  ).join("");
+  const horizon = input.composition.horizon?.visible === true
+    ? `<line id="horizon" x1="0" y1="${input.composition.horizon.y * canvas.height}" x2="${canvas.width}" y2="${input.composition.horizon.y * canvas.height}" stroke="#718096" stroke-width="2" stroke-dasharray="12 10"/>`
+    : "";
+  const subjects = [...(input.composition.subjects ?? [])]
+    .sort((left, right) => left.overlap_order - right.overlap_order)
+    .map((subject) => {
+      const box = mapBbox(subject.bbox, canvas);
+      if (subject.id === poseSubject.id) {
+        return `<g id="pose-subject"><rect class="subject-bbox" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" fill="none" stroke="${GUIDE}" stroke-width="2" stroke-dasharray="10 8" opacity="0.65"/>${renderMannequin(input, box)}</g>`;
+      }
+      return `<g class="layout-subject"><rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="${Math.min(box.width, box.height) * 0.08}" fill="#aeb5c0" opacity="0.22" stroke="${GUIDE}" stroke-width="2"/><text x="${box.x + 8}" y="${box.y + 22}" font-family="sans-serif" font-size="16" fill="#646b76">${escapeXml(subject.id)}</text></g>`;
+    }).join("");
+  const anchors = (input.composition.anchors ?? []).map((anchor) => {
+    const x = anchor.x * canvas.width;
+    const y = anchor.y * canvas.height;
+    return `<g class="composition-anchor"><circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#b45309" stroke-width="2"/><path d="M ${x - 11} ${y} H ${x + 11} M ${x} ${y - 11} V ${y + 11}" stroke="#b45309" stroke-width="2"/></g>`;
+  }).join("");
+  return `<g id="composition-canvas"><rect width="${canvas.width}" height="${canvas.height}" fill="#f7f7f5"/><g id="thirds" stroke="#d7dbe1" stroke-width="1" opacity="0.7">${thirdLines}</g>${horizon}${subjects}${anchors}<rect x="1" y="1" width="${canvas.width - 2}" height="${canvas.height - 2}" fill="none" stroke="#59606b" stroke-width="2"/></g>`;
 }
 
 export function assemblePoseRi(input, {
@@ -172,16 +251,13 @@ export function assemblePoseRi(input, {
   if (input?.format !== RI_INPUT_FORMAT) throw new Error(`format은 ${RI_INPUT_FORMAT}이어야 합니다.`);
   if (!outputPath) throw new Error("RI SVG 출력 경로가 필요합니다.");
   runPath ??= deriveRunPath(outputPath);
-  const crop = validateCrop(input.pose?.frame?.crop_box_normalized);
   const sourceReferenceId = input.pose?.frame?.source_reference_id;
   const reference = (input.references ?? []).find((item) => item.id === sourceReferenceId);
   if (!reference) throw new Error(`source_reference_id '${sourceReferenceId}'를 찾지 못했습니다.`);
   if (typeof reference.path !== "string" || reference.path.length === 0) {
     throw new Error(`Reference '${reference.id}'의 path가 필요합니다.`);
   }
-  const referencePath = isAbsolute(reference.path)
-    ? resolve(reference.path)
-    : resolve(referenceRoot, reference.path);
+  const referencePath = isAbsolute(reference.path) ? resolve(reference.path) : resolve(referenceRoot, reference.path);
   if (!existsSync(referencePath)) throw new Error(`원본 Reference를 찾지 못했습니다: ${referencePath}`);
   const imageBytes = readFileSync(referencePath);
   const sourceHash = sha256(imageBytes);
@@ -189,27 +265,20 @@ export function assemblePoseRi(input, {
     throw new Error(`Reference SHA-256이 다릅니다: ${reference.id}`);
   }
   const image = readImageSize(imageBytes, referencePath);
-  const cropPixels = {
-    x: crop.x * image.width,
-    y: crop.y * image.height,
-    width: crop.width * image.width,
-    height: crop.height * image.height,
-  };
-  const scale = PANEL_HEIGHT / cropPixels.height;
-  const panelWidth = cropPixels.width * scale;
-  const canvasWidth = panelWidth * 2;
-  const imageX = -cropPixels.x * scale;
-  const imageY = -cropPixels.y * scale;
-  const dataUri = `data:${image.mime};base64,${imageBytes.toString("base64")}`;
-  const skeleton = renderSkeleton(input, panelWidth, panelWidth);
-  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(canvasWidth)}" height="${PANEL_HEIGHT}" viewBox="0 0 ${canvasWidth} ${PANEL_HEIGHT}"><defs><clipPath id="source-crop"><rect width="${panelWidth}" height="${PANEL_HEIGHT}"/></clipPath></defs><g id="pose-source" clip-path="url(#source-crop)"><image href="${escapeXml(dataUri)}" x="${imageX}" y="${imageY}" width="${image.width * scale}" height="${image.height * scale}" preserveAspectRatio="none"/></g><g id="numeric-skeleton"><rect x="${panelWidth}" width="${panelWidth}" height="${PANEL_HEIGHT}" fill="#f8f9fb"/><line x1="${panelWidth}" y1="0" x2="${panelWidth}" y2="${PANEL_HEIGHT}" stroke="#c7ccd4" stroke-width="2"/>${skeleton}</g></svg>\n`;
+  const canvas = canvasSize(input.composition?.canvas?.aspect_ratio);
+  const poseSubject = (input.composition?.subjects ?? [])
+    .find((subject) => subject.id === input.composition.pose_subject_id);
+  if (!poseSubject) throw new Error("composition.pose_subject_id가 가리키는 피사체를 찾지 못했습니다.");
+  const poseBox = mapBbox(poseSubject.bbox, canvas);
+  const compositionSvg = renderComposition(input, canvas, poseSubject);
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(canvas.width)}" height="${Math.round(canvas.height)}" viewBox="0 0 ${canvas.width} ${canvas.height}">${compositionSvg}</svg>\n`;
   writeFileSync(outputPath, svg, "utf8");
 
   const checks = (input.pose.landmarks ?? []).map((landmark) => {
-    const rendered = mapPoint(landmark.position, panelWidth, panelWidth);
+    const rendered = mapPosePoint(landmark.position, poseBox);
     const recovered = {
-      x: (rendered.x - panelWidth) / panelWidth,
-      y: rendered.y / PANEL_HEIGHT,
+      x: (rendered.x - poseBox.x) / poseBox.width,
+      y: (rendered.y - poseBox.y) / poseBox.height,
     };
     return Math.max(
       Math.abs(recovered.x - landmark.position.x),
@@ -219,7 +288,7 @@ export function assemblePoseRi(input, {
   const coordinateRoundtripMaxError = checks.length > 0 ? Math.max(...checks) : 0;
   const outputHash = sha256(readFileSync(outputPath));
   const run = {
-    format: "assetprompter_pose_ri_run",
+    format: "assetprompter_pose_composition_ri_run",
     version: 1,
     assembler_version: ASSEMBLER_VERSION,
     source_mpd: input.source_mpd,
@@ -230,13 +299,14 @@ export function assemblePoseRi(input, {
       path: referencePath,
       sha256: sourceHash,
       dimensions: { width: image.width, height: image.height },
-      crop_box_normalized: crop,
-      crop_pixels: cropPixels,
+      crop_box_normalized: input.pose.frame.crop_box_normalized,
     },
-    panels: {
-      pose_source: { x: 0, y: 0, width: panelWidth, height: PANEL_HEIGHT },
-      numeric_skeleton: { x: panelWidth, y: 0, width: panelWidth, height: PANEL_HEIGHT },
+    canvas: {
+      aspect_ratio: input.composition.canvas.aspect_ratio,
+      output_width: canvas.width,
+      output_height: canvas.height,
     },
+    pose_subject: { id: poseSubject.id, bbox: poseSubject.bbox, output_bbox: poseBox },
     coordinate_roundtrip_max_error: coordinateRoundtripMaxError,
     output: { path: resolve(outputPath), sha256: outputHash },
     visual_result_checked: false,
@@ -283,8 +353,8 @@ export function runCli(args) {
       runPath,
       referenceRoot: resolve(options.referenceRoot),
     });
-    console.log(`[저장] Pose RI를 조립했습니다: ${result.outputPath}`);
-    console.log(`[기록] Pose RI Run을 저장했습니다: ${result.runPath}`);
+    console.log(`[저장] Pose·Composition 마네킹 RI를 조립했습니다: ${result.outputPath}`);
+    console.log(`[기록] Pose·Composition RI Run을 저장했습니다: ${result.runPath}`);
     return 0;
   } catch (error) {
     console.error(`[ERROR] ${error.message}`);

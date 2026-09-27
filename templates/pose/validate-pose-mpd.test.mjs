@@ -35,7 +35,7 @@ test("Authoring Template과 실행 Prompt의 Pose MPD 필드 구조가 같다", 
   assert.deepEqual(validatePoseMpd(promptMpd, schema).errors, []);
 });
 
-test("0.3 Pose MPD는 Pose frame과 임의 관절 구조를 검사한다", () => {
+test("0.4 Pose MPD는 Pose frame과 임의 관절 구조를 검사한다", () => {
   const schema = extractTemplateSchema(templateText);
   const source = structuredClone(schema.root);
   source.id = "pose-neutral-front-01";
@@ -65,6 +65,34 @@ test("0.3 Pose MPD는 Pose frame과 임의 관절 구조를 검사한다", () =>
 
   const result = validatePoseMpd(source, schema);
   assert.deepEqual(result.errors, []);
+});
+
+test("0.4 Pose MPD는 구도 안의 Pose 대상과 화면 좌표를 검사한다", () => {
+  const schema = extractTemplateSchema(templateText);
+  const source = structuredClone(schema.root);
+  source.composition.canvas = { aspect_ratio: { width: 2, height: 3 }, orientation: "portrait" };
+  source.composition.pose_subject_id = "subject_01";
+  source.composition.subjects = [{
+    id: "subject_01",
+    role: "primary",
+    bbox: { x: 0.25, y: 0.08, width: 0.5, height: 0.84 },
+    center: { x: 0.5, y: 0.5 },
+    crop: { top: 0, right: 0, bottom: 0, left: 0 },
+    facing_direction: "forward",
+    lead_room: null,
+    headroom: 0.08,
+    footroom: 0.08,
+    overlap_order: 1,
+  }];
+
+  assert.deepEqual(validatePoseMpd(source, schema).errors, []);
+
+  source.composition.pose_subject_id = "missing";
+  source.composition.subjects[0].bbox.x = 0.8;
+  source.composition.subjects[0].bbox.width = 0.4;
+  const codes = validatePoseMpd(source, schema).errors.map((item) => item.code);
+  assert.ok(codes.includes("unknown_pose_subject"));
+  assert.ok(codes.includes("composition_bbox_out_of_bounds"));
 });
 
 test("Reference 번호, 좌표 범위, 연결 대상과 깊이 순환을 거부한다", () => {
@@ -157,7 +185,7 @@ test("Pose 전용 열거값을 벗어나면 거부한다", () => {
   assert.ok(codes.includes("invalid_orientation"));
 });
 
-test("0.2의 고정 관절 구조를 0.3 목록 구조로 옮기고 운영 필드를 제거한다", () => {
+test("0.2의 고정 관절 구조를 0.4 목록·구도 구조로 옮기고 운영 필드를 제거한다", () => {
   const schema = extractTemplateSchema(templateText);
   const source = parseYamlText(`
 format: assetprompter_mpd
@@ -196,7 +224,7 @@ notes: []
 `);
 
   const { document, report } = migratePoseMpd(source, schema);
-  assert.equal(document.schema_version, "0.3");
+  assert.equal(document.schema_version, "0.4");
   assert.equal(document.references[0].image_number, 1);
   assert.equal(document.pose.frame.coordinate_space, "pose_frame");
   assert.equal(document.pose.frame.source_reference_id, "pose-ref-01");
@@ -220,6 +248,7 @@ notes: []
   assert.equal("authority_scope" in document, false);
   assert.equal("hard_constraints" in document, false);
   assert.equal("notes" in document, false);
+  assert.ok(document.unknowns.some((item) => item.paths.includes("composition")));
   assert.ok(report.removed_paths.includes("review"));
   assert.deepEqual(validatePoseMpd(document, schema).errors, []);
 });

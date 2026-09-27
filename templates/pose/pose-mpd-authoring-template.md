@@ -1,18 +1,22 @@
-# Pose MPD Authoring Template 0.3
+# Pose MPD Authoring Template 0.4
+
+`Updates: Pose MPD 0.3`
+
+`Obsoletes: Composition MPD 0.1`
 
 ## 목적
 
-Pose Reference를 자세의 시각 정보 본체로 연결하고, 관절점과 연결선, 접지와 하중, 앞뒤 관계처럼 합성기가 따로 읽어야 할 관계만 YAML로 기록합니다.
+Pose Reference를 자세의 시각 정보 본체로 연결하고, 관절점과 연결선, 접지와 하중, 앞뒤 관계와 최종 화면 구도를 한 MPD에 기록합니다.
 
-Pose MPD는 캐릭터의 체형이나 화면 안 배치를 정하지 않습니다. 같은 자세를 다른 캐릭터와 Composition에 재사용할 수 있도록 모든 좌표를 `pose_frame` 안에서 기록합니다.
+Pose MPD는 캐릭터의 체형을 정하지 않습니다. 자세 좌표는 재사용할 수 있도록 `pose_frame` 안에 두고, `composition`은 그 frame을 최종 화면의 피사체 경계에 배치합니다.
 
 ## 작성 규칙
 
-1. Pose MPD 1개는 한 사람의 한 순간만 설명해야 합니다. `MUST`
+1. Pose MPD 1개는 한 화면 구도와 그 안에서 자세를 적용할 한 사람의 한 순간만 설명해야 합니다. `MUST`
 2. 자세의 전체 실루엣과 손발 모양은 Reference가 전달해야 합니다. `MUST`
 3. MPD는 주요 관절점과 연결선, 무게 중심, 접지, 하중과 앞뒤 관계만 보완해야 합니다. `MUST`
 4. 얼굴과 헤어와 의상과 체형과 표정과 화풍과 배경을 Pose 정보로 기록하면 안 됩니다. `MUST`
-5. 최종 화면 안 위치와 크기와 여백은 Composition이 정합니다. Pose 좌표를 최종 출력 프레임 기준으로 기록하면 안 됩니다. `MUST`
+5. 최종 화면 안 위치와 크기와 여백은 `composition`에 기록해야 합니다. `pose_frame` 좌표와 최종 화면 좌표를 섞으면 안 됩니다. `MUST`
 6. 좌우는 캐릭터 자신의 해부학적 좌우로 기록해야 합니다. `MUST`
 7. 관절과 끝점은 `landmarks`에 한 번만 기록하고 연결 관계는 그 ID를 사용해야 합니다. `MUST`
 8. 가려졌거나 화면 밖에 있는 관절은 좌표를 추정하지 말고 x와 y를 모두 `null`로 두어야 합니다. `MUST`
@@ -23,13 +27,15 @@ Pose MPD는 캐릭터의 체형이나 화면 안 배치를 정하지 않습니�
 13. 자세를 자연어로 길게 다시 묘사하거나 구조화 값을 자유문장으로 반복하면 안 됩니다. `MUST`
 14. 다른 신체 구조에서 자세 의미가 깨지는 조건만 `compatibility.incompatible_conditions`에 짧게 기록할 수 있습니다. `MAY`
 15. 작성·검토 상태, RI 연결, 조립 결과와 Preview의 통과·실패 상태는 MPD가 아니라 Run 기록에 둬야 합니다. `MUST`
+16. `composition.pose_subject_id`는 자세를 적용할 `composition.subjects` 항목을 가리켜야 합니다. `MUST`
+17. 다른 피사체는 구도상 경계만 기록할 수 있지만 자세를 추정해 넣으면 안 됩니다. `MUST`
 
 ## 좌표 규칙
 
 - `pose.frame.crop_box_normalized`는 원본 Reference 전체를 왼쪽 위 `(0.00, 0.00)`, 오른쪽 아래 `(1.00, 1.00)`로 둔 crop입니다.
 - `pose_frame`은 이 crop의 왼쪽 위를 `(0.00, 0.00)`, 오른쪽 아래를 `(1.00, 1.00)`로 둡니다.
 - `landmarks[].position`, `center_of_mass_normalized`, `ground_line_y`는 모두 `pose_frame` 좌표입니다.
-- Composition은 `pose_frame` 전체를 최종 출력 프레임 안에 배치합니다. Pose MPD의 관절 좌표를 다시 해석하지 않습니다.
+- `composition.subjects[].bbox`는 최종 캔버스 좌표이며, `pose_subject_id`가 가리키는 bbox 안에 `pose_frame` 전체를 배치합니다.
 - `depth_relations`의 `nearer_subject_id`는 카메라에 더 가까운 대상입니다.
 
 ## YAML 산출 규격
@@ -37,7 +43,7 @@ Pose MPD는 캐릭터의 체형이나 화면 안 배치를 정하지 않습니�
 <!-- assetprompter-schema-root -->
 ```yaml
 format: assetprompter_mpd
-schema_version: "0.3"
+schema_version: "0.4"
 id: "{mpd_id}"
 type: pose
 version: 1
@@ -61,6 +67,26 @@ pose:
   depth_relations: []
   ground_contacts: []
   orientations: []
+
+composition:
+  canvas:
+    aspect_ratio: {width: 2, height: 3}
+    orientation: portrait
+  pose_subject_id: subject_01
+  subjects:
+    - id: subject_01
+      role: primary
+      bbox: {x: 0.25, y: 0.08, width: 0.50, height: 0.84}
+      center: {x: 0.50, y: 0.50}
+      crop: {top: 0, right: 0, bottom: 0, left: 0}
+      facing_direction: unknown
+      lead_room: null
+      headroom: 0.08
+      footroom: 0.08
+      overlap_order: 1
+  horizon: {visible: false, y: null, tilt_degrees: 0}
+  anchors: []
+  negative_space: {dominant_region: none, purpose: ""}
 
 compatibility:
   incompatible_conditions: []
@@ -153,6 +179,41 @@ Reference는 `image_number` 순서대로 첨부합니다. 작업자는 각 이�
 
 `facing`은 `forward`, `backward`, `inward`, `outward`, `up`, `down`, `toward_camera`, `away_from_camera`, `unknown` 중 하나를 씁니다.
 
+## 화면 구도 규격
+
+캔버스와 피사체 배치 좌표는 최종 화면의 왼쪽 위를 `(0.00, 0.00)`, 오른쪽 아래를 `(1.00, 1.00)`로 둡니다. Pose 관절 좌표와 다른 좌표계입니다. `MUST`
+
+<!-- assetprompter-schema-path: composition.subjects[] -->
+```yaml
+- id: subject_01
+  role: primary
+  bbox: {x: 0.25, y: 0.08, width: 0.50, height: 0.84}
+  center: {x: 0.50, y: 0.50}
+  crop: {top: 0, right: 0, bottom: 0, left: 0}
+  facing_direction: unknown
+  lead_room: null
+  headroom: 0.08
+  footroom: 0.08
+  overlap_order: 1
+```
+
+- `bbox`는 피사체가 최종 화면에서 차지할 경계입니다.
+- `center`는 `bbox` 중심과 x, y 각각 `0.005` 이내로 맞아야 합니다. `MUST`
+- `pose_subject_id`가 가리키는 피사체 bbox에 중립 마네킹을 배치합니다.
+- `crop`은 화면 경계로 잘리는 비율입니다. 확인할 수 없으면 `unknowns`에 남깁니다.
+- `lead_room`, `headroom`, `footroom`을 확인할 수 없으면 `null`로 둡니다.
+
+<!-- assetprompter-schema-path: composition.anchors[] -->
+```yaml
+- id: anchor_01
+  kind: focal_point
+  x: 0.50
+  y: 0.33
+  relation: "subject_01 head"
+```
+
+지평선이 보이지 않으면 `visible: false`, `y: null`로 둡니다. 렌즈 초점거리처럼 Reference에서 확인할 수 없는 값은 이 MPD에 추가하지 않습니다.
+
 ## 근거 규격
 
 <!-- assetprompter-schema-path: evidence[] -->
@@ -180,7 +241,10 @@ Reference는 `image_number` 순서대로 첨부합니다. 작업자는 각 이�
 - Reference가 `image_number` 순서와 실제 첨부 순서가 같은지 확인합니다.
 - crop이 자세 전체와 접지점을 자르지 않는지 확인합니다.
 - 모든 좌우가 해부학적 좌우인지 확인합니다.
-- 최종 화면 좌표와 여백이 Pose에 섞이지 않았는지 확인합니다.
+- `pose_frame` 좌표와 `composition`의 최종 화면 좌표가 섞이지 않았는지 확인합니다.
+- 캔버스 종횡비가 양수인지, 모든 피사체 bbox가 화면 안인지 확인합니다.
+- `pose_subject_id`가 실제 피사체 ID를 가리키는지 확인합니다.
+- 피사체 center가 bbox 중심과 맞는지 확인합니다.
 - 관절점과 무게 중심과 접지점 좌표가 `0.00`부터 `1.00` 안인지 확인합니다.
 - 가려진 관절에 추정 좌표를 넣지 않았는지 확인합니다.
 - 연결선이 존재하는 관절점 ID만 사용하는지 확인합니다.

@@ -17,13 +17,15 @@
 - Reference는 MPD의 `image_number` 순서대로 첨부합니다. `MUST`
 - `pose.frame.crop_box_normalized`만 원본 Reference 전체 좌표를 사용합니다.
 - 나머지 Pose 좌표는 crop으로 정한 `pose_frame` 좌표를 사용합니다. 최종 출력 화면 좌표를 섞지 않습니다. `MUST`
+- `composition` 블록의 캔버스, 피사체 경계, 중심점, 지평선과 기준점만 최종 화면 좌표를 사용합니다. `MUST`
+- `composition.pose_subject_id`가 가리키는 피사체 경계 안에 `pose_frame` 전체를 배치합니다. `MUST`
 - 화면의 왼쪽과 해부학적 왼쪽을 바꾸지 않습니다. `MUST`
 - 가려졌거나 화면 밖에 있는 관절에 좌표를 추정해서 넣지 않습니다. `MUST`
 
 ## 권위 경계
 
-- Pose는 관절 배치, 무게 중심, 접지와 하중, 앞뒤 관계와 방향만 담당합니다.
-- Character의 신체 구조와 체형, Expression의 표정, Costume & Props의 의상과 소품, Style의 표현 방식, Composition의 화면 배치를 가져오지 않습니다. `MUST`
+- Pose는 관절 배치, 무게 중심, 접지와 하중, 앞뒤 관계와 방향, 최종 화면 배치와 여백을 담당합니다.
+- Character의 신체 구조와 체형, Expression의 표정, Costume & Props의 의상과 소품, Style의 표현 방식을 가져오지 않습니다. `MUST`
 - 날개, 꼬리와 추가 팔의 존재와 개수와 부착 위치는 Character가 정합니다. Pose는 그 부위의 현재 관절점과 방향만 기록합니다. `MUST`
 - 같은 사실을 자유문장과 구조화 필드에 중복해서 기록하지 않습니다. `MUST`
 
@@ -39,11 +41,11 @@
 
 ## RI 조립과 판정
 
-- Pose RI는 원본 crop과 수치 골격을 조립합니다. 원본을 다시 생성하거나 보정하지 않습니다. `MUST`
+- Pose RI는 수치 골격을 내부 배치 기준으로 사용해 중립 회색 마네킹을 조립합니다. 원본을 다시 생성하거나 보정하지 않습니다. `MUST`
 - Pose RI 산출물은 공용 Helper가 `assemble-pose-ri.mjs`를 실행해 만들어야 합니다. Helper 밖에서 같은 모양을 수동으로 조립해 대신하면 안 됩니다. `MUST`
 - 실제 MPD를 넣은 Helper Run은 `RI.svg`와 `RI.run.json`을 함께 만들어야 합니다. `MUST`
-- 생성형 마네킹은 Pose RI가 아니라 선택적 Preview입니다. `MUST`
-- 골격을 역측정한 x와 y의 오차가 각각 `0.005` 이내인지 확인합니다. `MUST`
+- 최종 RI에는 원본 Reference, 관절점, 뼈대 선과 좌우 범례를 표시하면 안 됩니다. `MUST`
+- 마네킹의 배치 좌표를 역측정한 x와 y의 오차가 각각 `0.005` 이내인지 확인합니다. `MUST`
 - 좌우, 앞뒤와 접지 관계를 원본과 MPD에 나란히 대조합니다. `MUST`
 - Preview의 실패를 MPD나 RI로 가져오지 않습니다. `MUST`
 - 조립 결과, 해시, 역측정값과 승인 상태는 MPD 밖의 Run 기록에 둡니다. `MUST`
