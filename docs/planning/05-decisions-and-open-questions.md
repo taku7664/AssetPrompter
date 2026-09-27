@@ -103,6 +103,25 @@
 4. RI 실행 경로는 `생성형 보완`, `원본 채택 또는 crop/Atlas`, `결정론적 수치 렌더링`으로 구분합니다. 모든 유형을 하나의 이미지 생성 Prompt 흐름에 맞추지 않습니다.
 5. Validator와 Compiler가 있다는 이유만으로 해당 기능을 제품 MVP에 포함하지 않습니다. MVP 범위는 수동 검증 결과를 근거로 따로 정합니다.
 
+## 2026년 9월 27일 Costume RI 생성 경로 정정
+
+`Updates: 2026년 9월 23일 Visual-first 개편 5번·6번·7번, 2026년 9월 24일 검증 보조 Script 도입 4번`
+
+`Obsoletes: Costume & Props RI Assembly Template 0.9, 2026년 9월 27일 crop-only 시험안`
+
+`Sunset: 2026-09-27`
+
+새 Costume & Props RI는 원본 시트 복사본이나 crop Atlas가 아니라, 의상의 주요 부위를 크게 보여 주는 생성형 디테일 시트의 후보로 만듭니다. 사용자가 제시한 3×2 이미지는 **출력 구성의 예시**이며 RI 생성 모델에 첨부하는 Reference가 아닙니다. 실제 입력 이미지는 MPD에 연결한 Costume Reference만 사용합니다.
+
+1. 공용 Helper는 Character와 같은 Prompt 경로를 사용합니다. MPD 원문을 보존·검사하고 `MPD.ri.yml`을 컴파일한 다음, Costume RI Generation Prompt와 결합해 `RI.prompt.txt`를 준비해야 합니다. `MUST`
+2. 사용자에게 crop 계획 YAML을 요구하거나 crop SVG를 최종 의상 RI로 조립하지 않습니다. 원본 crop은 판독과 비교를 위한 보조 자료로만 사용할 수 있습니다. `MUST`
+3. RI Prompt는 한 장의 3열×2행 시트를 요구해야 합니다. 앞·뒤 상체와 허리·장비를 위쪽에, 팔·장갑과 다리·신발 및 분리 부품을 아래쪽에 크게 보여 줍니다. 해당 의상에 없는 부품은 MPD와 원본에 있는 주요 부품으로 바꾸되, 전신 축소판이나 빈칸으로 채우지 않습니다. `MUST`
+4. 생성 모델에는 원본 Costume Reference와 Helper가 만든 Prompt만 전달합니다. 출력 예시 이미지를 입력으로 넣어 디자인이나 구성을 베끼게 하지 않습니다. `MUST`
+5. 생성 결과는 승인 전 `candidate RI`입니다. 원본과는 형태·색·재질·문양·수량·좌우·레이어를 비교하고, 출력 예시와는 패널 구성과 부위 판독성을 비교합니다. 원본에서 직접 확인할 수 없는 분리 형태는 추정으로 기록하며, 사용자 승인 전 `selected RI`로 보고하지 않습니다. `MUST`
+6. 입력 Reference → MPD → Helper가 컴파일한 Prompt → 생성 후보 → 파일 해시 → 비교 결과와 승인 상태를 Run과 Result Review에 연결합니다. Helper의 형식 검사 통과를 이미지 검수 통과로 보고하지 않습니다. `MUST`
+
+원본 복사와 crop Atlas는 원본 픽셀을 보존하지만, 부위별 확대와 분리 부품을 보여 주는 RI 산출 목적을 충족하지 못해 최종 경로에서 제외했습니다. 생성 결과에 원본에 없는 형태가 생길 수 있으므로 후보와 채택 상태를 분리하고, 근거 없는 내용을 MPD에 역수입하지 않습니다. Character Identity RI의 생성 경로와 마찬가지로 Helper는 Prompt를 준비하며 이미지 자체는 외부 생성 모델이 만듭니다.
+
 ## 2026년 9월 27일 Pose·Composition 통합
 
 `Updates: 2026년 9월 23일 Visual-first 개편 5번·7번`

@@ -2,6 +2,8 @@
 
 검증일: 2026-09-23
 
+2026년 9월 27일 정정: 아래 Costume & Props의 원본 시트 채택 기록은 당시 시험 결과입니다. 원본 복사와 뒤이은 crop Atlas 시험도 [Costume RI 생성 경로 정정](05-decisions-and-open-questions.md)의 산출 규격을 충족하지 못했습니다. 현재 경로에서는 Helper가 MPD를 검사하고 RI Prompt를 준비하며, 원본 Reference와 Prompt로 3×2 의상 디테일 시트 후보를 생성한 뒤 따로 검수합니다. 당시 시험 결과를 현재 RI 산출 성공으로 해석하지 않습니다.
+
 2026년 9월 27일 정정: 아래 Pose와 Composition 결과도 당시 분리 규격의 시험 기록입니다. 새 규격은 [Pose·Composition 통합 결정](05-decisions-and-open-questions.md)에 따라 자세와 화면 구도를 하나의 중립 마네킹 RI로 조립합니다. 원본과 수치 골격을 최종 RI로 삼거나 별도 Composition RI를 만드는 경로는 폐기했습니다.
 
 2026년 9월 27일 추가 정정: 아래 `Pose·Composition 통합 재검증`의 SVG도 입체 마네킹이 아니라 굵은 골격 도식이므로 반려했습니다. 현재 규격은 [Pose RI 마네킹 규격 정정](05-decisions-and-open-questions.md)에 따라 Helper가 컴파일한 Prompt로 입체 디스플레이 마네킹 래스터 이미지를 생성합니다.

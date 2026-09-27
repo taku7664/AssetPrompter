@@ -1,5 +1,4 @@
 {
-  "ri_mode": "source_assembly",
-  "ri_template": "costume-props-ri-generation-template.md",
+  "ri_mode": "prompt",
   "allow_empty_template": true
 }

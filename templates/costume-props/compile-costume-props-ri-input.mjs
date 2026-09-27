@@ -6,14 +6,14 @@ import { pathToFileURL } from "node:url";
 
 import { parseYamlText, serializeYaml, validateCostumeMpd } from "./validate-costume-props-mpd.mjs";
 
-export function compileCostumeRiAssemblyInput(document, { allowEmptyReferences = false } = {}) {
+export function compileCostumeRiGenerationInput(document, { allowEmptyReferences = false } = {}) {
   const validation = validateCostumeMpd(document, { allowEmptyReferences });
   if (validation.errors.length > 0) {
     throw new Error(`Costume MPD가 규격을 통과하지 못했습니다: ${validation.errors.map((entry) => `${entry.path} (${entry.code})`).join(", ")}`);
   }
   return {
-    format: "assetprompter_costume_ri_assembly_input",
-    compiler_version: "0.1",
+    format: "assetprompter_costume_ri_input",
+    compiler_version: "0.2",
     source_mpd: {
       id: document.id,
       schema_version: document.schema_version,
@@ -27,8 +27,6 @@ export function compileCostumeRiAssemblyInput(document, { allowEmptyReferences =
     clarifications: structuredClone(document.costume_set.clarifications),
     evidence: document.evidence.map(({ path, state, source_reference_ids }) => ({ path, state, source_reference_ids })),
     unknowns: structuredClone(document.unknowns),
-    assembly_path: null,
-    crops: [],
   };
 }
 
@@ -66,10 +64,9 @@ export function runCli(args) {
     if (!existsSync(inputPath)) throw new Error(`MPD 파일을 찾지 못했습니다: ${inputPath}`);
     if (inputPath === outputPath) throw new Error("MPD 원본을 덮어쓸 수 없습니다.");
     const document = parseYamlText(readFileSync(inputPath, "utf8"), inputPath);
-    const compiled = compileCostumeRiAssemblyInput(document, { allowEmptyReferences: options.allowEmptyTemplate });
+    const compiled = compileCostumeRiGenerationInput(document, { allowEmptyReferences: options.allowEmptyTemplate });
     writeFileSync(outputPath, serializeYaml(compiled), "utf8");
-    console.log(`[저장] Costume RI 조립 입력: ${outputPath}`);
-    console.log("원본 시트 채택 또는 원본 crop/Atlas 조립 경로는 아직 선택하지 않았습니다.");
+    console.log(`[저장] Costume RI 생성 입력: ${outputPath}`);
     return 0;
   } catch (error) {
     console.error(`[ERROR] ${error.message}`);

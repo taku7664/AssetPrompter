@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { resolveWorkflow } from "../mpd-ri-helper.mjs";
-import { compileCostumeRiAssemblyInput } from "./compile-costume-props-ri-input.mjs";
+import { compileCostumeRiGenerationInput } from "./compile-costume-props-ri-input.mjs";
 import { extractTemplateSchema, parseYamlText, serializeYaml, validateCostumeMpd } from "./validate-costume-props-mpd.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -54,20 +54,20 @@ function validMpd() {
   };
 }
 
-test("Costume Helper는 원본 조립 경로를 고르고 생성 Prompt를 요구하지 않는다", () => {
+test("Costume Helper는 Character처럼 RI 생성 Prompt 경로를 사용한다", () => {
   const workflow = resolveWorkflow(templatePath, templatesRoot);
-  assert.equal(workflow.riMode, "source_assembly");
-  assert.equal(workflow.riPrompt, null);
-  assert.equal(workflow.riAssemblyTemplate, join(here, "costume-props-ri-generation-template.md"));
+  assert.equal(workflow.riMode, "prompt");
+  assert.equal(workflow.riPrompt, join(here, "costume-props-ri-generation-prompt.md"));
+  assert.equal(workflow.riAssemblyTemplate, null);
+  assert.equal(workflow.riAssembler, null);
   assert.deepEqual(workflow.missing, []);
 });
 
-test("Costume MPD의 번호와 근거를 검사하고 원본 연결만 RI 조립 입력에 남긴다", () => {
+test("Costume MPD의 번호와 근거를 검사하고 RI 생성 입력에 남긴다", () => {
   const mpd = validMpd();
   assert.deepEqual(validateCostumeMpd(mpd).errors, []);
-  const input = compileCostumeRiAssemblyInput(mpd);
-  assert.equal(input.format, "assetprompter_costume_ri_assembly_input");
-  assert.equal(input.assembly_path, null);
+  const input = compileCostumeRiGenerationInput(mpd);
+  assert.equal(input.format, "assetprompter_costume_ri_input");
   assert.equal(input.references[0].id, "ref-front");
   assert.equal(input.references[0].image_number, 1);
   assert.deepEqual(input.unknowns, mpd.unknowns);
@@ -78,6 +78,7 @@ test("Costume MPD의 번호와 근거를 검사하고 원본 연결만 RI 조립
   }]);
   assert.equal(input.review_status, undefined);
   assert.equal(input.preview_prompt, undefined);
+  assert.equal(input.crops, undefined);
 });
 
 test("Costume MPD는 건너뛴 이미지 번호와 없는 근거 Reference를 거부한다", () => {
@@ -138,7 +139,7 @@ test("Template 골격 예외로 실제 Reference 없는 MPD를 통과시키지 �
   assert.ok(validateCostumeMpd(noId).errors.some(({ code }) => code === "invalid_id"));
 });
 
-test("Costume --verify는 Prompt 없이 조립 입력과 한계 보고서를 만든다", (context) => {
+test("Costume --verify는 RI Prompt와 생성 입력을 만들지만 이미지는 채택하지 않는다", (context) => {
   const directory = mkdtempSync(join(tmpdir(), "assetprompter-costume-helper-"));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
   const output = join(directory, "output");
@@ -147,12 +148,12 @@ test("Costume --verify는 Prompt 없이 조립 입력과 한계 보고서를 만
   ], { encoding: "utf8" });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.equal(existsSync(join(output, "MPD.ri.yml")), true);
-  assert.equal(existsSync(join(output, "RI.prompt.txt")), false);
+  assert.equal(existsSync(join(output, "RI.prompt.txt")), true);
   const report = JSON.parse(readFileSync(join(output, "verification-report.json"), "utf8"));
   assert.equal(report.status, "pass");
-  assert.equal(report.ri_mode, "source_assembly");
-  assert.equal(report.ri_assembly_template, join(here, "costume-props-ri-generation-template.md"));
-  assert.equal(report.checks.ri_assembly_input_compiled, true);
+  assert.equal(report.ri_mode, "prompt");
+  assert.equal(report.checks.ri_prompt_rendered, true);
+  assert.equal(report.outputs.riOutput, undefined);
   assert.equal(report.checks.visual_result_checked, false);
 
   const validInput = join(directory, "valid.yml");
@@ -163,10 +164,16 @@ test("Costume --verify는 Prompt 없이 조립 입력과 한계 보고서를 만
     "--mpd", validInput, "--output", realOutput,
   ], { encoding: "utf8" });
   assert.equal(real.status, 0, `${real.stdout}\n${real.stderr}`);
-  const assembly = parseYamlText(readFileSync(join(realOutput, "MPD.ri.yml"), "utf8"));
-  assert.equal(assembly.references[0].id, "ref-front");
-  assert.equal(assembly.assembly_path, null);
-  assert.equal(existsSync(join(realOutput, "RI.prompt.txt")), false);
+  const input = parseYamlText(readFileSync(join(realOutput, "MPD.ri.yml"), "utf8"));
+  assert.equal(input.references[0].id, "ref-front");
+  assert.equal(input.crops, undefined);
+  const prompt = readFileSync(join(realOutput, "RI.prompt.txt"), "utf8");
+  assert.match(prompt, /3열.2행/);
+  assert.match(prompt, /ref-front/);
+  assert.doesNotMatch(prompt, /crop 계획 YAML|RI\.svg|Codex 이미지 2026년/);
+  assert.equal(existsSync(join(realOutput, "RI.svg")), false);
+  assert.equal(JSON.parse(readFileSync(join(realOutput, "verification-report.json"), "utf8")).checks.ri_prompt_rendered, true);
+  assert.equal(JSON.parse(readFileSync(join(realOutput, "verification-report.json"), "utf8")).outputs.riOutput, undefined);
 
   const inputPath = join(directory, "invalid.yml");
   writeFileSync(inputPath, "format: assetprompter_mpd\nschema_version: '0.6'\ntype: costume_props\nreferences: []\n", "utf8");
@@ -175,4 +182,13 @@ test("Costume --verify는 Prompt 없이 조립 입력과 한계 보고서를 만
     "--mpd", inputPath, "--output", join(directory, "invalid-output"),
   ], { encoding: "utf8" });
   assert.notEqual(failed.status, 0);
+});
+
+test("Costume --verify는 옛 crop 계획 옵션을 받지 않는다", () => {
+  const result = spawnSync(process.execPath, [
+    join(templatesRoot, "mpd-ri-helper.mjs"), "--verify", templatePath,
+    "--ri-plan", "obsolete.yml",
+  ], { encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /알 수 없는 --verify 옵션/);
 });
