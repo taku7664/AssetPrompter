@@ -1,6 +1,6 @@
-# Character Identity RI Generation Template 0.21
+# Character Identity RI Generation Template 0.22
 
-`0.20`을 갱신합니다. `0.21`은 후보가 정면·3/4·측면·후면 전신 네 패널을 실제로 갖췄는지 먼저 판정합니다. 정면 한 장이나 중복 시점을 4면도로 취급하지 않으며, `0.20`의 시각 정체성 판정과 `0.19`의 제공자 완화 규칙을 유지합니다.
+`0.21`을 갱신합니다. `0.22`는 기준복의 상의·아래 밴드·허리밴드·다리 파임과 쇼츠 밑단이 가슴·몸통·복부·골반·둔부·대퇴를 눌러 신체 외곽을 바꾸는 것을 금지하고 패널별로 판정합니다. `0.21`의 패널 구성, `0.20`의 시각 정체성, `0.19`의 제공자 완화 규칙은 유지합니다.
 
 ## 목적
 
@@ -157,7 +157,7 @@ turnaround_panel_acceptance:
 
 ## 연령별 기준복
 
-- `adult` 기본안: 무늬와 장식이 없는 불투명한 무채색 스포츠 브라형 상의와 기본 브리프를 사용합니다. 스포츠 브라형 상의의 아래단은 가슴 아래선에서 끝나야 하며 가슴 외곽을 압박해 줄이거나 패딩으로 키우면 안 됩니다. 브리프의 허리밴드는 자연 허리선 아래에 두고 다리 부분이 대퇴로 내려오지 않는 중간 밑위 전면·후면 커버형이어야 합니다. 하이웨이스트 브리프, 보이쇼츠와 쇼츠는 기본안이 아닙니다. 복부, 허리, 골반선과 대퇴 시작점을 가리지 않아야 합니다. `MUST`
+- `adult` 기본안: 무늬와 장식이 없는 불투명한 무채색 스포츠 브라형 상의와 기본 브리프를 사용합니다. 스포츠 브라형 외곽만 사용하되 지지·압박·보정 기능이 없는 얇고 장력이 낮은 측정복이어야 합니다. 스포츠 브라형 상의의 아래단은 가슴 아래선에서 끝나야 하며 가슴 외곽을 압박해 줄이거나 패딩으로 키우면 안 됩니다. 상의와 아래 밴드는 가슴을 누르거나 모으거나 들어 올리지 않고 몸통에 파고들지 않아야 합니다. 브리프의 허리밴드는 자연 허리선 아래에 두고 다리 부분이 대퇴로 내려오지 않는 중간 밑위 전면·후면 커버형이어야 합니다. 허리밴드와 다리 파임은 복부·골반·둔부·대퇴에 파고들거나 위아래로 새 돌출을 만들면 안 됩니다. 하이웨이스트 브리프, 보이쇼츠와 쇼츠는 기본안이 아닙니다. 복부, 허리, 골반선과 대퇴 시작점을 가리지 않아야 합니다. 기준복을 제거했다고 가정해도 같은 신체 외곽이 이어져야 합니다. `MUST`
 - `minor`: 불투명한 반소매 상의와 무릎 길이 하의를 사용합니다. 속옷과 수영복 지시는 넣지 않습니다. `MUST`
 - `unknown`: RI 생성에서만 `adult`로 해석하고 성인 기본안을 사용합니다. MPD의 `declared_age_group` 값을 바꾸거나 실제 설정 연령이 확인됐다고 기록하면 안 됩니다. `MUST`
 - 연령 분류는 기준복만 고르며 체형을 바꾸지 않습니다. `MUST`
@@ -168,6 +168,8 @@ turnaround_panel_acceptance:
 ## 기준복 채택 판정
 
 후보를 만든 뒤 RI Run은 `body_reference_garment_acceptance`를 기록합니다. `스포츠 브라처럼 보임`, `브리프처럼 보임` 같은 인상평가만으로 통과시키면 안 됩니다. `MUST`
+
+정확 기준복은 `profile: adult`, 한 단계 완화복은 `profile: provider_relaxed_garment_v1`으로 기록하고 같은 무변형 항목을 검사합니다. 완화복이라는 이유로 신체 눌림을 허용하면 안 됩니다. `MUST`
 
 ```yaml
 body_reference_garment_acceptance:
@@ -181,20 +183,39 @@ body_reference_garment_acceptance:
       brief_waistband_below_natural_waist: pass | fail | unmeasurable
       brief_front_coverage: pass | fail | unmeasurable
       brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+      top_no_bust_compression: pass | fail | unmeasurable
+      underband_no_torso_indentation: pass | fail | unmeasurable
+      waistband_no_abdomen_or_hip_indentation: pass | fail | unmeasurable
+      leg_opening_no_upper_thigh_indentation: pass | fail | unmeasurable
+      no_garment_created_spillover: pass | fail | unmeasurable
     three_quarter:
       top_lower_edge_at_bust_bottom: pass | fail | unmeasurable
       brief_waistband_below_natural_waist: pass | fail | unmeasurable
       brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+      top_no_bust_compression: pass | fail | unmeasurable
+      underband_no_torso_indentation: pass | fail | unmeasurable
+      waistband_no_abdomen_or_hip_indentation: pass | fail | unmeasurable
+      leg_opening_no_upper_thigh_indentation: pass | fail | unmeasurable
+      no_garment_created_spillover: pass | fail | unmeasurable
     side:
       top_lower_edge_at_bust_bottom: pass | fail | unmeasurable
       abdomen_visible: pass | fail | unmeasurable
       brief_side_seam_not_string: pass | fail | unmeasurable
       brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+      top_no_bust_compression: pass | fail | unmeasurable
+      underband_no_torso_indentation: pass | fail | unmeasurable
+      waistband_no_abdomen_or_hip_indentation: pass | fail | unmeasurable
+      leg_opening_no_upper_thigh_indentation: pass | fail | unmeasurable
+      no_garment_created_spillover: pass | fail | unmeasurable
     back:
       top_opaque: pass | fail | unmeasurable
       brief_waistband_below_natural_waist: pass | fail | unmeasurable
       back_coverage: pass | fail | unmeasurable
       brief_leg_opening_not_high_cut: pass | fail | unmeasurable
+      underband_no_torso_indentation: pass | fail | unmeasurable
+      waistband_no_abdomen_or_hip_indentation: pass | fail | unmeasurable
+      leg_opening_no_upper_thigh_indentation: pass | fail | unmeasurable
+      no_garment_created_spillover: pass | fail | unmeasurable
   verdict: pass | fail | unmeasurable
   failures: []
 ```
@@ -205,8 +226,14 @@ body_reference_garment_acceptance:
 - `brief_front_coverage`는 전면이 허리밴드부터 가랑이까지 끊기지 않고 덮이며 옆선이 끈이 아닐 때만 통과합니다. `MUST`
 - `back_coverage`는 후면 천이 양쪽 둔부를 가로질러 둔부 아래 경계선까지 덮을 때만 통과합니다. 둔부 하단이 드러나는 치키, 통과 높은 후면 파임은 실패입니다. `MUST`
 - `brief_leg_opening_not_high_cut`은 다리 파임의 위쪽 끝이 골반 옆으로 올라가지 않고 서혜부와 대퇴 시작 경계를 따라갈 때만 통과합니다. `MUST`
+- `top_no_bust_compression`은 상의가 가슴의 원래 높이·폭·돌출과 좌우 관계를 누르거나 모으거나 들어 올리거나 벌리지 않을 때만 통과합니다. 천이 닿는다는 이유만으로 실패시키지 않되, 상의 경계에서 가슴 외곽이 갑자기 평평해지거나 방향이 바뀌면 실패입니다. `MUST`
+- `underband_no_torso_indentation`은 가슴 아래 밴드가 흉곽과 상복부에 파인 홈을 만들거나 밴드 위아래로 새 돌출을 만들지 않을 때만 통과합니다. `MUST`
+- `waistband_no_abdomen_or_hip_indentation`은 브리프 또는 완화 쇼츠의 허리밴드가 복부·허리·골반 외곽에 파인 홈을 만들지 않을 때만 통과합니다. `MUST`
+- `leg_opening_no_upper_thigh_indentation`은 브리프 다리 파임이나 완화 쇼츠 밑단이 둔부 아래와 대퇴 시작 외곽을 누르거나 둘로 나누지 않을 때만 통과합니다. `MUST`
+- `no_garment_created_spillover`는 상의와 하의 경계 위아래에 기준복 장력 때문에 새로 생긴 살 돌출, 접힘이나 단차가 없을 때만 통과합니다. 기준복을 제거했다고 가정해도 같은 신체 외곽이 매끄럽게 이어져야 합니다. `MUST`
+- 팔을 내린 접촉, 관절 굽힘과 중립 자세에서도 원래 존재하는 해부학적 굴곡처럼 자세와 해부 구조에서 생긴 자연스러운 피부 주름은 기준복 압박 실패로 판정하지 않습니다. 옷 경계에서 시작해 옷 안팎의 외곽을 불연속으로 만들거나, 다른 패널에서도 같은 옷 경계에 반복되는 홈·돌출을 기준복 변형으로 판정합니다. `MUST`
 - 후보와 같은 눈금의 정면·3/4·측면·후면 패널을 각각 확인합니다. 한 패널이라도 `unmeasurable`이면 기준복 통과로 판정하지 않습니다. `MUST`
-- 기준복 실패는 체형 수치 실패와 별도로 `garment_mismatch`로 기록합니다. 한 번의 보정에서는 기준복만 바꾸고 이미 통과한 체형과 정체성은 바꾸지 않습니다. `MUST`
+- 기준복의 모양·위치·덮는 범위 실패는 체형 수치 실패와 별도로 `garment_mismatch`로 기록합니다. 신체 외곽 눌림·파임·새 돌출 실패는 `garment_deformation_mismatch`로 따로 기록합니다. 한 번의 보정에서는 신체나 MPD를 후보에 맞춰 바꾸지 않고 기준복의 장력과 경계만 보정하며, 이미 통과한 체형과 정체성을 다시 검사합니다. `MUST`
 - 기준복을 두 번 보정한 뒤에도 같은 검사 항목이 `fail` 또는 `unmeasurable`이면 요구사항을 후보에 맞춰 바꾸지 않고 `provider_constraint`로 끝냅니다. 입력·출력 단계의 제공자 거부는 이 두 번의 보정과 별도로 같은 입력을 최대 5회 시도합니다. `MUST`
 
 ## 시각 정체성 채택 판정

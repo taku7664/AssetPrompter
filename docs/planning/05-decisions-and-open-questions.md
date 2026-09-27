@@ -62,6 +62,7 @@
 - Character Identity RI `0.19`는 `0.18`을 갱신합니다. 정확한 유저 시나리오가 같은 입력으로 5회 모두 제공자 제약에 걸린 뒤에만 기준복을 한 단계 더 덮는 `provider_relaxed_garment_v1`을 사용합니다. 완화안은 한 개뿐이며 결과는 가려진 체형 경로를 미확정으로 남긴 Preview입니다.
 - Character Identity RI `0.20`은 `0.19`를 갱신합니다. 후보의 체형·기준복 판정과 별도로 Reference 인물 영역별 crop 해시와 패널별 시각 정체성 판정을 기록합니다. Reference 내부의 충돌은 생성기가 임의로 해소하지 않으며, 정체성 실패는 `identity_mismatch`로 분리합니다.
 - Character Identity RI `0.21`은 `0.20`을 갱신합니다. 다른 판정보다 먼저 정면·3/4·측면·후면 전신 네 패널의 수, 순서, 실제 시점, 잘림 여부와 공통 배율을 판정합니다. 정면 한 장이나 중복 시점은 `panel_layout_mismatch`이며, 누락 패널의 하위 판정은 `unmeasurable`입니다.
+- Character Identity RI `0.22`는 `0.21`을 갱신합니다. 정확 기준복과 한 단계 완화복 모두 상의·아래 밴드·허리밴드·다리 파임과 쇼츠 밑단이 신체 외곽을 누르거나 파고들거나 새 돌출을 만드는지 패널별로 판정합니다. 신체 변형은 `garment_deformation_mismatch`로 분리하고 기준복의 장력과 경계만 보정합니다.
 - Character Compiler `0.3`은 정규화 기준값을 관찰된 체형 제약으로 잘못 내보내던 `0.2` 동작을 폐기합니다. `skull_crown: 0`, `sole: 1`, `head_width: 1`은 단위 정의로만 남기며, 원본 치수가 없는 파생 비율은 사용자가 비율 자체를 지정한 경우가 아니면 검증에서 거부합니다.
 - 전체 MPD에 미확정 항목이 있으면 RI 실행 입력에는 상세 경로 대신 `output_status: preview_only`만 기록합니다. 생략된 체형은 평균값이 아니라 미확정 상태입니다.
 

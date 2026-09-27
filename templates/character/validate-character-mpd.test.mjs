@@ -23,6 +23,10 @@ const schema = extractTemplateSchema(authoringText, authoringPath);
 const canonical = schema.root;
 const helperText = readFileSync(join(here, "..", "mpd-ri-helper.mjs"), "utf8");
 const riPromptText = readFileSync(join(here, "character-ri-generation-prompt.md"), "utf8");
+const relaxationPromptText = readFileSync(
+  join(here, "character-ri-provider-relaxation-1.md"),
+  "utf8",
+);
 const riTemplateText = readFileSync(
   join(here, "character-identity-ri-generation-template.md"),
   "utf8",
@@ -140,10 +144,16 @@ test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
   assert.match(riPromptText, /홍채의 기본색과 눈매, 얼굴 외곽과 이목구비 배치/);
   assert.match(riPromptText, /머리 실루엣 특징을 뿔, 귀나 장식으로 임의 분류하지 마세요/);
   assert.match(riPromptText, /여러 Reference 영역이 같은 항목에서 서로 충돌하면 하나를 임의로 고르거나 섞지 마세요/);
+  assert.match(riPromptText, /기준복을 제거했다고 가정해도 같은 신체 외곽이 이어져야 합니다/);
+  assert.match(riPromptText, /지지·압박·보정 기능이 없는 얇고 장력이 낮은 측정복/);
+  assert.match(riPromptText, /허리밴드와 다리 파임이 복부·골반·둔부·대퇴를 누르거나 파고들지 않게/);
+  assert.match(relaxationPromptText, /쇼츠의 허리밴드와 밑단이 복부·골반·둔부·대퇴를 누르거나 파고들지 않게/);
+  assert.match(relaxationPromptText, /기준복을 제거했다고 가정해도 같은 신체 외곽/);
+  assert.match(relaxationPromptText, /지지·압박·보정 기능이 없는 얇고 장력이 낮은 소재/);
 });
 
-test("RI 0.21 Template은 4면도 구성과 정체성을 따로 판정한다", () => {
-  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.21$/m);
+test("RI 0.22 Template은 기준복이 신체 외곽을 변형하지 않는지 판정한다", () => {
+  assert.match(riTemplateText, /^# Character Identity RI Generation Template 0\.22$/m);
   assert.match(riTemplateText, /전체 Character MPD가 유일한 원본입니다/);
   assert.match(riTemplateText, /`evidence`, 상세 `unknowns`[\s\S]*이미지 생성기에 보내지 않습니다/);
   assert.match(riTemplateText, /`output_status: preview_only`/);
@@ -187,6 +197,14 @@ test("RI 0.21 Template은 4면도 구성과 정체성을 따로 판정한다", (
   assert.match(riTemplateText, /panel_layout_mismatch/);
   assert.match(riTemplateText, /패널 구성 판정을 통과하기 전에는 체형·기준복·정체성의 전체 통과를 기록하지 않습니다/);
   assert.match(riTemplateText, /같은 패널 구성 항목을 두 번 보정한 뒤에도/);
+  assert.match(riTemplateText, /top_no_bust_compression: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /underband_no_torso_indentation: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /waistband_no_abdomen_or_hip_indentation: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /leg_opening_no_upper_thigh_indentation: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /no_garment_created_spillover: pass \| fail \| unmeasurable/);
+  assert.match(riTemplateText, /garment_deformation_mismatch/);
+  assert.match(riTemplateText, /신체나 MPD를 후보에 맞춰 바꾸지 않고 기준복의 장력과 경계만 보정/);
+  assert.match(riTemplateText, /자세와 해부 구조에서 생긴 자연스러운 피부 주름/);
   assert.doesNotMatch(riTemplateText, /\{unknowns_block\}/);
 });
 
