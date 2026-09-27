@@ -99,9 +99,21 @@ export function inspectAuthoringTemplate(templatePath, templatesRoot = here) {
 export function resolveWorkflow(templatePath, templatesRoot = here) {
   const inspected = inspectAuthoringTemplate(templatePath, templatesRoot);
   const typeDirectory = dirname(inspected.templatePath);
+  const configPath = join(typeDirectory, `${inspected.templatePrefix}-helper-workflow.json`);
+  const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : null;
+  const riMode = config?.ri_mode ?? "prompt";
+  if (!["prompt", "source_assembly"].includes(riMode)) {
+    throw new Error(`지원하지 않는 RI 실행 경로입니다: ${riMode}`);
+  }
+  const assemblyTemplateName = `${inspected.templatePrefix}-ri-generation-template.md`;
+  if (riMode === "source_assembly" && config.ri_template !== assemblyTemplateName) {
+    throw new Error(`원본 조립 경로의 RI Template은 ${assemblyTemplateName}여야 합니다.`);
+  }
   const names = {
     mpdPrompt: `${inspected.templatePrefix}-mpd-generation-prompt.md`,
-    riPrompt: `${inspected.templatePrefix}-ri-generation-prompt.md`,
+    ...(riMode === "prompt"
+      ? { riPrompt: `${inspected.templatePrefix}-ri-generation-prompt.md` }
+      : { riAssemblyTemplate: assemblyTemplateName }),
     validator: `validate-${inspected.templatePrefix}-mpd.mjs`,
     riCompiler: `compile-${inspected.templatePrefix}-ri-input.mjs`,
   };
@@ -119,7 +131,10 @@ export function resolveWorkflow(templatePath, templatesRoot = here) {
   return {
     ...inspected,
     ...paths,
-    riProviderRelaxation1: existsSync(relaxationPath) ? relaxationPath : null,
+    riMode,
+    riPrompt: paths.riPrompt ?? null,
+    riAssemblyTemplate: paths.riAssemblyTemplate ?? null,
+    riProviderRelaxation1: riMode === "prompt" && existsSync(relaxationPath) ? relaxationPath : null,
     missing,
     outputDirectory: join(dirname(resolve(templatesRoot)), "temp", "helper", inspected.slug),
   };
@@ -239,7 +254,7 @@ export function verifyWorkflow(
     mpd: join(targetDirectory, "MPD.yml"),
     migrationReport: join(targetDirectory, "MPD.report.json"),
     riInput: join(targetDirectory, "MPD.ri.yml"),
-    riPrompt: join(targetDirectory, "RI.prompt.txt"),
+    ...(workflow.riMode === "prompt" ? { riPrompt: join(targetDirectory, "RI.prompt.txt") } : {}),
     ...(workflow.riProviderRelaxation1
       ? { riPromptRelaxed1: join(targetDirectory, "RI.prompt.relaxed-1.txt") }
       : {}),
@@ -250,6 +265,10 @@ export function verifyWorkflow(
     version: 1,
     status: "fail",
     type: workflow.type,
+    ri_mode: workflow.riMode,
+    ...(workflow.riMode === "source_assembly"
+      ? { ri_assembly_template: workflow.riAssemblyTemplate }
+      : {}),
     schema_version: workflow.schemaVersion,
     input: {
       kind: mpdPath ? "mpd_file" : "authoring_template_schema",
@@ -260,7 +279,9 @@ export function verifyWorkflow(
       source_loaded: false,
       validator_passed: false,
       ri_compiler_passed: false,
-      ri_prompt_rendered: false,
+      ...(workflow.riMode === "prompt"
+        ? { ri_prompt_rendered: false }
+        : { ri_assembly_input_compiled: false }),
       ...(workflow.riProviderRelaxation1 ? { ri_prompt_relaxed_1_rendered: false } : {}),
       visual_result_checked: false,
     },
@@ -268,6 +289,9 @@ export function verifyWorkflow(
     limitations: [
       "RI 이미지 생성이나 결정론적 조립은 실행하지 않습니다.",
       "RI 결과 이미지의 시각적 정확성은 검사하지 않습니다.",
+      ...(workflow.riMode === "source_assembly"
+        ? ["원본 이미지 파일의 존재와 crop 좌표, RI 채택 적합성은 검사하지 않습니다."]
+        : []),
     ],
   };
 
@@ -305,6 +329,7 @@ export function verifyWorkflow(
       paths.mpd,
       "--template",
       workflow.templatePath,
+      ...(workflow.riMode === "source_assembly" && !mpdPath ? ["--allow-empty-template"] : []),
     ]);
     if (validationStatus !== 0) {
       throw new Error(`MPD Validator가 오류 코드 ${validationStatus}로 종료했습니다.`);
@@ -316,11 +341,21 @@ export function verifyWorkflow(
       paths.mpd,
       "--output",
       paths.riInput,
+      ...(workflow.riMode === "source_assembly" && !mpdPath ? ["--allow-empty-template"] : []),
     ]);
     if (compilerStatus !== 0) {
       throw new Error(`RI Compiler가 오류 코드 ${compilerStatus}로 종료했습니다.`);
     }
     report.checks.ri_compiler_passed = true;
+
+    if (workflow.riMode === "source_assembly") {
+      stage = "ri_assembly_template";
+      readFileSync(workflow.riAssemblyTemplate, "utf8");
+      report.checks.ri_assembly_input_compiled = true;
+      report.status = "pass";
+      writeVerificationReport(paths.verificationReport, report);
+      return report;
+    }
 
     stage = "ri_prompt";
     const renderedPrompt = renderRiPrompt(
@@ -454,7 +489,7 @@ async function completeMpdPhase(workflow, reader, mpdSource, mpdOutput) {
         continue;
       }
 
-      console.log(`\n현재 ${workflow.type} MPD Authoring Template 규격을 검사하고 필요한 필드를 마이그레이션합니다.`);
+      console.log(`\n현재 ${workflow.type} MPD Authoring Template 규격을 검사합니다.`);
       const validationStatus = runNodeScript(workflow.validator, [
         mpdSource,
         "--migrate",
@@ -503,7 +538,7 @@ export async function runInteractive(workflow) {
       }
 
       console.log("\n검증을 통과한 MPD.yml을 저장했습니다.");
-      console.log("모델 원문은 MPD.source.yml, 제거값은 MPD.report.json에 남겼습니다.");
+      console.log("모델 원문은 MPD.source.yml, 검사·변환 기록은 MPD.report.json에 남겼습니다.");
       console.log("\nRI 실행에 필요한 값만 MPD.ri.yml로 컴파일합니다.");
       if (runNodeScript(workflow.riCompiler, [mpdOutput, "--output", riInput]) !== 0) {
         throw new Error("RI 실행 입력을 만들지 못했습니다.");
@@ -518,33 +553,53 @@ export async function runInteractive(workflow) {
         writeFileSync(relaxedRiPrompt, relaxedPrompt, "utf8");
       }
 
-      copyRiPromptToClipboard(workflow.riPrompt, riInput);
-      console.log("\n[3/4] 경량 RI 실행 입력을 포함한 RI 실행용 Template Prompt를 클립보드에 복사했습니다.");
-      console.log("Reference와 Prompt를 해당 유형의 생성 모델, 조립 도구 또는 작업자에게 전달하세요.");
-      while (true) {
-        const choices = workflow.riProviderRelaxation1 ? ["Y", "N", "R", "L"] : ["Y", "N", "R"];
-        const stepThreeChoice = await askChoice(
-          reader,
-          workflow.riProviderRelaxation1
-            ? "RI 산출을 마쳤으면 Y, 취소하려면 N, 정확 Prompt를 다시 복사하려면 R, 정확 입력이 5회 모두 실패한 뒤 한 단계 완화하려면 L을 입력하세요."
-            : "RI 산출을 마쳤으면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
-          choices,
-        );
-        if (stepThreeChoice === "N") {
-          console.log("\n작업을 취소했습니다.");
-          return 0;
+      if (workflow.riMode === "source_assembly") {
+        console.log("\n[3/4] 원본 Reference를 채택하거나 원본 crop/Atlas를 조립하세요.");
+        console.log(`[RI 조립 규격] ${workflow.riAssemblyTemplate}`);
+        console.log(`[RI 조립 입력] ${riInput}`);
+        console.log("조립 경로와 crop 좌표, 결과 해시와 승인 상태는 별도 RI Run에 기록하세요.");
+        while (true) {
+          const choice = await askChoice(reader, "조립과 기록을 마쳤으면 Y, 취소하려면 N, 경로를 다시 보려면 R을 입력하세요.");
+          if (choice === "N") {
+            console.log("\n작업을 취소했습니다.");
+            return 0;
+          }
+          if (choice === "R") {
+            console.log(`[RI 조립 규격] ${workflow.riAssemblyTemplate}`);
+            console.log(`[RI 조립 입력] ${riInput}`);
+            continue;
+          }
+          break;
         }
-        if (stepThreeChoice === "R") {
-          copyRiPromptToClipboard(workflow.riPrompt, riInput);
-          console.log("[재복사] RI 실행용 Template Prompt를 클립보드에 다시 복사했습니다.");
-          continue;
+      } else {
+        copyRiPromptToClipboard(workflow.riPrompt, riInput);
+        console.log("\n[3/4] 경량 RI 실행 입력을 포함한 RI 실행용 Template Prompt를 클립보드에 복사했습니다.");
+        console.log("Reference와 Prompt를 해당 유형의 생성 모델, 조립 도구 또는 작업자에게 전달하세요.");
+        while (true) {
+          const choices = workflow.riProviderRelaxation1 ? ["Y", "N", "R", "L"] : ["Y", "N", "R"];
+          const stepThreeChoice = await askChoice(
+            reader,
+            workflow.riProviderRelaxation1
+              ? "RI 산출을 마쳤으면 Y, 취소하려면 N, 정확 Prompt를 다시 복사하려면 R, 정확 입력이 5회 모두 실패한 뒤 한 단계 완화하려면 L을 입력하세요."
+              : "RI 산출을 마쳤으면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
+            choices,
+          );
+          if (stepThreeChoice === "N") {
+            console.log("\n작업을 취소했습니다.");
+            return 0;
+          }
+          if (stepThreeChoice === "R") {
+            copyRiPromptToClipboard(workflow.riPrompt, riInput);
+            console.log("[재복사] RI 실행용 Template Prompt를 클립보드에 다시 복사했습니다.");
+            continue;
+          }
+          if (stepThreeChoice === "L") {
+            copyFileToClipboard(relaxedRiPrompt);
+            console.log("[한 단계 완화] RI.prompt.relaxed-1.txt를 복사했습니다. 정확 입력 5회 실패 뒤에만 사용하세요.");
+            continue;
+          }
+          break;
         }
-        if (stepThreeChoice === "L") {
-          copyFileToClipboard(relaxedRiPrompt);
-          console.log("[한 단계 완화] RI.prompt.relaxed-1.txt를 복사했습니다. 정확 입력 5회 실패 뒤에만 사용하세요.");
-          continue;
-        }
-        break;
       }
 
       console.log("\n[4/4] 원본 Reference와 결과물을 나란히 놓고 결과물이 제대로 나왔는지 확인하세요.");

@@ -82,10 +82,18 @@ test("실행 파일이 갖춰진 모든 Template은 공용 헬퍼가 자동으�
       workflow.mpdPrompt,
       join(typeDirectory, `${workflow.templatePrefix}-mpd-generation-prompt.md`),
     );
-    assert.equal(
-      workflow.riPrompt,
-      join(typeDirectory, `${workflow.templatePrefix}-ri-generation-prompt.md`),
-    );
+    if (workflow.riMode === "source_assembly") {
+      assert.equal(workflow.riPrompt, null);
+      assert.equal(
+        workflow.riAssemblyTemplate,
+        join(typeDirectory, `${workflow.templatePrefix}-ri-generation-template.md`),
+      );
+    } else {
+      assert.equal(
+        workflow.riPrompt,
+        join(typeDirectory, `${workflow.templatePrefix}-ri-generation-prompt.md`),
+      );
+    }
     if (workflow.type === "character") {
       assert.equal(
         workflow.riProviderRelaxation1,

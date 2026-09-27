@@ -13,6 +13,7 @@ Reference와 RI가 형태·색·재질·문양·봉제선과 눈에 보이는 �
 ## 입력
 
 - 검증된 Costume & Props MPD
+- Helper를 사용했다면 `MPD.ri.yml`의 원본 연결, 보완 정보와 미확정 영역. 이 파일의 `assembly_path: null`과 `crops: []`는 아직 경로와 좌표를 정하지 않았다는 뜻입니다.
 - MPD의 `references` 순서와 같은 원본 Costume Reference
 - 각 Reference에서 사용할 전체 이미지 또는 crop 좌표
 - 여러 crop을 조립할 때 부품과 원본 영역의 대응표

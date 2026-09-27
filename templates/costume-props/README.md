@@ -12,7 +12,19 @@ Costume & Props MPD, Costume & Props RI 또는 이 폴더의 Template과 Prompt 
 - `costume-props-ri-generation-template.md`: 원본 Reference를 채택하거나 crop/Atlas로 조립해 Costume & Props RI를 만드는 규칙
 - `costume-props-mpd-generation-prompt.md`: 이미지 판독 모델에 파일 전체를 그대로 보내는 MPD 생성용 Prompt
 - `costume-props-preview-generation-prompt.md`: 생성형 Detail Sheet가 필요한 수동 시험에만 쓰는 Preview 생성용 Prompt
+- `costume-props-helper-workflow.json`: 공용 Helper에 원본 조립 경로를 알리는 설정
+- `validate-costume-props-mpd.mjs`: MPD 0.6의 형식, 이미지 순서, 보완 정보와 근거 연결을 검사하는 Script
+- `compile-costume-props-ri-input.mjs`: 검증된 MPD에서 원본 RI 조립 입력을 만드는 Compiler
+- `costume-props-helper.test.mjs`: Helper 연결, 실제 MPD와 Template 골격의 검사 경계를 확인하는 Test
 - `MEMORY.md`: 작업자가 먼저 읽는 사용 절차와 반복 규칙
+
+## Helper 사용
+
+공용 [`mpd-ri-helper.bat`](../mpd-ri-helper.bat)에 이 폴더의 MPD Authoring Template을 끌어다 놓으세요. Helper는 MPD 생성 Prompt를 복사하고, 결과 YAML을 `temp/helper/costume-props/MPD.source.yml`에 보존한 뒤 0.6 규격을 검사합니다. 통과한 전체 MPD는 `MPD.yml`, RI 조립 입력은 `MPD.ri.yml`, 검사 결과는 `MPD.report.json`에 저장합니다.
+
+Helper는 [`RI Assembly Template`](costume-props-ri-generation-template.md)과 조립 입력 파일의 경로를 보여 줍니다. 작업자는 원본 설정 시트 채택 또는 원본 crop/Atlas 조립을 정하고, Reference와 결과를 비교해 별도 RI Run에 경로·좌표·해시·승인 상태를 기록합니다. Helper는 이미지를 조립하거나 RI를 자동 채택하지 않습니다.
+
+`--verify`로 Template 골격 또는 실제 MPD의 연결 상태를 검사할 수 있습니다. 골격 검사는 비어 있는 `references`와 `id: null`을 시험용으로만 허용합니다. 실제 MPD 검사는 고정 ID와 Reference 한 장 이상을 요구합니다. 첫 실행에서는 고정 버전 `js-yaml@5.4.2`를 받기 위해 인터넷 연결이 필요할 수 있습니다. 현재 Validator는 0.6을 검사하며 과거 0.5 MPD를 자동 변환하지 않습니다.
 
 ## 현재 범위
 
@@ -25,5 +37,3 @@ Costume & Props RI는 판독 가능한 원본 설정 시트 또는 원본 픽셀
 Costume & Props MPD에는 목표 명세와 작성 근거만 기록합니다. 작성·검토 상태, RI 선택, Preview와 결과 판정, 출력 해시는 별도 Run과 Result Review에서 관리합니다.
 
 현재 MPD 기준 버전은 `0.6`, RI Assembly Template 기준 버전은 `0.9`입니다. MPD 0.6은 0.5의 목표 규격을 이어받되 Run과 RI 산출물 상태를 MPD에서 분리합니다. RI 0.9는 0.8의 생성 Detail Sheet를 RI 제작 경로에서 빼고 Preview로 되돌립니다.
-
-Costume & Props는 공용 Helper에 아직 연결하지 않았습니다. 현재 Helper는 RI 이미지 생성 Prompt를 전제로 하므로 원본 채택과 crop/Atlas 조립 흐름을 그대로 처리할 수 없습니다.
