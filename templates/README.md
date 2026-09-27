@@ -57,7 +57,7 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 | [Character](character/README.md) | 한 캐릭터의 시각 정체성과 체형 | 4면도와 선택 체형 가이드 | MPD 0.10 / RI 0.22 |
 | [Expression](expression/README.md) | 표정 Reference 한 장 | 원본 또는 얼굴 crop 한 장 | MPD 0.2 / RI 0.3 |
 | [Costume & Props](costume-props/README.md) | 의상과 소품 한 세트 | 3×2 디테일 시트 후보 | MPD 0.6 / RI 1.1 |
-| [Pose](pose/README.md) | 한 자세와 한 화면 구도 | 입체 디스플레이 마네킹 | MPD 0.4 / RI 0.6 |
+| [Pose](pose/README.md) | 한 자세와 한 화면 구도 | 입체 디스플레이 마네킹 | MPD 0.4 / RI 0.7 |
 | [Style](style/README.md) | 일관된 표현 규칙 하나 | 원본 Style Reference 묶음 | MPD 0.3 / RI 0.4 |
 
 폐기된 Composition 0.1 문서는 [폐기 안내](composition/README.md)에서 확인할 수 있습니다.

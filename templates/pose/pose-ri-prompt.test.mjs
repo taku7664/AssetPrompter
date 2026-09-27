@@ -124,6 +124,12 @@ test("Pose Helper는 입체 디스플레이 마네킹 RI 생성 Prompt를 컴파
   assert.match(prompt, /평면 SVG 도식/);
   assert.match(prompt, /format: "assetprompter_pose_ri_input"/);
   assert.doesNotMatch(prompt, /\{여기에 RI 실행 입력 YAML 전체를 붙여 넣기\}/);
+  assert.ok(
+    prompt.indexOf("[자세와 카메라 우선순위]") < prompt.indexOf("[마네킹 외형]"),
+    "자세와 카메라 조건이 마네킹 외형보다 먼저 와야 합니다.",
+  );
+  assert.match(prompt, /camera_direction, camera_height와 projection을 먼저 맞추세요/);
+  assert.match(prompt, /Reference의 자세 실루엣과 관절 경로가 마네킹 표면보다 우선/);
 
   const report = JSON.parse(
     readFileSync(join(outputDirectory, "verification-report.json"), "utf8"),

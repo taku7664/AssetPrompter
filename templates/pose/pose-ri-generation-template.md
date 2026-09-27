@@ -1,6 +1,6 @@
-# Pose & Composition Display Mannequin RI Template 0.6
+# Pose & Composition Display Mannequin RI Template 0.7
 
-`Updates: Pose & Composition Mannequin RI 0.5`
+`Updates: Pose & Composition Display Mannequin RI 0.6`
 
 `Obsoletes: Pose SVG Assembler 0.2`
 
@@ -15,6 +15,13 @@ Pose Reference의 자세와 Pose MPD의 화면 구도를 한 장의 입체 디�
 - Pose 원본 Reference
 
 원본 Reference에서는 자세, 관절 방향, 앞뒤 관계, 접지와 카메라 방향만 가져옵니다. 인물의 얼굴, 헤어, 의상, 피부, 정체성과 고유 체형은 가져오지 않습니다.
+
+## 생성 우선순위
+
+1. 원본 Reference의 자세 실루엣과 `pose.view`의 카메라 방향·높이·투영을 먼저 맞춥니다. `MUST`
+2. 그다음 관절 경로, 앞뒤 관계, 접지와 화면 bbox를 맞춥니다. `MUST`
+3. 마네킹 표면을 자연스럽게 만들기 위해 앞의 자세·카메라 조건을 완화하면 안 됩니다. `MUST`
+4. 마네킹 재질과 작은 표면 차이는 자세·카메라와 화면 배치보다 낮은 우선순위입니다. `MUST`
 
 ## 마네킹 외형
 

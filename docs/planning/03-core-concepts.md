@@ -41,9 +41,9 @@ MPD와 원본 Reference에서 RI를 만드는 양식입니다. 유형마다 다�
 - 원본 이미지 자체를 채택합니다.
 - 원본의 관찰 영역을 자르고 Atlas로 조립합니다.
 - MPD 수치를 가이드 이미지로 직접 그립니다.
-- 원본에 없는 시점이나 의상 제거가 꼭 필요할 때만 생성형 AI로 보완합니다.
+- Helper가 MPD와 유형별 Template을 합쳐 실행 Prompt를 만들고, 작업자가 원본 Reference와 함께 이미지 생성 모델에 전달합니다. Character의 시점 보완, Costume의 디테일 시트와 Pose의 입체 마네킹이 이 경로를 사용합니다.
 
-생성형 AI로 만든 시험 이미지는 `Preview`로 분리할 수 있습니다. Preview는 RI가 아니며 그 안에서 새로 생긴 내용을 MPD로 가져오지 않습니다.
+Helper는 이미지를 만들거나 시각적 정확성을 판정하지 않습니다. 생성 모델의 출력은 먼저 후보이며, 작업자가 원본과 나란히 비교하고 해시와 승인 상태를 Run과 Result Review에 기록해야 합니다. `output_status: preview_only`이거나 시각 검수를 통과하지 못한 후보는 RI가 아니며 그 안에서 새로 생긴 내용을 MPD로 가져오지 않습니다.
 
 ## Character Identity RI
 
