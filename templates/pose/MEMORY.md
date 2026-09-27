@@ -40,6 +40,8 @@
 ## RI 조립과 판정
 
 - Pose RI는 원본 crop과 수치 골격을 조립합니다. 원본을 다시 생성하거나 보정하지 않습니다. `MUST`
+- Pose RI 산출물은 공용 Helper가 `assemble-pose-ri.mjs`를 실행해 만들어야 합니다. Helper 밖에서 같은 모양을 수동으로 조립해 대신하면 안 됩니다. `MUST`
+- 실제 MPD를 넣은 Helper Run은 `RI.svg`와 `RI.run.json`을 함께 만들어야 합니다. `MUST`
 - 생성형 마네킹은 Pose RI가 아니라 선택적 Preview입니다. `MUST`
 - 골격을 역측정한 x와 y의 오차가 각각 `0.005` 이내인지 확인합니다. `MUST`
 - 좌우, 앞뒤와 접지 관계를 원본과 MPD에 나란히 대조합니다. `MUST`

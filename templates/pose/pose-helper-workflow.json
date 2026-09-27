@@ -1,0 +1,5 @@
+{
+  "ri_mode": "source_assembly",
+  "ri_template": "pose-ri-generation-template.md",
+  "ri_assembler": "assemble-pose-ri.mjs"
+}

@@ -8,24 +8,25 @@
 
 생성 단계의 `[Y/N/R]`에서 `R`을 누르면 해당 Prompt를 다시 복사하거나 이전 생성 단계로 돌아갑니다. 마지막 결과 확인에서 `R`을 누르면 같은 Template으로 전체 과정을 처음부터 다시 시작합니다.
 
-Helper는 선택한 Template의 유형 폴더에서 MPD 작성 Prompt, Validator와 Compiler를 찾습니다. RI 실행 경로가 Prompt 방식이면 RI 실행 Prompt를 사용합니다. 의상처럼 원본 조립 방식이면 유형 폴더의 `*-helper-workflow.json`에서 `source_assembly`를 읽고 RI Assembly Template을 안내합니다. 필요한 파일이 빠졌으면 그 파일명을 보여 주고 중단합니다.
+Helper는 선택한 Template의 유형 폴더에서 MPD 작성 Prompt, Validator와 Compiler를 찾습니다. RI 실행 경로가 Prompt 방식이면 RI 실행 Prompt를 사용합니다. 원본 조립 방식이면 유형 폴더의 `*-helper-workflow.json`에서 `source_assembly`를 읽습니다. 설정에 `ri_assembler`가 있으면 Helper가 조립기를 실행하고, 없으면 RI Assembly Template을 안내합니다. 필요한 파일이 빠졌으면 그 파일명을 보여 주고 중단합니다.
 
-Helper는 RI를 직접 만들지 않습니다. Character의 RI 실행 Prompt는 외부 이미지 생성 모델에 전달하고, Pose와 Style의 RI 실행 Prompt는 원본 픽셀을 보존하는 조립 도구나 작업자에게 전달합니다. Costume & Props에서는 원본 시트 채택 또는 crop/Atlas 조립에 필요한 MPD 입력과 Assembly Template 경로를 준비합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 같은 유형 폴더에서 다음 파일을 찾습니다.
+Helper는 Character의 RI 실행 Prompt를 외부 이미지 생성 모델에 전달합니다. Pose에서는 원본 crop과 수치 골격을 전용 조립기로 직접 조립합니다. Style의 RI 실행 Prompt는 원본 픽셀을 보존하는 조립 도구나 작업자에게 전달하고, Costume & Props에서는 원본 시트 채택 또는 crop/Atlas 조립에 필요한 MPD 입력과 Assembly Template 경로를 준비합니다. `type`의 밑줄을 하이픈으로 바꾼 이름을 파일 접두어로 사용하며, 예를 들어 `costume_props`는 `costume-props`가 됩니다. 같은 유형 폴더에서 다음 파일을 찾습니다.
 
 - `<type>-mpd-generation-prompt.md`
 - `validate-<type>-mpd.mjs`
 - `compile-<type>-ri-input.mjs`
 - Prompt 경로: `<type>-ri-generation-prompt.md`
 - 원본 조립 경로: `<type>-helper-workflow.json`과 `<type>-ri-generation-template.md`
+- 자동 조립 경로: 원본 조립 설정의 `ri_assembler`가 가리키는 `assemble-<type>-ri.mjs`
 
 Prompt 경로의 RI 실행 Prompt에는 `{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}`를 정확히 한 번 둡니다. 원본 조립 경로에는 RI 실행 Prompt를 요구하지 않습니다.
 
-원본 조립 경로에서는 이미지가 충분히 읽히는지, crop을 어디서 자를지 작업자가 확인합니다. Helper의 `--verify`는 파일 연결과 MPD 형식, RI 조립 입력만 검사합니다.
+원본 조립 경로에서는 이미지가 충분히 읽히는지, crop을 어디서 자를지 작업자가 확인합니다. Pose처럼 조립기가 연결된 유형에 실제 MPD를 `--verify`로 넣으면 Helper가 RI와 Run 기록까지 만듭니다. 조립기가 없는 유형에서는 파일 연결과 MPD 형식, RI 조립 입력만 검사합니다.
 
 | 유형 | RI 실행 경로 |
 | --- | --- |
 | Character | 생성형 보완 뒤 수치 가이드와 조립 |
-| Pose | 원본 crop과 수치 골격을 결정론적으로 조립 |
+| Pose | 원본 crop과 수치 골격을 Helper가 결정론적으로 조립 |
 | Style | 원본 또는 crop을 다시 그리지 않고 조립 |
 | Expression | 원본 채택 또는 얼굴 crop, 현재 Helper 미연결 |
 | Costume & Props | 원본 채택 또는 crop/Atlas, Helper 연결 |
@@ -45,10 +46,12 @@ node templates/mpd-ri-helper.mjs --verify templates/TYPE/TYPE-mpd-authoring-temp
 - `MPD.yml`: 현재 Template 규격을 통과한 전체 MPD. 지원하는 이전 버전은 유형별 Validator가 변환
 - `MPD.report.json`: 검사 결과와 해당 유형에서 수행한 필드 변환 기록
 - `MPD.ri.yml`: RI 실행에 필요한 값만 남긴 입력
-- `RI.prompt.txt`: Prompt 경로에서만 만드는 최종 Prompt. Costume & Props 원본 조립 경로에서는 만들지 않음
+- `RI.prompt.txt`: Prompt 경로에서만 만드는 최종 Prompt. Pose와 Costume & Props의 원본 조립 경로에서는 만들지 않음
+- `RI.svg`: 조립기가 연결된 원본 조립 경로에서 만드는 RI
+- `RI.run.json`: 조립 입력, 원본·결과 해시, 좌표 역측정값과 승인 상태 기록
 - `verification-report.json`: 단계별 통과 여부와 실패 단계
 
-종료 코드 `0`과 `verification-report.json`의 `status: "pass"`는 Template 탐색, MPD 검사와 RI 입력 준비가 성공했다는 뜻입니다. Prompt 경로는 Prompt 조립까지 검사합니다. 이미지 생성·조립과 결과 이미지의 시각적 정확성은 검사하지 않으며 보고서에도 `visual_result_checked: false`로 남깁니다. Costume & Props의 Template 골격 시험은 비어 있는 Reference를 허용하지만, `--mpd`로 실제 파일을 검사할 때는 원본 Reference가 한 장 이상 있어야 합니다.
+종료 코드 `0`과 `verification-report.json`의 `status: "pass"`는 Template 탐색, MPD 검사와 RI 입력 준비가 성공했다는 뜻입니다. Prompt 경로는 Prompt 조립까지 검사합니다. 조립기가 연결된 유형에 실제 MPD를 넣으면 `ri_assembled: true`일 때만 RI 조립까지 성공한 것입니다. 이 경우에도 결과 이미지의 시각적 정확성은 검사하지 않으며 `visual_result_checked: false`로 남깁니다. Costume & Props의 Template 골격 시험은 비어 있는 Reference를 허용하지만, `--mpd`로 실제 파일을 검사할 때는 원본 Reference가 한 장 이상 있어야 합니다.
 
 | 종류 | MPD 한 개가 설명하는 대상 | RI 형태 | 현재 버전 |
 | --- | --- | --- | --- |

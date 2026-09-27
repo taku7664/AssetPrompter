@@ -12,6 +12,9 @@ Pose MPD, Pose RI 또는 이 폴더의 Template과 Prompt 관련 작업을 처�
 - `pose-ri-generation-template.md`: 원본 crop과 수치 골격을 조립하고 검수하는 규칙
 - `pose-mpd-generation-prompt.md`: 이미지 판독 모델에 파일 전체를 보내는 MPD 생성용 Prompt
 - `pose-ri-generation-prompt.md`: 조립 도구나 작업 모델에 파일 전체를 보내는 RI 조립용 Prompt
+- `pose-helper-workflow.json`: 공용 Helper에 Pose 원본 조립 경로와 전용 조립기를 연결하는 설정
+- `assemble-pose-ri.mjs`: 원본 crop과 MPD 수치 골격을 `RI.svg`로 조립하고 `RI.run.json`을 기록하는 Script
+- `assemble-pose-ri.test.mjs`: 공용 Helper가 실제 Pose MPD에서 RI까지 만드는 회귀 Test
 - `validate-pose-mpd.mjs`: Authoring Template의 표시된 YAML 규격과 Pose 관계를 검사하고 0.2 MPD를 마이그레이션하는 Script
 - `validate-pose-mpd.test.mjs`: 좌표계, Reference 순서, 관절 연결, 앞뒤 순환과 0.2 마이그레이션 회귀 Test
 - `compile-pose-ri-input.mjs`: 검증된 전체 MPD에서 RI 조립에 필요한 `MPD.ri.yml`을 만드는 Compiler
@@ -20,7 +23,15 @@ Pose MPD, Pose RI 또는 이 폴더의 Template과 Prompt 관련 작업을 처�
 
 ## MPD 검사와 마이그레이션
 
-공용 `../mpd-ri-helper.bat`에 `pose-mpd-authoring-template.md`를 끌어다 놓습니다. Helper는 MPD 원문을 `temp/helper/pose/MPD.source.yml`에 보존하고, 현재 규격으로 검사한 `MPD.yml`과 RI 조립용 `MPD.ri.yml`을 만듭니다.
+공용 `../mpd-ri-helper.bat`에 `pose-mpd-authoring-template.md`를 끌어다 놓습니다. Helper는 MPD 원문을 `temp/helper/pose/MPD.source.yml`에 보존하고, 현재 규격으로 검사한 `MPD.yml`과 RI 조립용 `MPD.ri.yml`을 만듭니다. 이어서 원본 Reference를 읽어 `RI.svg`를 조립하고 원본·결과 해시, panel 좌표, 역측정 오차와 승인 상태를 `RI.run.json`에 기록합니다.
+
+자동 검증에서는 실제 MPD를 함께 지정해야 RI까지 조립합니다.
+
+```powershell
+node templates/mpd-ri-helper.mjs --verify templates/pose/pose-mpd-authoring-template.md --mpd <Pose-MPD.yml> --output <출력-폴더>
+```
+
+Authoring Template만 검사하면 실제 Reference가 없으므로 MPD와 RI 입력까지만 확인합니다.
 
 Validator는 원본을 덮어쓰지 않습니다. 0.2 MPD의 고정 관절 객체와 선형 `z_order`, 손발 방향, 접지 필드를 0.3 목록 구조로 옮깁니다. 운영 상태와 자유문장 제약은 결과에서 제거하고 보고서에 원래 값을 남깁니다.
 

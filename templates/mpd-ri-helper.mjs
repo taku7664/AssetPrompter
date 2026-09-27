@@ -109,11 +109,17 @@ export function resolveWorkflow(templatePath, templatesRoot = here) {
   if (riMode === "source_assembly" && config.ri_template !== assemblyTemplateName) {
     throw new Error(`원본 조립 경로의 RI Template은 ${assemblyTemplateName}여야 합니다.`);
   }
+  const assemblerName = config?.ri_assembler ?? null;
+  const expectedAssemblerName = `assemble-${inspected.templatePrefix}-ri.mjs`;
+  if (assemblerName !== null && assemblerName !== expectedAssemblerName) {
+    throw new Error(`RI 조립기는 ${expectedAssemblerName}여야 합니다.`);
+  }
   const names = {
     mpdPrompt: `${inspected.templatePrefix}-mpd-generation-prompt.md`,
     ...(riMode === "prompt"
       ? { riPrompt: `${inspected.templatePrefix}-ri-generation-prompt.md` }
       : { riAssemblyTemplate: assemblyTemplateName }),
+    ...(assemblerName ? { riAssembler: assemblerName } : {}),
     validator: `validate-${inspected.templatePrefix}-mpd.mjs`,
     riCompiler: `compile-${inspected.templatePrefix}-ri-input.mjs`,
   };
@@ -132,8 +138,10 @@ export function resolveWorkflow(templatePath, templatesRoot = here) {
     ...inspected,
     ...paths,
     riMode,
+    allowEmptyTemplate: config?.allow_empty_template === true,
     riPrompt: paths.riPrompt ?? null,
     riAssemblyTemplate: paths.riAssemblyTemplate ?? null,
+    riAssembler: paths.riAssembler ?? null,
     riProviderRelaxation1: riMode === "prompt" && existsSync(relaxationPath) ? relaxationPath : null,
     missing,
     outputDirectory: join(dirname(resolve(templatesRoot)), "temp", "helper", inspected.slug),
@@ -254,6 +262,9 @@ export function verifyWorkflow(
     mpd: join(targetDirectory, "MPD.yml"),
     migrationReport: join(targetDirectory, "MPD.report.json"),
     riInput: join(targetDirectory, "MPD.ri.yml"),
+    ...(workflow.riAssembler
+      ? { riOutput: join(targetDirectory, "RI.svg"), riRun: join(targetDirectory, "RI.run.json") }
+      : {}),
     ...(workflow.riMode === "prompt" ? { riPrompt: join(targetDirectory, "RI.prompt.txt") } : {}),
     ...(workflow.riProviderRelaxation1
       ? { riPromptRelaxed1: join(targetDirectory, "RI.prompt.relaxed-1.txt") }
@@ -282,15 +293,18 @@ export function verifyWorkflow(
       ...(workflow.riMode === "prompt"
         ? { ri_prompt_rendered: false }
         : { ri_assembly_input_compiled: false }),
+      ...(workflow.riAssembler ? { ri_assembled: false } : {}),
       ...(workflow.riProviderRelaxation1 ? { ri_prompt_relaxed_1_rendered: false } : {}),
       visual_result_checked: false,
     },
     outputs: { ...paths },
     limitations: [
-      "RI 이미지 생성이나 결정론적 조립은 실행하지 않습니다.",
+      ...(!workflow.riAssembler ? ["RI 이미지 생성이나 결정론적 조립은 실행하지 않습니다."] : []),
       "RI 결과 이미지의 시각적 정확성은 검사하지 않습니다.",
       ...(workflow.riMode === "source_assembly"
-        ? ["원본 이미지 파일의 존재와 crop 좌표, RI 채택 적합성은 검사하지 않습니다."]
+        ? [workflow.riAssembler
+          ? "RI 채택 적합성은 검사하지 않습니다."
+          : "원본 이미지 파일의 존재와 crop 좌표, RI 채택 적합성은 검사하지 않습니다."]
         : []),
     ],
   };
@@ -329,7 +343,7 @@ export function verifyWorkflow(
       paths.mpd,
       "--template",
       workflow.templatePath,
-      ...(workflow.riMode === "source_assembly" && !mpdPath ? ["--allow-empty-template"] : []),
+      ...(workflow.allowEmptyTemplate && !mpdPath ? ["--allow-empty-template"] : []),
     ]);
     if (validationStatus !== 0) {
       throw new Error(`MPD Validator가 오류 코드 ${validationStatus}로 종료했습니다.`);
@@ -341,7 +355,7 @@ export function verifyWorkflow(
       paths.mpd,
       "--output",
       paths.riInput,
-      ...(workflow.riMode === "source_assembly" && !mpdPath ? ["--allow-empty-template"] : []),
+      ...(workflow.allowEmptyTemplate && !mpdPath ? ["--allow-empty-template"] : []),
     ]);
     if (compilerStatus !== 0) {
       throw new Error(`RI Compiler가 오류 코드 ${compilerStatus}로 종료했습니다.`);
@@ -352,6 +366,24 @@ export function verifyWorkflow(
       stage = "ri_assembly_template";
       readFileSync(workflow.riAssemblyTemplate, "utf8");
       report.checks.ri_assembly_input_compiled = true;
+      if (workflow.riAssembler && mpdPath) {
+        stage = "ri_assembler";
+        const assemblerStatus = runNodeScript(workflow.riAssembler, [
+          paths.riInput,
+          "--output",
+          paths.riOutput,
+          "--run-output",
+          paths.riRun,
+          "--reference-root",
+          dirname(here),
+        ]);
+        if (assemblerStatus !== 0) {
+          throw new Error(`RI 조립기가 오류 코드 ${assemblerStatus}로 종료했습니다.`);
+        }
+        report.checks.ri_assembled = true;
+      } else if (workflow.riAssembler) {
+        report.limitations.push("Authoring Template 골격 검증에서는 실제 Reference가 없어 RI를 조립하지 않습니다.");
+      }
       report.status = "pass";
       writeVerificationReport(paths.verificationReport, report);
       return report;
@@ -523,6 +555,8 @@ export async function runInteractive(workflow) {
   const mpdSource = join(workflow.outputDirectory, "MPD.source.yml");
   const mpdOutput = join(workflow.outputDirectory, "MPD.yml");
   const riInput = join(workflow.outputDirectory, "MPD.ri.yml");
+  const riOutput = join(workflow.outputDirectory, "RI.svg");
+  const riRun = join(workflow.outputDirectory, "RI.run.json");
   const relaxedRiPrompt = join(workflow.outputDirectory, "RI.prompt.relaxed-1.txt");
   const reader = createInterface({ input: process.stdin, output: process.stdout });
 
@@ -554,22 +588,39 @@ export async function runInteractive(workflow) {
       }
 
       if (workflow.riMode === "source_assembly") {
-        console.log("\n[3/4] 원본 Reference를 채택하거나 원본 crop/Atlas를 조립하세요.");
-        console.log(`[RI 조립 규격] ${workflow.riAssemblyTemplate}`);
-        console.log(`[RI 조립 입력] ${riInput}`);
-        console.log("조립 경로와 crop 좌표, 결과 해시와 승인 상태는 별도 RI Run에 기록하세요.");
-        while (true) {
-          const choice = await askChoice(reader, "조립과 기록을 마쳤으면 Y, 취소하려면 N, 경로를 다시 보려면 R을 입력하세요.");
-          if (choice === "N") {
-            console.log("\n작업을 취소했습니다.");
-            return 0;
+        if (workflow.riAssembler) {
+          console.log("\n[3/4] 검증된 MPD.ri.yml과 원본 Reference로 RI를 조립합니다.");
+          if (runNodeScript(workflow.riAssembler, [
+            riInput,
+            "--output",
+            riOutput,
+            "--run-output",
+            riRun,
+            "--reference-root",
+            dirname(here),
+          ]) !== 0) {
+            throw new Error("RI를 조립하지 못했습니다.");
           }
-          if (choice === "R") {
-            console.log(`[RI 조립 규격] ${workflow.riAssemblyTemplate}`);
-            console.log(`[RI 조립 입력] ${riInput}`);
-            continue;
+          console.log(`[RI] ${riOutput}`);
+          console.log(`[Run] ${riRun}`);
+        } else {
+          console.log("\n[3/4] 원본 Reference를 채택하거나 원본 crop/Atlas를 조립하세요.");
+          console.log(`[RI 조립 규격] ${workflow.riAssemblyTemplate}`);
+          console.log(`[RI 조립 입력] ${riInput}`);
+          console.log("조립 경로와 crop 좌표, 결과 해시와 승인 상태는 별도 RI Run에 기록하세요.");
+          while (true) {
+            const choice = await askChoice(reader, "조립과 기록을 마쳤으면 Y, 취소하려면 N, 경로를 다시 보려면 R을 입력하세요.");
+            if (choice === "N") {
+              console.log("\n작업을 취소했습니다.");
+              return 0;
+            }
+            if (choice === "R") {
+              console.log(`[RI 조립 규격] ${workflow.riAssemblyTemplate}`);
+              console.log(`[RI 조립 입력] ${riInput}`);
+              continue;
+            }
+            break;
           }
-          break;
         }
       } else {
         copyRiPromptToClipboard(workflow.riPrompt, riInput);
@@ -652,7 +703,11 @@ async function runCli(args) {
     const report = verifyWorkflow(workflow, options);
     console.log(`\n[PASS] ${workflow.type} MPD-RI 자동 검증을 통과했습니다.`);
     console.log(`[보고서] ${report.outputs.verificationReport}`);
-    console.log("RI 이미지 생성·조립과 결과 이미지의 시각적 정확성은 검사하지 않았습니다.");
+    if (report.checks.ri_assembled) {
+      console.log("RI는 Helper가 조립했으며 결과 이미지의 시각적 정확성은 검사하지 않았습니다.");
+    } else {
+      console.log("RI 이미지 생성·조립과 결과 이미지의 시각적 정확성은 검사하지 않았습니다.");
+    }
     return 0;
   }
 
