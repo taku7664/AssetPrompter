@@ -104,6 +104,8 @@ Character, Expression, Costume & Props, Pose, Style, Composition MPD와 RI Templ
 - 가장 큰 차이는 원본의 강한 고각과 상체 원근 단축이 약해진 점입니다. 골반 이동과 다리의 앞뒤 교차도 원본보다 줄었습니다. 표면 조건 통과로 이 자세 차이를 덮을 수 없습니다.
 - 마네킹 외곽 bbox와 관절 중심의 자동 역측정은 구현하지 않았습니다. 따라서 수치 허용 오차 통과를 확인하지 못했습니다.
 - MPD 자체에도 중심 질량과 발 접촉·하중 미확정값이 남아 `output_status: preview_only`입니다. 후보 03은 `rejected_pose_mismatch / preview_only`로 기록했으며 채택 RI는 없습니다.
+- 후보 03을 편집 대상으로 두고 같은 Helper Prompt와 원본 Reference를 유지한 채 고각·상체 단축·골반 이동·다리 깊이 관계만 보정해 후보 04를 만들었습니다. SHA-256은 `4A2C66C977DC2027C4D027D3F1C02D32719C70C90E5EFF97FE958940AB1090E7`입니다.
+- 후보 04는 후보 03보다 고각, 상체 원근 단축과 양발 방향이 원본에 가까우며 마네킹 외형 조건도 유지했습니다. 다만 자동 bbox·관절 역측정을 하지 않았고 MPD 미확정값도 남아 있으므로 `best_preview / approval_blocked_by_unknowns`입니다. 채택 RI는 아직 없습니다.
 
 ## 형식 검사
 
