@@ -176,20 +176,68 @@ function saveClipboardMpd(path) {
   ).status;
 }
 
-function copyRiPromptToClipboard(promptPath, riInputPath) {
-  const prompt = readFileSync(promptPath, "utf8");
-  renderRiPrompt(prompt, readFileSync(riInputPath, "utf8"), basename(promptPath));
-  const result = runPowerShell(
-    "$prompt = [System.IO.File]::ReadAllText($env:AP_RI_PROMPT, [System.Text.Encoding]::UTF8); $riInput = [System.IO.File]::ReadAllText($env:AP_RI_INPUT, [System.Text.Encoding]::UTF8).Trim(); Set-Clipboard -Value $prompt.Replace($env:AP_RI_MARKER, $riInput)",
-    {
-      AP_RI_PROMPT: promptPath,
-      AP_RI_INPUT: riInputPath,
-      AP_RI_MARKER: RI_INPUT_MARKER,
-    },
+export function renderAndSaveRiPrompt(promptPath, riInputPath, outputPath) {
+  const rendered = renderRiPrompt(
+    readFileSync(promptPath, "utf8"),
+    readFileSync(riInputPath, "utf8"),
+    basename(promptPath),
   );
-  if (result.status !== 0) {
-    throw new Error("RI 실행용 Prompt를 클립보드에 복사하지 못했습니다.");
+  writeFileSync(outputPath, rendered, "utf8");
+  return outputPath;
+}
+
+function copyRiPromptToClipboard(promptPath, riInputPath, outputPath) {
+  renderAndSaveRiPrompt(promptPath, riInputPath, outputPath);
+  copyFileToClipboard(outputPath);
+}
+
+export function nextRiCandidatePath(outputDirectory) {
+  let index = 1;
+  while (true) {
+    const candidate = join(
+      outputDirectory,
+      `RI.candidate-${String(index).padStart(3, "0")}.png`,
+    );
+    if (!existsSync(candidate)) return candidate;
+    index += 1;
   }
+}
+
+export function saveClipboardImage(outputPath) {
+  const script = [
+    "Add-Type -AssemblyName System.Windows.Forms",
+    "Add-Type -AssemblyName System.Drawing",
+    "$source = $null",
+    "if ([System.Windows.Forms.Clipboard]::ContainsImage()) { $source = [System.Windows.Forms.Clipboard]::GetImage() }",
+    "elseif ([System.Windows.Forms.Clipboard]::ContainsFileDropList()) {",
+    "  $files = [System.Windows.Forms.Clipboard]::GetFileDropList()",
+    "  if ($files.Count -ne 1) { exit 13 }",
+    "  try { $source = [System.Drawing.Image]::FromFile($files[0]) } catch { exit 14 }",
+    "}",
+    "if ($null -eq $source) { exit 12 }",
+    "$copy = $null",
+    "try {",
+    "  $copy = [System.Drawing.Bitmap]::new($source)",
+    "  $copy.Save($env:AP_RI_IMAGE, [System.Drawing.Imaging.ImageFormat]::Png)",
+    "} finally {",
+    "  if ($null -ne $copy) { $copy.Dispose() }",
+    "  $source.Dispose()",
+    "}",
+  ].join("; ");
+  return spawnSync(
+    "powershell.exe",
+    ["-NoLogo", "-NoProfile", "-Sta", "-ExecutionPolicy", "Bypass", "-Command", script],
+    {
+      env: { ...process.env, AP_RI_IMAGE: outputPath },
+      stdio: "ignore",
+    },
+  ).status;
+}
+
+function openOutputDirectory(outputDirectory) {
+  return spawnSync("explorer.exe", [resolve(outputDirectory)], {
+    stdio: "ignore",
+  }).status;
 }
 
 export function renderRiPrompt(promptText, riInputText, label = "RI 생성 Prompt") {
@@ -555,6 +603,7 @@ export async function runInteractive(workflow) {
   const mpdSource = join(workflow.outputDirectory, "MPD.source.yml");
   const mpdOutput = join(workflow.outputDirectory, "MPD.yml");
   const riInput = join(workflow.outputDirectory, "MPD.ri.yml");
+  const riPromptOutput = join(workflow.outputDirectory, "RI.prompt.txt");
   const riOutput = join(workflow.outputDirectory, "RI.svg");
   const riRun = join(workflow.outputDirectory, "RI.run.json");
   const relaxedRiPrompt = join(workflow.outputDirectory, "RI.prompt.relaxed-1.txt");
@@ -623,16 +672,18 @@ export async function runInteractive(workflow) {
           }
         }
       } else {
-        copyRiPromptToClipboard(workflow.riPrompt, riInput);
+        copyRiPromptToClipboard(workflow.riPrompt, riInput, riPromptOutput);
         console.log("\n[3/4] 경량 RI 실행 입력을 포함한 RI 실행용 Template Prompt를 클립보드에 복사했습니다.");
+        console.log(`[Prompt 저장] ${riPromptOutput}`);
         console.log("Reference와 Prompt를 해당 유형의 생성 모델, 조립 도구 또는 작업자에게 전달하세요.");
+        let riCandidate = null;
         while (true) {
           const choices = workflow.riProviderRelaxation1 ? ["Y", "N", "R", "L"] : ["Y", "N", "R"];
           const stepThreeChoice = await askChoice(
             reader,
             workflow.riProviderRelaxation1
-              ? "RI 산출을 마쳤으면 Y, 취소하려면 N, 정확 Prompt를 다시 복사하려면 R, 정확 입력이 5회 모두 실패한 뒤 한 단계 완화하려면 L을 입력하세요."
-              : "RI 산출을 마쳤으면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
+              ? "생성된 RI 이미지를 클립보드에 복사한 뒤 저장하려면 Y, 취소하려면 N, 정확 Prompt를 다시 복사하려면 R, 정확 입력이 5회 모두 실패한 뒤 한 단계 완화하려면 L을 입력하세요."
+              : "생성된 RI 이미지를 클립보드에 복사한 뒤 저장하려면 Y, 취소하려면 N, Prompt를 다시 복사하려면 R을 입력하세요.",
             choices,
           );
           if (stepThreeChoice === "N") {
@@ -640,7 +691,7 @@ export async function runInteractive(workflow) {
             return 0;
           }
           if (stepThreeChoice === "R") {
-            copyRiPromptToClipboard(workflow.riPrompt, riInput);
+            copyRiPromptToClipboard(workflow.riPrompt, riInput, riPromptOutput);
             console.log("[재복사] RI 실행용 Template Prompt를 클립보드에 다시 복사했습니다.");
             continue;
           }
@@ -649,8 +700,21 @@ export async function runInteractive(workflow) {
             console.log("[한 단계 완화] RI.prompt.relaxed-1.txt를 복사했습니다. 정확 입력 5회 실패 뒤에만 사용하세요.");
             continue;
           }
-          break;
+          if (stepThreeChoice === "Y") {
+            const candidatePath = nextRiCandidatePath(workflow.outputDirectory);
+            const clipboardStatus = saveClipboardImage(candidatePath);
+            if (clipboardStatus !== 0) {
+              console.log("\n[오류] 클립보드에서 RI 이미지를 찾거나 저장하지 못했습니다.");
+              console.log("이미지 자체를 다시 복사한 뒤 Y를 누르세요. Prompt나 이미지 주소만 복사하면 저장되지 않습니다.");
+              continue;
+            }
+            riCandidate = candidatePath;
+            console.log(`[RI 후보 저장] ${riCandidate}`);
+            break;
+          }
         }
+
+        console.log(`[확인할 RI 후보] ${riCandidate}`);
       }
 
       console.log("\n[4/4] 원본 Reference와 결과물을 나란히 놓고 결과물이 제대로 나왔는지 확인하세요.");
@@ -663,7 +727,12 @@ export async function runInteractive(workflow) {
         continue;
       }
       if (finalChoice === "N") console.log("\n작업을 취소했습니다.");
-      else console.log("\n작업을 완료했습니다.");
+      else {
+        console.log("\n작업을 완료했습니다.");
+        if (openOutputDirectory(workflow.outputDirectory) !== 0) {
+          console.log(`[주의] 작업 폴더를 자동으로 열지 못했습니다: ${workflow.outputDirectory}`);
+        }
+      }
       return 0;
     }
   } finally {

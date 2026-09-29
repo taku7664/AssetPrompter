@@ -121,8 +121,12 @@ test("공용 Helper가 경량 RI 실행 입력만 Prompt에 넣는다", () => {
     helperText,
     /runNodeScript\(workflow\.riCompiler, \[mpdOutput, "--output", riInput\]\)/,
   );
-  assert.match(helperText, /AP_RI_INPUT: riInputPath/);
-  assert.doesNotMatch(helperText, /AP_RI_INPUT: mpdOutput/);
+  assert.match(
+    helperText,
+    /renderAndSaveRiPrompt\(promptPath, riInputPath, outputPath\)/,
+  );
+  assert.match(helperText, /readFileSync\(riInputPath, "utf8"\)/);
+  assert.doesNotMatch(helperText, /renderAndSaveRiPrompt\([^)]*mpdOutput/);
 
   const marker = "{여기에 RI 실행 입력 YAML 전체를 붙여 넣기}";
   assert.equal(riPromptText.split(marker).length - 1, 1);

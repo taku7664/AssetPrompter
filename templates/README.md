@@ -6,6 +6,8 @@
 
 `mpd-ri-helper.bat`를 먼저 실행한 뒤, 열린 창에 사용할 `*-mpd-authoring-template.md`를 끌어다 놓거나 파일 경로를 직접 입력·붙여넣고 Enter를 누르세요. Template 파일을 `mpd-ri-helper.bat` 위에 직접 끌어다 놓아도 됩니다. Helper는 Template의 MPD YAML에서 `type`과 `schema_version`을 읽고 해당 유형 폴더의 생성 Prompt, Validator와 RI Compiler를 선택합니다. 작업 중간물은 저장소의 `temp/helper/<type-slug>/`에 저장합니다.
 
+Prompt 방식에서는 생성된 RI 이미지 자체를 클립보드에 복사한 뒤 `Y`를 누르세요. Helper가 `RI.candidate-001.png`부터 번호를 붙여 저장하므로 기존 후보를 덮어쓰지 않습니다. 이미지 대신 Prompt나 이미지 주소만 복사하면 저장하지 않고 같은 단계에서 다시 안내합니다. 실제로 사용한 Prompt도 `RI.prompt.txt`에 저장합니다. 마지막 확인에서 `Y`로 완료하면 작업 폴더를 탐색기로 엽니다.
+
 생성 단계의 `[Y/N/R]`에서 `R`을 누르면 해당 Prompt를 다시 복사하거나 이전 생성 단계로 돌아갑니다. 마지막 결과 확인에서 `R`을 누르면 같은 Template으로 전체 과정을 처음부터 다시 시작합니다.
 
 Helper는 선택한 Template의 유형 폴더에서 MPD 작성 Prompt, Validator와 Compiler를 찾습니다. RI 실행 경로가 Prompt 방식이면 RI 실행 Prompt를 사용합니다. 원본 조립 방식이면 유형 폴더의 `*-helper-workflow.json`에서 `source_assembly`를 읽습니다. 설정에 `ri_assembler`가 있으면 Helper가 조립기를 실행하고, 없으면 RI Assembly Template을 안내합니다. 필요한 파일이 빠졌으면 그 파일명을 보여 주고 중단합니다.

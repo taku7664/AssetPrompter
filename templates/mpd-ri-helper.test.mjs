@@ -16,7 +16,9 @@ import { fileURLToPath } from "node:url";
 
 import {
   inspectAuthoringTemplate,
+  nextRiCandidatePath,
   normalizeTemplateInput,
+  renderAndSaveRiPrompt,
   resolveWorkflow,
   typeToSlug,
 } from "./mpd-ri-helper.mjs";
@@ -159,6 +161,41 @@ test("생성 단계와 마지막 단계에서 R 재시도를 제공한다", () =
   assert.match(helperSource, /stepThreeChoice === "R"[\s\S]*copyRiPromptToClipboard/);
   assert.match(helperSource, /stepThreeChoice === "L"[\s\S]*RI\.prompt\.relaxed-1\.txt/);
   assert.match(helperSource, /finalChoice === "R"[\s\S]*처음부터 다시 시작합니다/);
+});
+
+test("대화형 실행은 RI Prompt와 클립보드 이미지 후보를 덮어쓰지 않고 저장한다", (context) => {
+  const outputDirectory = mkdtempSync(join(tmpdir(), "assetprompter-helper-ri-output-"));
+  context.after(() => rmSync(outputDirectory, { recursive: true, force: true }));
+  const riInput = join(outputDirectory, "MPD.ri.yml");
+  const renderedPrompt = join(outputDirectory, "RI.prompt.txt");
+  writeFileSync(
+    riInput,
+    'format: "assetprompter_character_ri_input"\nschema_version: "0.10"\n',
+    "utf8",
+  );
+
+  renderAndSaveRiPrompt(
+    join(templatesRoot, "character", "character-ri-generation-prompt.md"),
+    riInput,
+    renderedPrompt,
+  );
+
+  assert.equal(existsSync(renderedPrompt), true);
+  const prompt = readFileSync(renderedPrompt, "utf8");
+  assert.doesNotMatch(prompt, /\{여기에 RI 실행 입력 YAML 전체를 붙여 넣기\}/);
+  assert.match(prompt, /assetprompter_character_ri_input/);
+
+  assert.equal(
+    nextRiCandidatePath(outputDirectory),
+    join(outputDirectory, "RI.candidate-001.png"),
+  );
+  writeFileSync(join(outputDirectory, "RI.candidate-001.png"), "first", "utf8");
+  assert.equal(
+    nextRiCandidatePath(outputDirectory),
+    join(outputDirectory, "RI.candidate-002.png"),
+  );
+  assert.match(helperSource, /stepThreeChoice === "Y"[\s\S]*saveClipboardImage/);
+  assert.match(helperSource, /작업을 완료했습니다[\s\S]*openOutputDirectory/);
 });
 
 test("AI 검증 모드는 클립보드 없이 전체 MPD-RI 조립 흐름을 실행한다", (context) => {
