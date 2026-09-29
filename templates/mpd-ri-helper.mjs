@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -45,18 +45,6 @@ export function typeToSlug(type) {
   return type.replaceAll("_", "-");
 }
 
-export function normalizeTemplateInput(value) {
-  const trimmed = value.trim();
-  if (
-    trimmed.length >= 2 &&
-    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-      (trimmed.startsWith("'") && trimmed.endsWith("'")))
-  ) {
-    return trimmed.slice(1, -1).trim();
-  }
-  return trimmed;
-}
-
 export function inspectAuthoringTemplate(templatePath, templatesRoot = here) {
   const root = resolve(templatesRoot);
   const selectedPath = resolve(templatePath);
@@ -94,6 +82,28 @@ export function inspectAuthoringTemplate(templatePath, templatesRoot = here) {
   }
 
   return { templatePath: selectedPath, type, slug, templatePrefix, schemaVersion };
+}
+
+export function discoverAuthoringTemplates(templatesRoot = here) {
+  const root = resolve(templatesRoot);
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((directory) =>
+      readdirSync(join(root, directory.name), { withFileTypes: true })
+        .filter(
+          (entry) =>
+            entry.isFile() && entry.name.endsWith("-mpd-authoring-template.md"),
+        )
+        .map((entry) => join(root, directory.name, entry.name)),
+    )
+    .flatMap((templatePath) => {
+      try {
+        return [inspectAuthoringTemplate(templatePath, root)];
+      } catch {
+        return [];
+      }
+    })
+    .sort((left, right) => left.slug.localeCompare(right.slug, "en"));
 }
 
 export function resolveWorkflow(templatePath, templatesRoot = here) {
@@ -480,27 +490,32 @@ async function askChoice(reader, message, choices = ["Y", "N", "R"]) {
 }
 
 async function askWorkflowFromConsole() {
+  const templates = discoverAuthoringTemplates(here);
+  if (templates.length === 0) {
+    throw new Error("templates 하위 폴더에서 유효한 MPD Authoring Template을 찾지 못했습니다.");
+  }
   const reader = createInterface({ input: process.stdin, output: process.stdout });
   try {
+    console.log("사용할 MPD 유형을 고르세요.\n");
+    templates.forEach((template, index) => {
+      const folder = basename(dirname(template.templatePath));
+      console.log(`${index + 1}. ${template.type} / MPD ${template.schemaVersion} (${folder})`);
+    });
+
     while (true) {
-      const answer = await reader.question(
-        "MPD Authoring Template 파일을 이 창으로 끌어다 놓거나 경로를 직접 입력한 뒤 Enter를 누르세요.\n> ",
-      );
-      const templatePath = normalizeTemplateInput(answer);
-      if (!templatePath) {
-        console.log("Template 파일 경로가 비어 있습니다.");
+      const answer = (await reader.question("\n사용할 MPD 유형 번호를 입력하세요. 종료하려면 N을 입력하세요.\n> ")).trim();
+      if (answer.toUpperCase() === "N") return null;
+      const selection = Number(answer);
+      if (!Number.isInteger(selection) || selection < 1 || selection > templates.length) {
+        console.log(`1부터 ${templates.length} 사이의 번호나 N을 입력하세요.`);
         continue;
       }
+
       try {
-        return resolveWorkflow(templatePath, here);
+        return resolveWorkflow(templates[selection - 1].templatePath, here);
       } catch (error) {
         console.log(`\n[오류] ${error.message}`);
-        const choice = await askChoice(
-          reader,
-          "다른 Template 경로를 다시 입력하려면 R, 종료하려면 N을 입력하세요.",
-          ["R", "N"],
-        );
-        if (choice === "N") return null;
+        console.log("다른 유형 번호를 고르거나 N으로 종료하세요.");
       }
     }
   } finally {

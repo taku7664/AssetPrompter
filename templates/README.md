@@ -4,7 +4,7 @@
 
 ## 공용 MPD·RI Helper
 
-`mpd-ri-helper.bat`를 먼저 실행한 뒤, 열린 창에 사용할 `*-mpd-authoring-template.md`를 끌어다 놓거나 파일 경로를 직접 입력·붙여넣고 Enter를 누르세요. Template 파일을 `mpd-ri-helper.bat` 위에 직접 끌어다 놓아도 됩니다. Helper는 Template의 MPD YAML에서 `type`과 `schema_version`을 읽고 해당 유형 폴더의 생성 Prompt, Validator와 RI Compiler를 선택합니다. 작업 중간물은 저장소의 `temp/helper/<type-slug>/`에 저장합니다.
+`mpd-ri-helper.bat`를 실행하세요. Helper가 `templates` 바로 아래 폴더를 확인하고, 유효한 `*-mpd-authoring-template.md`가 있는 유형을 번호로 나열합니다. 사용할 번호를 입력하면 됩니다. 폴더 이름이나 유형 목록을 코드에 고정하지 않으며, Template 안의 MPD YAML에서 `format`, `type`, `schema_version`을 읽어 목록을 만듭니다. 선택한 유형 폴더에서 생성 Prompt, Validator와 RI Compiler를 찾습니다. 작업 중간물은 저장소의 `temp/helper/<type-slug>/`에 저장합니다.
 
 Prompt 방식에서는 생성된 RI 이미지 자체를 클립보드에 복사한 뒤 `Y`를 누르세요. Helper가 `RI.candidate-001.png`부터 번호를 붙여 저장하므로 기존 후보를 덮어쓰지 않습니다. 이미지 대신 Prompt나 이미지 주소만 복사하면 저장하지 않고 같은 단계에서 다시 안내합니다. 실제로 사용한 Prompt도 `RI.prompt.txt`에 저장합니다. 마지막 확인에서 `Y`로 완료하면 작업 폴더를 탐색기로 엽니다.
 

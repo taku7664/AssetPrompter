@@ -15,9 +15,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  discoverAuthoringTemplates,
   inspectAuthoringTemplate,
   nextRiCandidatePath,
-  normalizeTemplateInput,
   renderAndSaveRiPrompt,
   resolveWorkflow,
   typeToSlug,
@@ -26,7 +26,7 @@ import {
 const templatesRoot = dirname(fileURLToPath(import.meta.url));
 const helperSource = readFileSync(join(templatesRoot, "mpd-ri-helper.mjs"), "utf8");
 
-function discoverAuthoringTemplates(root) {
+function discoverAuthoringTemplatePaths(root) {
   return readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .flatMap((directory) =>
@@ -40,7 +40,7 @@ function discoverAuthoringTemplates(root) {
     .sort();
 }
 
-const authoringTemplates = discoverAuthoringTemplates(templatesRoot);
+const authoringTemplates = discoverAuthoringTemplatePaths(templatesRoot);
 
 test("모든 MPD Authoring Template에서 type과 버전을 읽는다", () => {
   assert.ok(authoringTemplates.length > 0, "MPD Authoring Template이 없습니다.");
@@ -57,15 +57,31 @@ test("밑줄이 있는 type은 하이픈 파일 접두어로 바꾼다", () => {
   assert.equal(typeToSlug("costume_props"), "costume-props");
 });
 
-test("콘솔에 드롭된 따옴표 포함 경로를 파일 경로로 정리한다", () => {
-  assert.equal(
-    normalizeTemplateInput('  "C:\\Project Files\\character-mpd-authoring-template.md"  '),
-    "C:\\Project Files\\character-mpd-authoring-template.md",
+test("templates 하위 폴더에서 유효한 MPD Authoring Template만 찾는다", (context) => {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), "assetprompter-helper-discovery-"));
+  context.after(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+
+  const validDirectory = join(fixtureRoot, "new-kind");
+  const invalidDirectory = join(fixtureRoot, "broken-kind");
+  const unrelatedDirectory = join(fixtureRoot, "notes");
+  mkdirSync(validDirectory);
+  mkdirSync(invalidDirectory);
+  mkdirSync(unrelatedDirectory);
+  writeFileSync(
+    join(validDirectory, "new-kind-mpd-authoring-template.md"),
+    '```yaml\nformat: assetprompter_mpd\nschema_version: "1.0"\ntype: new_kind\n```\n',
+    "utf8",
   );
-  assert.equal(
-    normalizeTemplateInput("C:\\Project Files\\character-mpd-authoring-template.md"),
-    "C:\\Project Files\\character-mpd-authoring-template.md",
+  writeFileSync(
+    join(invalidDirectory, "broken-kind-mpd-authoring-template.md"),
+    '```yaml\nformat: wrong_format\nschema_version: "1.0"\ntype: broken_kind\n```\n',
+    "utf8",
   );
+  writeFileSync(join(unrelatedDirectory, "README.md"), "no mpd\n", "utf8");
+
+  const discovered = discoverAuthoringTemplates(fixtureRoot);
+  assert.deepEqual(discovered.map((entry) => entry.type), ["new_kind"]);
+  assert.equal(discovered[0].schemaVersion, "1.0");
 });
 
 test("실행 파일이 갖춰진 모든 Template은 공용 헬퍼가 자동으로 연결한다", () => {
@@ -135,11 +151,17 @@ test("새 유형은 type을 인식한 뒤 부족한 실행 파일을 보고한�
   ]);
 });
 
-test("루트 Batch는 드래그한 Template을 공용 실행기에 전달한다", () => {
+test("루트 Batch는 경로를 받지 않고 유형 선택 화면을 연다", () => {
   const batch = readFileSync(join(templatesRoot, "mpd-ri-helper.bat"), "utf8");
-  assert.match(batch, /mpd-ri-helper\.mjs" "%~1"/);
-  assert.match(batch, /if "%~1"==""/);
   assert.match(batch, /node\.exe "%~dp0mpd-ri-helper\.mjs"\s*\r?\n/);
+  assert.doesNotMatch(batch, /%~1/);
+  assert.doesNotMatch(batch, /mpd-ri-helper\.mjs" "%~1"/);
+});
+
+test("대화형 시작 화면은 경로 대신 발견한 MPD 유형을 번호로 나열한다", () => {
+  assert.match(helperSource, /discoverAuthoringTemplates\(here\)/);
+  assert.match(helperSource, /사용할 MPD 유형 번호/);
+  assert.doesNotMatch(helperSource, /MPD Authoring Template 파일을 이 창으로 끌어다 놓거나/);
 });
 
 test("Character 폴더에는 전용 Batch 진입점을 남기지 않는다", () => {
