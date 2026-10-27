@@ -156,9 +156,17 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   await expect(dialog.getByAltText('결과 후보 1', { exact: true })).toBeVisible();
   await expect(dialog.getByLabel('기록한 실제 제출문')).toHaveText('외부에서 고쳐 보낸 실제 문구');
   await expect(reviewPanel.getByLabel('실제 입력 전달')).toHaveValue('missing');
-  await dialog.getByRole('button', { name: '이 기록에서 재시도 시작' }).click();
+  await reviewPanel.getByLabel('검수 이력', { exact: true }).selectOption('1');
+  await reviewPanel.getByRole('button', { name: '이 검수의 수정 메모로 재시도' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByLabel('이번 생성 목표')).toHaveValue('준비 당시 목표');
+  const followups = page.getByRole('region', { name: '검수 후 보완' });
+  await expect(followups.getByLabel('보완 1을 이번 입력에 포함')).not.toBeChecked();
+  await expect(followups.getByLabel('보완 1 문구')).toHaveValue('목표 조건 다시 전달');
+  await followups.getByText('원래 목표와 검수 근거', { exact: true }).click();
+  await expect(followups).toContainText('초록 단색이며 목표 장면이 아님');
+  await followups.getByLabel('보완 1 문구').fill('원래 목표의 특징을 다시 확인하고 그리세요');
+  await followups.getByLabel('보완 1을 이번 입력에 포함').check();
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 1 저장됨');
   const retry = (await (await request.get('/api/scenes')).json()).find(
@@ -168,6 +176,27 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   expect(retryDraft.retryOf).toBe(prepared.id);
   expect(retryDraft.assets).toEqual([]);
   expect(retryDraft.goal).toBe(draft.goal);
+  expect(retryDraft.reviewFollowups[0]).toMatchObject({
+    runId: prepared.id,
+    reviewRevision: 1,
+    instruction: '원래 목표의 특징을 다시 확인하고 그리세요',
+    included: true,
+  });
+  const retryPreview = await (
+    await request.post('/api/scene-preview', { data: { draft: retryDraft } })
+  ).json();
+  expect(retryPreview.ok).toBe(true);
+  expect(retryPreview.prompt).toContain('원래 목표의 특징을 다시 확인하고 그리세요');
+  expect(retryPreview.images).toEqual([]);
+  await mkdir('docs/validation/scene-followups', { recursive: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await followups.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'docs/validation/scene-followups/desktop.png' });
+  await page.reload();
+  await page.getByLabel('저장한 장면 열기').selectOption(retry.id);
+  await expect(followups.getByLabel('보완 1 문구')).toHaveValue(
+    '원래 목표의 특징을 다시 확인하고 그리세요',
+  );
 });
 
 test('미기록 입력의 닫기를 취소하고 이미지 없는 결과 사유를 보관한다', async ({

@@ -96,7 +96,7 @@ export class SceneStore {
   ) {
     const saved = this.load(id, revision);
     if (!saved) throw new Error('저장한 조합 버전을 찾지 못했습니다.');
-    const output = compileScene(saved.draft, stores, files);
+    const output = compileScene(saved.draft, { ...stores, scenes: this }, files);
     if (!output.ok) throw new Error(output.errors.join('\n'));
     const run: SceneRun = {
       id: randomUUID(),
@@ -154,15 +154,35 @@ export class SceneStore {
       run.outcome = { ...value, recordedAt: new Date().toISOString() };
     });
   }
-  retry(id: string) {
+  retry(id: string, reviewRevision?: number) {
     const run = this.run(id);
     if (!run) throw new Error('조합 제출 기록을 찾지 못했습니다.');
+    const review =
+      reviewRevision === undefined
+        ? undefined
+        : this.reviews(id).find((r) => r.revision === reviewRevision);
+    if (reviewRevision !== undefined && !review)
+      throw new Error('선택한 검수 버전을 찾지 못했습니다.');
+    const followups =
+      review?.items
+        .filter((i) => i.nextChange.trim())
+        .map((i) => ({
+          id: randomUUID(),
+          runId: id,
+          reviewRevision: review.revision,
+          targetId: i.targetId,
+          instruction: i.nextChange,
+          included: false,
+        })) ?? [];
     return {
       ...run.snapshot,
       id: randomUUID(),
       name: `${run.snapshot.name} · 재시도`,
       basedOn: { sceneId: run.sceneId, revision: run.revision },
       retryOf: id,
+      ...(followups.length
+        ? { reviewFollowups: [...(run.snapshot.reviewFollowups ?? []), ...followups] }
+        : {}),
     };
   }
   reviews(id: string): SavedSceneReview[] {

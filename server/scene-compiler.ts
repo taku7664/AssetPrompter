@@ -4,8 +4,11 @@ import { compileCostume } from '../src/core/costume.ts';
 import { weightMeaning } from '../src/core/weighted-guide.ts';
 import { applySceneChanges } from './scene-changes.ts';
 import type { SceneReviewTarget } from '../src/core/scene-review.ts';
+import type { SceneStore } from './scenes.ts';
 
-type Stores = Parameters<typeof resolveSceneSelection>[1];
+type Stores = Parameters<typeof resolveSceneSelection>[1] & {
+  scenes?: Pick<SceneStore, 'run' | 'reviews'>;
+};
 export type SceneReport = {
   selectionId: string;
   conditionId: string;
@@ -37,6 +40,23 @@ export function compileScene(
   });
   if (!selected.ok) return empty();
   const { scene, guides } = selected;
+  const followups = scene.reviewFollowups ?? [];
+  if (new Set(followups.map((f) => f.id)).size !== followups.length)
+    errors.push('검수 후 보완 항목의 식별자가 중복됐습니다.');
+  for (const followup of followups) {
+    const source = stores.scenes?.run(followup.runId);
+    const review = stores.scenes
+      ?.reviews(followup.runId)
+      .find((r) => r.revision === followup.reviewRevision);
+    if (
+      !source?.reviewTargets?.some((t) => t.id === followup.targetId) ||
+      !review?.items.some((i) => i.targetId === followup.targetId && i.nextChange.trim())
+    )
+      errors.push('검수 후 보완의 원래 목표 또는 검수 버전을 찾지 못했습니다.');
+    if (followup.included && !followup.instruction.trim())
+      errors.push('포함할 검수 후 보완 문구를 입력하세요.');
+  }
+  if (errors.length) return empty();
   reviewTargets.push({ id: 'goal', label: '이번 생성 목표', target: scene.goal, required: true });
   const changed = applySceneChanges(selected.assets, scene.changes ?? []);
   errors.push(...changed.errors);
@@ -197,6 +217,28 @@ export function compileScene(
       target: text,
       required: true,
     });
+  }
+  const activeFollowups = followups.filter((f) => f.included);
+  if (activeFollowups.length) {
+    lines.push('[검수 후 이번 시도에서 보완할 지시]');
+    lines.push(...activeFollowups.map((f) => f.instruction));
+  }
+  for (const followup of followups) {
+    report.push({
+      selectionId: followup.id,
+      conditionId: followup.targetId,
+      status: followup.included ? 'included' : 'excluded',
+      reason: followup.included
+        ? '사용자가 선택한 검수 후 보완'
+        : '검수 메모만 보관, 제출하지 않음',
+    });
+    if (followup.included)
+      reviewTargets.push({
+        id: JSON.stringify(['followup', followup.id]),
+        label: '검수 후 보완 지시',
+        target: followup.instruction,
+        required: true,
+      });
   }
   const prompt = lines.join('\n');
   const characters = [...prompt].length;

@@ -107,7 +107,7 @@ export function sceneRoutes(
     '/scene-preview',
     safe((req, res) => {
       const { draft } = z.object({ draft: sceneSchema }).strict().parse(req.body);
-      res.json(compileScene(draft, sources, available(draft)));
+      res.json(compileScene(draft, { ...sources, scenes: store }, available(draft)));
     }),
   );
   router.get(
@@ -157,7 +157,11 @@ export function sceneRoutes(
   router.get(
     '/scene-runs/:id/retry',
     safe((req, res) => {
-      res.json(store.retry(id(req)));
+      const reviewRevision =
+        req.query.reviewRevision === undefined
+          ? undefined
+          : z.coerce.number().int().positive().parse(req.query.reviewRevision);
+      res.json(store.retry(id(req), reviewRevision));
     }),
   );
   router.get(

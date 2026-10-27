@@ -56,6 +56,21 @@ export const sceneSchema = z
     name: text,
     goal: z.string().max(20000),
     changes: z.array(sceneChangeSchema).max(500).optional(),
+    reviewFollowups: z
+      .array(
+        z
+          .object({
+            id,
+            runId: id,
+            reviewRevision: revision,
+            targetId: z.string().min(1).max(1000),
+            instruction: z.string().max(10000),
+            included: z.boolean(),
+          })
+          .strict(),
+      )
+      .max(500)
+      .optional(),
     imageOrder: z.array(id).max(200).optional(),
     subjects: z.array(z.object({ id, name: text }).strict()).max(100),
     assets: z

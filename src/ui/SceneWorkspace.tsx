@@ -7,6 +7,7 @@ import type { compileScene } from '../../server/scene-compiler.ts';
 import { request } from './api.ts';
 import { SceneSelection } from './SceneSelection.tsx';
 import { SceneChanges } from './SceneChanges.tsx';
+import { SceneFollowups } from './SceneFollowups.tsx';
 import { SceneRunDialog } from './SceneRunDialog.tsx';
 import './costume-workspace.css';
 import './scene-workspace.css';
@@ -439,6 +440,14 @@ export function SceneWorkspace() {
               </button>
             </section>
             <SceneChanges draft={draft} sources={sources} change={change} />
+            <SceneFollowups
+              items={draft.reviewFollowups ?? []}
+              change={(items) =>
+                change((n) => {
+                  n.reviewFollowups = items;
+                })
+              }
+            />
           </main>
           <aside>
             <section className="costume-card">

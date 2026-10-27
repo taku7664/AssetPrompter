@@ -11,6 +11,7 @@ import { characterExport } from '../../src/core/character-export.ts';
 import { createApp } from '../../server/app.ts';
 import { sceneReviewSummary, type SceneReview } from '../../src/core/scene-review.ts';
 import { DatabaseSync } from 'node:sqlite';
+import { compileScene } from '../../server/scene-compiler.ts';
 
 it('조합 API에서 저장·미리보기·제출 준비·실제 기록·HTML 내보내기를 연결한다', async () => {
   const s = setup();
@@ -264,6 +265,37 @@ it('고정된 목표로 검수 이력을 남기고 누락·불일치·보류·�
     expect(store.run(run.id)?.reviewTargets).toEqual(run.reviewTargets);
     expect(store.run(run.id)?.reviewTargets?.[0].target).toBe('나무 한 그루');
     expect(store.retry(run.id).goal).toBe('나무 한 그루');
+    expect(store.retry(run.id).reviewFollowups).toBeUndefined();
+    expect(() => store.retry(run.id, 999)).toThrow('검수 버전');
+    const retry = store.retry(run.id, 1);
+    expect(retry.reviewFollowups?.[0]).toMatchObject({
+      runId: run.id,
+      reviewRevision: 1,
+      targetId: 'goal',
+      instruction: '목표를 다음 입력에 복원',
+      included: false,
+    });
+    const sources = { ...s.stores, scenes: store };
+    const excluded = compileScene(retry, sources, files);
+    expect(excluded.ok).toBe(true);
+    expect(excluded.prompt).not.toContain('목표를 다음 입력에 복원');
+    retry.reviewFollowups![0].included = true;
+    retry.reviewFollowups![0].instruction = '한 그루만 그리세요';
+    const included = compileScene(retry, sources, files);
+    expect(included.ok).toBe(true);
+    expect(included.prompt).toContain('한 그루만 그리세요');
+    expect(included.prompt).toContain('나무 한 그루');
+    expect(included.reviewTargets.some((t) => t.target === '한 그루만 그리세요')).toBe(true);
+    expect(compileScene(retry, sources, files, 1).ok).toBe(false);
+    store.save(retry, 0);
+    expect(store.prepare(retry.id, 1, s.stores, files).prompt).toBe(included.prompt);
+    expect(store.reviews(run.id)).toEqual([second, first]);
+    expect(store.load('scene')?.draft.goal).toBe('바뀐 목표');
+    retry.reviewFollowups![0].reviewRevision = 999;
+    expect(compileScene(retry, sources, files).ok).toBe(false);
+    retry.reviewFollowups![0].reviewRevision = 1;
+    retry.reviewFollowups![0].instruction = ' ';
+    expect(compileScene(retry, sources, files).ok).toBe(false);
   } finally {
     store.close();
     s.close();

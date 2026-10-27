@@ -378,7 +378,19 @@ export function SceneRunDialog({
             )}
           </section>
           {record.outcome?.status === 'images' && (
-            <SceneReviewPanel record={record} onDirty={setReviewDirty} onBusy={setReviewBusy} />
+            <SceneReviewPanel
+              record={record}
+              onDirty={setReviewDirty}
+              onBusy={setReviewBusy}
+              onRetryReview={(revision) =>
+                void run(async () => {
+                  const retry = await request<Scene>(
+                    `/scene-runs/${record.id}/retry?reviewRevision=${revision}`,
+                  );
+                  onRetry(retry);
+                })
+              }
+            />
           )}
           <section>
             <h3>다음 시도</h3>

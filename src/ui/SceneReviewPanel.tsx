@@ -21,10 +21,12 @@ export function SceneReviewPanel({
   record,
   onDirty,
   onBusy,
+  onRetryReview,
 }: {
   record: SceneRun;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
+  onRetryReview: (revision: number) => void;
 }) {
   const candidates = record.outcome?.status === 'images' ? record.outcome.fileIds : [];
   const references = [
@@ -314,6 +316,16 @@ export function SceneReviewPanel({
             <button disabled={!dirty} onClick={() => void save()}>
               검수 새 버전 저장
             </button>
+            <button
+              disabled={dirty || !openedRevision}
+              onClick={() => onRetryReview(openedRevision)}
+            >
+              이 검수의 수정 메모로 재시도
+            </button>
+            <p className="costume-hint">
+              저장한 검수의 수정 메모를 가져옵니다. 새 작업에서 제출할 보완 문구를 고르세요. 후보
+              이미지는 자동 첨부하지 않습니다.
+            </p>
           </fieldset>
         </>
       )}
