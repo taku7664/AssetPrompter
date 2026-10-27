@@ -26,6 +26,7 @@ AssetPrompter는 캐릭터·의상·포즈·표정·스타일의 기준 자료�
 | [캐릭터 사용 흐름](12-character-user-workflow.md) | 원본 등록부터 제출·검수·판정·조립·재시도까지의 앱 조작 |
 | [의상 전용 문법과 디테일 시트](13-costume-guide-and-detail-sheet.md) | 구성품·관계·여섯 패널·제출·검수와 실제 시험 상태 |
 | [가중치 텍스트 가이드](14-weighted-text-guides.md) | 세 가이드의 원문·문법 검사·적용 대상·출력·버전 보존 |
+| [대상별 조합](15-scene-assembly.md) | 선택 버전·채택 판정 대조와 최종 장면 조립의 구현 범위 |
 | [구현 진행 기록](07-progress.md) | 이전 설계로 만든 기능과 실제 확인한 범위 |
 | [유형별 제작과 핵심 기능 대조](08-character-views-and-live-validation.md) | 기존 핵심 기능의 계승 위치와 유형별 제작·검수 규칙 |
 
