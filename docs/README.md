@@ -20,6 +20,7 @@ AssetPrompter는 캐릭터·의상·포즈·표정·스타일의 기준 자료�
 | [구현 순서와 검증](06-implementation-and-validation.md) | 향후 작업 순서, 완료 기준, 회귀 검증 |
 | [캐릭터 문법과 출력 설정](09-character-guide-and-output-options.md) | 여섯 구역, 체크박스·툴팁, 값 상태, 출력 순서와 검증 사례 |
 | [캐릭터 사례 대조](10-character-case-audit.md) | 실제 기존 자료 확인, 경량 초안, 실행 연결과 검수의 한계 |
+| [재설계 구현 기록](11-redesign-progress.md) | 새 설계의 실제 구현·검증 범위와 남은 작업 |
 | [구현 진행 기록](07-progress.md) | 이전 설계로 만든 기능과 실제 확인한 범위 |
 | [유형별 제작과 핵심 기능 대조](08-character-views-and-live-validation.md) | 기존 핵심 기능의 계승 위치와 유형별 제작·검수 규칙 |
 
