@@ -10,7 +10,7 @@ test('이미지 등록부터 범위별 추출 요청과 미분류 응답 보관�
   expect((await request.put('/api/draft', { data: { work: newWork(), revision } })).ok()).toBe(
     true,
   );
-  await page.goto('/');
+  await page.goto('/legacy');
   await page.getByLabel('참조 이미지 파일').setInputFiles({
     name: '의상.png',
     mimeType: 'image/png',

@@ -11,10 +11,20 @@ export function Dialog({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef(
+    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+  );
   useEffect(() => {
     const element = dialog.current!;
+    const previousFocus = opener.current;
     element.showModal();
-    return () => element.close();
+    return () => {
+      element.close();
+      // StrictMode의 재설정에서는 이동하지 않고 실제로 닫힌 뒤 원래 조작으로 돌아갑니다.
+      queueMicrotask(() => {
+        if (!element.isConnected && previousFocus?.isConnected) previousFocus.focus();
+      });
+    };
   }, []);
   return (
     <dialog

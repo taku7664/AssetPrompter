@@ -109,6 +109,7 @@ export function App() {
           <Layers3 size={23} />
           <h1>AssetPrompter</h1>
           <span>태그 작업실</span>
+          <a href="/">캐릭터 작업실</a>
         </div>
         <span className={`local-badge ${error ? 'save-error' : ''}`} role="status">
           <i />
