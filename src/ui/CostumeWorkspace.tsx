@@ -4,6 +4,8 @@ import { type Costume, compileCostume } from '../core/costume.ts';
 import { api, request } from './api.ts';
 import './costume-workspace.css';
 import { CostumeRuns } from './CostumeRuns.tsx';
+import { CostumeExclusions } from './CostumeExclusions.tsx';
+import { CostumeBodyUse } from './CostumeBodyUse.tsx';
 
 type Saved = { revision: number; latestRevision?: number; draft: Costume };
 type Preview = ReturnType<typeof compileCostume>;
@@ -22,6 +24,7 @@ const kinds = {
   layer: '레이어',
   attachment: '숨은 결합',
   use: '소품 사용 관계',
+  body_use: '신체 부위와 소품 관계',
   color: '색',
   material: '재질',
 };
@@ -434,7 +437,15 @@ export function CostumeWorkspace() {
                                       otherId: d.components[0]?.id ?? c.targetId,
                                       relation: '',
                                     }
-                                  : { kind, value: '' };
+                                  : kind === 'body_use'
+                                    ? {
+                                        kind,
+                                        wearer: '',
+                                        bodyPart: '',
+                                        side: 'unknown',
+                                        relation: '',
+                                      }
+                                    : { kind, value: '' };
                       })
                     }
                   >
@@ -542,6 +553,16 @@ export function CostumeWorkspace() {
                       }
                     />
                   </label>
+                )}
+                {c.value.kind === 'body_use' && (
+                  <CostumeBodyUse
+                    value={c.value}
+                    onChange={(value) =>
+                      change((d) => {
+                        d.constraints[i].value = value;
+                      })
+                    }
+                  />
                 )}
                 {'value' in c.value && (
                   <label>
@@ -680,6 +701,7 @@ export function CostumeWorkspace() {
               조건 추가
             </button>
           </section>
+          <CostumeExclusions draft={draft} works={works} onChange={change} />
           <section className="costume-card">
             <h2>3. 미확정 부위</h2>
             {draft.unknowns.map((u, i) => (

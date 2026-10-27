@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
 import { compileCostume, type Costume } from '../../src/core/costume.ts';
+import { costumeReviewTargets } from '../../src/core/costume-runs.ts';
+import { costumeCombinationConflicts } from '../../src/core/costume-conflicts.ts';
+import { CostumeStore } from '../../server/costumes.ts';
 
 function example(): Costume {
   return {
@@ -43,6 +46,89 @@ function example(): Costume {
   };
 }
 const files = new Set(['source.jpg', 'back.png']);
+
+it('배타 변형의 존재하지 않는 버전은 저장해도 제출 준비를 통과하지 못한다', () => {
+  const store = new CostumeStore(':memory:');
+  try {
+    const variant = { ...example(), id: 'variant' };
+    store.save(variant, 0);
+    const draft = example();
+    draft.exclusions.push({
+      componentId: 'coat',
+      incompatibleAssetId: 'variant',
+      incompatibleRevision: 2,
+      reason: '교체형',
+    });
+    store.save(draft, 0);
+    expect(store.exclusionErrors(draft).join()).toContain('지정 버전');
+    expect(() => store.prepare(draft.id, 1, files)).toThrow('지정 버전');
+    store.save(variant, 1);
+    expect(store.exclusionErrors(draft)).toEqual([]);
+    expect(store.prepare(draft.id, 1, files).revision).toBe(1);
+  } finally {
+    store.close();
+  }
+});
+
+it('소품의 착용자·부위·해부학적 좌우를 출력과 검수까지 유지한다', () => {
+  const draft = example();
+  const value = {
+    kind: 'body_use' as const,
+    wearer: '인물 A',
+    bodyPart: '손',
+    side: 'right' as const,
+    relation: '손으로 잡음',
+  };
+  draft.constraints.push({ ...draft.constraints[1], id: 'hand', targetId: 'belt', value });
+  const before = structuredClone(draft);
+  const output = compileCostume(draft, files);
+  expect(output.ok).toBe(true);
+  expect(output.prompt).toContain('벨트: 인물 A의 손 (인물의 오른쪽): 손으로 잡음');
+  expect(costumeReviewTargets(draft).find((t) => t.id === 'constraint:hand')?.target).toContain(
+    '인물 A의 손 (인물의 오른쪽)',
+  );
+  expect(draft).toEqual(before);
+  draft.constraints.at(-1)!.value = { ...value, side: 'unknown' };
+  expect(compileCostume(draft, files).errors.join()).toContain('좌우를 결정');
+  draft.constraints.at(-1)!.included = false;
+  draft.constraints.at(-1)!.required = false;
+  expect(compileCostume(draft, files).prompt).not.toContain('인물 A의 손');
+});
+
+it('배타 변형은 지정 버전 또는 모든 버전을 구분하고 일방향 관계도 검사한다', () => {
+  const first = example(),
+    second = { ...example(), id: 'variant', name: '두 번째 변형' };
+  first.exclusions.push({
+    componentId: 'coat',
+    incompatibleAssetId: 'variant',
+    incompatibleName: '두 번째 변형',
+    incompatibleRevision: 2,
+    reason: '외투 교체형',
+  });
+  expect(costumeCombinationConflicts([{ draft: first, revision: 1 }])).toEqual([]);
+  expect(
+    costumeCombinationConflicts([
+      { draft: first, revision: 1 },
+      { draft: second, revision: 1 },
+    ]),
+  ).toEqual([]);
+  expect(
+    costumeCombinationConflicts([
+      { draft: first, revision: 1 },
+      { draft: second, revision: 2 },
+    ]),
+  ).toHaveLength(1);
+  delete first.exclusions[0].incompatibleRevision;
+  expect(
+    costumeCombinationConflicts([
+      { draft: second, revision: 4 },
+      { draft: first, revision: 1 },
+    ]),
+  ).toHaveLength(1);
+  expect(compileCostume(first, files).prompt).not.toContain('두 번째 변형');
+  first.exclusions[0].incompatibleAssetId = first.id;
+  expect(compileCostume(first, files).errors.join()).toContain('같은 세트');
+});
 
 it('참조 순서와 구조 조건을 보존하며 조립이 원본을 바꾸지 않는다', () => {
   const draft = example();

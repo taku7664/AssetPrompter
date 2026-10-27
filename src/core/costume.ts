@@ -15,6 +15,9 @@ const value = z.discriminatedUnion('kind', [
     .strict(),
   z.object({ kind: z.literal('attachment'), otherId: id, relation: text }).strict(),
   z.object({ kind: z.literal('use'), otherId: id, relation: text }).strict(),
+  z
+    .object({ kind: z.literal('body_use'), wearer: text, bodyPart: text, side, relation: text })
+    .strict(),
   z.object({ kind: z.literal('material'), value: text }).strict(),
   z.object({ kind: z.literal('color'), value: text }).strict(),
 ]);
@@ -46,7 +49,17 @@ export const costumeSchema = z
       )
       .max(500),
     exclusions: z
-      .array(z.object({ componentId: id, incompatibleAssetId: id, reason: text }).strict())
+      .array(
+        z
+          .object({
+            componentId: id,
+            incompatibleAssetId: id,
+            reason: text,
+            incompatibleName: text.optional(),
+            incompatibleRevision: z.number().int().positive().optional(),
+          })
+          .strict(),
+      )
       .max(100),
     unknowns: z
       .array(
@@ -163,7 +176,7 @@ export function compileCostume(
       continue;
     }
     const v = c.value;
-    if (v.kind === 'side' && v.side === 'unknown')
+    if ((v.kind === 'side' || v.kind === 'body_use') && v.side === 'unknown')
       errors.push(`${name}: 좌우를 결정하거나 미확정 항목으로 옮기세요.`);
     if (v.kind === 'count' || v.kind === 'side' || v.kind === 'color' || v.kind === 'material') {
       const key = `${c.targetId}:${v.kind}`;
@@ -189,7 +202,9 @@ export function compileCostume(
             ? `${target(v.otherId)} ${layers[v.relation]} 배치`
             : v.kind === 'attachment' || v.kind === 'use'
               ? `${target(v.otherId)}: ${v.relation}`
-              : `${v.kind === 'color' ? '색' : '재질'}: ${v.value}`;
+              : v.kind === 'body_use'
+                ? `${v.wearer}의 ${v.bodyPart} (${sides[v.side]}): ${v.relation}`
+                : `${v.kind === 'color' ? '색' : '재질'}: ${v.value}`;
     const source =
       c.source === 'observed' ? '관찰' : c.source === 'specified' ? '사용자 지정' : '채택한 추정';
     lines.push(`${name}: ${body} (${source}${c.required ? ', 필수' : ''})`);

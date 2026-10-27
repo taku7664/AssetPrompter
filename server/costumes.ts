@@ -69,6 +69,16 @@ export class CostumeStore {
       .prepare('SELECT revision, name FROM costume_versions WHERE id=? ORDER BY revision DESC')
       .all(id);
   }
+  /** 초안의 미완성 연결은 보관하되 제출 전에는 상대 자산·버전의 존재를 확인합니다. */
+  exclusionErrors(draft: Costume) {
+    return draft.exclusions.flatMap((relation) =>
+      this.load(relation.incompatibleAssetId, relation.incompatibleRevision)
+        ? []
+        : [
+            `함께 쓰지 않는 의상 또는 지정 버전을 찾지 못했습니다: ${relation.incompatibleName ?? relation.incompatibleAssetId}${relation.incompatibleRevision ? ` · v${relation.incompatibleRevision}` : ''}`,
+          ],
+    );
+  }
   save(input: Costume, expectedRevision: number) {
     const draft = costumeSchema.parse(input);
     if (!Number.isInteger(expectedRevision) || expectedRevision < 0)
@@ -113,6 +123,8 @@ export class CostumeStore {
     const saved = this.load(id, revision);
     if (!saved) throw new Error('저장한 의상 버전을 찾지 못했습니다.');
     const output = compileCostume(saved.draft, files, maxCharacters);
+    output.errors.push(...this.exclusionErrors(saved.draft));
+    output.ok = output.errors.length === 0;
     if (!output.ok) throw new Error(output.errors.join('\n'));
     const latest = new Map<string, CharacterDecision>();
     for (const row of this.db

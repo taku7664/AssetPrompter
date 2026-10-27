@@ -69,7 +69,10 @@ export function createApp(
     const available = new Set(
       draft.references.filter((r) => images?.path(r.fileId)).map((r) => r.fileId),
     );
-    res.json(compileCostume(draft, available, maxCharacters));
+    const result = compileCostume(draft, available, maxCharacters);
+    result.errors.push(...costumes.exclusionErrors(draft));
+    result.ok = result.errors.length === 0;
+    res.json(result);
   });
   app.get('/api/characters', (_req, res) => res.json(characters.list()));
   app.get('/api/character-runs/:id/decisions', (req, res) =>
