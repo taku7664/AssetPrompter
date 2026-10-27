@@ -24,6 +24,7 @@ export const costumeSchema = z
   .object({
     schemaVersion: z.literal(1),
     retryOf: id.optional(),
+    basedOn: z.object({ costumeId: id, revision: z.number().int().positive() }).strict().optional(),
     id,
     name: text,
     references: z.array(z.object({ id, fileId: id, useFor: text }).strict()).max(100),

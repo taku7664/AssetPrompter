@@ -50,7 +50,7 @@ test('의상 원본·여섯 패널을 저장하고 재열어 제출문과 충돌
   const work = works.find((entry: { name: string }) => entry.name === name);
   const saved = await (await page.request.get(`/api/costumes/${work.id}`)).json();
   const concurrent = await page.request.post('/api/costumes', {
-    data: { ...saved, draft: { ...saved.draft, name: `${name} 다른 창` } },
+    data: { revision: saved.revision, draft: { ...saved.draft, name: `${name} 다른 창` } },
   });
   expect(concurrent.status()).toBe(201);
   await page.getByRole('button', { name: '저장', exact: true }).click();

@@ -40,6 +40,7 @@ export function createApp(
   app.use('/api', costumeRoutes(costumes, images));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/costumes', (_req, res) => res.json(costumes.list()));
+  app.get('/api/costumes/:id/versions', (req, res) => res.json(costumes.versions(req.params.id)));
   app.get('/api/costumes/:id', (req, res) => {
     const revision =
       req.query.revision === undefined

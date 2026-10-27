@@ -5,7 +5,7 @@ import { api, request } from './api.ts';
 import './costume-workspace.css';
 import { CostumeRuns } from './CostumeRuns.tsx';
 
-type Saved = { revision: number; draft: Costume };
+type Saved = { revision: number; latestRevision?: number; draft: Costume };
 type Preview = ReturnType<typeof compileCostume>;
 const panelNames = [
   '상체 앞면',
@@ -43,6 +43,9 @@ function fresh(): Costume {
 export function CostumeWorkspace() {
   const [draft, setDraft] = useState(fresh);
   const [revision, setRevision] = useState(0);
+  const [latestRevision, setLatestRevision] = useState(0);
+  const [versions, setVersions] = useState<{ revision: number; name: string }[]>([]);
+  const historical = revision > 0 && revision < latestRevision;
   const [savedText, setSavedText] = useState(() => JSON.stringify(draft));
   const [past, setPast] = useState<Costume[]>([]);
   const [works, setWorks] = useState<{ id: string; name: string; revision: number }[]>([]);
@@ -79,6 +82,26 @@ export function CostumeWorkspace() {
       .catch((e) => setError(e.message));
   }, []);
   useEffect(() => {
+    if (!revision) {
+      setVersions([]);
+      return;
+    }
+    let cancelled = false;
+    void request<typeof versions>(`/costumes/${encodeURIComponent(draft.id)}/versions`)
+      .then((items) => {
+        if (!cancelled) {
+          setVersions(items);
+          setLatestRevision(items[0]?.revision ?? revision);
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draft.id, revision]);
+  useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -90,14 +113,21 @@ export function CostumeWorkspace() {
   const apply = (saved: Saved) => {
     setDraft(saved.draft);
     setRevision(saved.revision);
+    setLatestRevision(saved.latestRevision ?? saved.revision);
     setSavedText(JSON.stringify(saved.draft));
     setPast([]);
     setPreview(null);
   };
   const save = (copy = false) =>
     run(async () => {
+      if (historical && !copy) throw new Error('과거 버전은 사본으로 저장하세요.');
       const payload = copy
-        ? { ...draft, id: crypto.randomUUID(), name: `${draft.name} · 사본` }
+        ? {
+            ...draft,
+            id: crypto.randomUUID(),
+            name: `${draft.name} · 사본`,
+            ...(revision ? { basedOn: { costumeId: draft.id, revision } } : {}),
+          }
         : draft;
       const saved = await request<Saved>('/costumes', {
         method: 'POST',
@@ -144,6 +174,7 @@ export function CostumeWorkspace() {
             const next = fresh();
             setDraft(next);
             setRevision(0);
+            setLatestRevision(0);
             setSavedText(JSON.stringify(next));
             setPast([]);
             setPreview(null);
@@ -151,7 +182,7 @@ export function CostumeWorkspace() {
         >
           <Plus size={16} />새 의상
         </button>
-        <button disabled={busy} onClick={() => void save()}>
+        <button disabled={busy || historical} onClick={() => void save()}>
           <Save size={16} />
           저장
         </button>
@@ -189,6 +220,32 @@ export function CostumeWorkspace() {
             </option>
           ))}
         </select>
+        {!!revision && (
+          <select
+            aria-label="의상 저장 버전"
+            value={revision}
+            disabled={busy}
+            onChange={(e) => {
+              const selected = Number(e.target.value);
+              if (dirty && !confirm('저장하지 않은 변경을 버리고 선택한 버전을 열까요?')) return;
+              void run(async () => {
+                apply(
+                  await request<Saved>(
+                    `/costumes/${encodeURIComponent(draft.id)}?revision=${selected}`,
+                  ),
+                );
+                setMessage(`버전 ${selected}을 열었습니다.`);
+              });
+            }}
+          >
+            {versions.map((v) => (
+              <option value={v.revision} key={v.revision}>
+                v{v.revision} · {v.name}
+                {v.revision === latestRevision ? ' · 최신' : ''}
+              </option>
+            ))}
+          </select>
+        )}
         <span role="status">
           {busy
             ? '처리 중…'
@@ -200,6 +257,12 @@ export function CostumeWorkspace() {
           {message}
         </span>
       </nav>
+      {historical && (
+        <p role="status" className="costume-history">
+          과거 버전 {revision}을 열었습니다. 최신 버전은 {latestRevision}입니다. 수정한 내용은
+          사본으로 저장하세요. 제출 기록은 선택한 버전을 기준으로 엽니다.
+        </p>
+      )}
       {error && (
         <p role="alert" className="costume-error">
           {error}
@@ -806,6 +869,7 @@ export function CostumeWorkspace() {
             setDraft(next);
             setRevision(0);
             setSavedText('');
+            setLatestRevision(0);
             setPast([]);
             setPreview(null);
             setMessage(

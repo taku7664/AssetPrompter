@@ -53,8 +53,21 @@ export class CostumeStore {
             .prepare('SELECT revision, data FROM costume_versions WHERE id=? AND revision=?')
             .get(id, revision);
     return row
-      ? { revision: Number(row.revision), draft: costumeSchema.parse(JSON.parse(String(row.data))) }
+      ? {
+          revision: Number(row.revision),
+          latestRevision: Number(
+            this.db
+              .prepare('SELECT MAX(revision) AS revision FROM costume_versions WHERE id=?')
+              .get(id)?.revision,
+          ),
+          draft: costumeSchema.parse(JSON.parse(String(row.data))),
+        }
       : null;
+  }
+  versions(id: string) {
+    return this.db
+      .prepare('SELECT revision, name FROM costume_versions WHERE id=? ORDER BY revision DESC')
+      .all(id);
   }
   save(input: Costume, expectedRevision: number) {
     const draft = costumeSchema.parse(input);
@@ -248,6 +261,12 @@ export class CostumeStore {
     const run = this.run(id);
     const saved = run && this.load(run.costumeId, run.revision);
     if (!saved) throw new Error('제출 당시 의상을 찾지 못했습니다.');
-    return { ...saved.draft, id: randomUUID(), name: `${saved.draft.name} · 재시도`, retryOf: id };
+    return {
+      ...saved.draft,
+      id: randomUUID(),
+      name: `${saved.draft.name} · 재시도`,
+      retryOf: id,
+      basedOn: { costumeId: saved.draft.id, revision: saved.revision },
+    };
   }
 }

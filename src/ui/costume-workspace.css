@@ -200,6 +200,12 @@
   color: #ffb6a6;
   overflow-wrap: anywhere;
 }
+.costume-history {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px;
+  line-height: 1.7;
+}
 .costume-app button {
   transition:
     background-color 140ms ease,

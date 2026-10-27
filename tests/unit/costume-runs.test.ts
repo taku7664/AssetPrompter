@@ -50,15 +50,13 @@ it('의상 제출·검수·판정 이력은 목표를 고정하고 실패 후보
     const review: CostumeReviewInput = {
       candidateFileId: candidate,
       note: '모의 검수이며 이미지 품질의 증거가 아님',
-      items: store
-        .targets(run.id)!
-        .map((target) => ({
-          ...target,
-          input: 'present',
-          verdict: 'match',
-          region: '패널',
-          observation: '기능 검사 모의 일치',
-        })),
+      items: store.targets(run.id)!.map((target) => ({
+        ...target,
+        input: 'present',
+        verdict: 'match',
+        region: '패널',
+        observation: '기능 검사 모의 일치',
+      })),
     };
     store.review(run.id, { ...review, items: review.items.slice(1) }, 0);
     expect(() =>
@@ -88,6 +86,7 @@ it('의상 제출·검수·판정 이력은 목표를 고정하고 실패 후보
     const retry = store.retry(run.id);
     expect(retry.name).toBe('의상 시험 · 재시도');
     expect(retry.retryOf).toBe(run.id);
+    expect(retry.basedOn).toEqual({ costumeId: draft.id, revision: 1 });
     expect(retry.references.map((r) => r.fileId)).toEqual([source]);
     store.save(retry, 0);
     retry.references.push({ id: 'bad', fileId: candidate, useFor: '반려 후보' });

@@ -27,6 +27,8 @@ it('빈 초안을 저장하되 제출은 막고 이전 버전과 저장 충돌�
     expect(store.save({ ...draft, name: '오래된 창' }, 1)).toBeNull();
     expect(store.load('case')?.draft.name).toBe('수정한 의상');
     expect(store.load('case', 1)?.draft.name).toBe('미완성 의상');
+    expect(store.load('case', 1)?.latestRevision).toBe(2);
+    expect(store.versions('case').map((v) => v.revision)).toEqual([2, 1]);
     expect(store.list()).toHaveLength(1);
     expect(() => store.save(draft, -1)).toThrow();
   } finally {
