@@ -66,6 +66,16 @@
   object-fit: contain;
   background: var(--bg);
 }
+.scene-review label {
+  margin: 6px 0;
+}
+.scene-review label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+}
+.scene-review fieldset {
+  gap: 10px;
+}
 .scene-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);

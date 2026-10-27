@@ -26,7 +26,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   await page.getByLabel('저장한 장면 열기').selectOption(id);
   await page.locator('summary').filter({ hasText: /^v1 ·/ }).click();
   await page.getByRole('button', { name: '실제 제출·결과 기록 열기' }).click();
-  const dialog = page.getByRole('dialog', { name: '장면 제출·결과 기록' });
+  const dialog = page.locator('dialog[open][aria-label="장면 제출·결과 기록"]');
   await expect(dialog.getByLabel('실제로 보낸 문구')).toHaveValue('');
   await dialog.getByRole('button', { name: '준비한 문구·첨부를 입력 칸에 불러오기' }).click();
   await expect(dialog.getByLabel('실제로 보낸 문구')).toHaveValue(prepared.prompt);
@@ -78,12 +78,67 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   await dialog.getByLabel('결과 메모', { exact: true }).fill('생성 품질 증거가 아닌 UI 검사');
   await dialog.getByRole('button', { name: '결과 기록', exact: true }).click();
   await expect(dialog.getByAltText('결과 후보 1', { exact: true })).toBeVisible();
+  const reviewPanel = dialog.locator('section[aria-label="장면 항목별 검수"]');
+  await expect(reviewPanel.getByLabel('검수 집계')).toContainText('미검수 1');
+  await reviewPanel.getByLabel('실제 입력 전달').selectOption('present');
+  await reviewPanel.getByLabel('이미지 판정').selectOption('mismatch');
+  await reviewPanel
+    .getByLabel('관찰 내용·확인 불가 이유')
+    .fill('기능 검사: 초록 단색이며 목표 장면이 아님');
+  await reviewPanel.getByLabel('다음 시도에서 바꿀 내용').fill('목표 조건 다시 전달');
+  await reviewPanel.getByRole('button', { name: '검수 새 버전 저장' }).click();
+  await expect(reviewPanel.getByRole('status')).toHaveText('검수 1 저장됨');
+  await expect(reviewPanel.getByLabel('검수 집계')).toContainText('결과 불일치 1');
+  await reviewPanel.getByLabel('실제 입력 전달').selectOption('missing');
+  await reviewPanel.getByRole('button', { name: '검수 새 버전 저장' }).click();
+  await expect(reviewPanel.getByRole('status')).toHaveText('검수 2 저장됨');
+  await expect(reviewPanel.getByLabel('검수 집계')).toContainText('입력 누락 1');
+  await reviewPanel.getByLabel('검수 이력', { exact: true }).selectOption('1');
+  await expect(reviewPanel.getByLabel('실제 입력 전달')).toHaveValue('present');
+  await reviewPanel.getByLabel('검수 이력', { exact: true }).selectOption('2');
+  const savedReviews = await (await request.get(`/api/scene-runs/${prepared.id}/reviews`)).json();
+  expect(savedReviews.map((r: { revision: number }) => r.revision)).toEqual([2, 1]);
+  expect(savedReviews[1].items[0].nextChange).toBe('목표 조건 다시 전달');
+  await reviewPanel.getByLabel('검수 메모', { exact: true }).fill('미저장 메모');
+  page.once('dialog', (d) => d.dismiss());
+  await dialog.getByRole('button', { name: '닫기', exact: true }).click();
+  await expect(reviewPanel.getByLabel('검수 메모', { exact: true })).toHaveValue('미저장 메모');
+  page.once('dialog', (d) => d.accept());
+  await reviewPanel.getByLabel('참조 1 · 실제 첨부 1', { exact: true }).check();
+  await expect(reviewPanel.getByLabel('관찰 내용·확인 불가 이유')).toHaveValue('');
+  await expect(reviewPanel.getByAltText('비교 참조 1', { exact: true })).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await reviewPanel.getByRole('button', { name: '최신 검수 다시 읽기' }).click();
+  await expect(reviewPanel.getByLabel('관찰 내용·확인 불가 이유')).toContainText('기능 검사');
+  const { candidateFileId, referenceFileIds, items, note } = savedReviews[0];
+  const otherReview = { candidateFileId, referenceFileIds, items, note };
+  expect(
+    (
+      await request.post(`/api/scene-runs/${prepared.id}/reviews`, {
+        data: { revision: 2, review: otherReview },
+      })
+    ).ok(),
+  ).toBe(true);
+  await reviewPanel.getByLabel('검수 메모', { exact: true }).fill('충돌해도 유지');
+  await reviewPanel.getByRole('button', { name: '검수 새 버전 저장' }).click();
+  await expect(reviewPanel.getByRole('alert')).toContainText('다른 창');
+  await expect(reviewPanel.getByLabel('검수 메모', { exact: true })).toHaveValue('충돌해도 유지');
+  page.once('dialog', (d) => d.accept());
+  await reviewPanel.getByRole('button', { name: '최신 검수 다시 읽기' }).click();
+  await expect(reviewPanel.getByLabel('검수 이력', { exact: true })).toHaveValue('3');
+  await mkdir('docs/validation/scene-review', { recursive: true });
+  await reviewPanel.getByRole('heading').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'docs/validation/scene-review/desktop.png' });
+  await reviewPanel.getByLabel('검수 집계').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'docs/validation/scene-review/desktop-items.png' });
   await mkdir('docs/validation/scene-runs', { recursive: true });
   await dialog.evaluate((el) => {
     el.scrollTop = 0;
   });
   await dialog.screenshot({ path: 'docs/validation/scene-runs/desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });
+  await reviewPanel.getByRole('heading').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'docs/validation/scene-review/mobile.png' });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.screenshot({ path: 'docs/validation/scene-runs/mobile.png' });
   await dialog.evaluate((el) => {
@@ -100,6 +155,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   await page.getByRole('button', { name: '실제 제출·결과 기록 열기' }).click();
   await expect(dialog.getByAltText('결과 후보 1', { exact: true })).toBeVisible();
   await expect(dialog.getByLabel('기록한 실제 제출문')).toHaveText('외부에서 고쳐 보낸 실제 문구');
+  await expect(reviewPanel.getByLabel('실제 입력 전달')).toHaveValue('missing');
   await dialog.getByRole('button', { name: '이 기록에서 재시도 시작' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByLabel('이번 생성 목표')).toHaveValue('준비 당시 목표');

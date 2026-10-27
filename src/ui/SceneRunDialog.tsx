@@ -3,6 +3,7 @@ import type { SceneRun, SceneSubmission } from '../core/scene-runs.ts';
 import type { Scene } from '../core/scene.ts';
 import { Dialog } from './Dialog.tsx';
 import { api, request } from './api.ts';
+import { SceneReviewPanel } from './SceneReviewPanel.tsx';
 
 function ImageList({
   files,
@@ -87,20 +88,23 @@ export function SceneRunDialog({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [reviewDirty, setReviewDirty] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !reviewDirty) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-  const mayDiscard = () => !dirty || confirm('아직 기록하지 않은 입력을 버릴까요?');
+  }, [dirty, reviewDirty]);
+  const mayDiscard = () =>
+    (!dirty && !reviewDirty) || confirm('아직 기록하지 않은 입력을 버릴까요?');
   const close = () => {
-    if (!busy && mayDiscard()) onClose();
+    if (!busy && !reviewBusy && mayDiscard()) onClose();
   };
   const change = (next: SceneSubmission) => {
     setSubmission(next);
@@ -175,7 +179,7 @@ export function SceneRunDialog({
             {error}
           </p>
         )}
-        <fieldset disabled={busy}>
+        <fieldset disabled={busy || reviewBusy}>
           <details>
             <summary>준비 당시 입력과 첨부</summary>
             <pre>{record.prompt}</pre>
@@ -373,6 +377,9 @@ export function SceneRunDialog({
               </>
             )}
           </section>
+          {record.outcome?.status === 'images' && (
+            <SceneReviewPanel record={record} onDirty={setReviewDirty} onBusy={setReviewBusy} />
+          )}
           <section>
             <h3>다음 시도</h3>
             <p className="costume-hint">
