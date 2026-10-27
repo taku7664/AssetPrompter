@@ -1,0 +1,23 @@
+{
+  "tool": "built-in image_gen",
+  "calls": 1,
+  "model": null,
+  "seed": null,
+  "cost": null,
+  "reference": {
+    "path": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+    "sha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d"
+  },
+  "prompt": {
+    "path": "docs/validation/costume-isolation/prompt.txt",
+    "sha256": "e659f067aaf52dcb05deeeaa4e12df897997b55875839739402f2f9c848c93df"
+  },
+  "result": {
+    "path": "docs/validation/costume-isolation/result.png",
+    "sha256": "8d539a114895a35ca801a30f1e87291e5b8c6973fd06ccfef21cf19cd836ea4e"
+  },
+  "adopted": false,
+  "usedForComposition": false,
+  "userDatabaseChanged": false,
+  "verdict": "머리 장식과 머리 윤곽이 남아 분리 기준 미충족"
+}
