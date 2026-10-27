@@ -1,4 +1,5 @@
 import type { CharacterRun } from './character-runs.ts';
+export type ExportRun = Pick<CharacterRun, 'id' | 'revision' | 'prompt' | 'images' | 'submission'>;
 
 const escape = (value: string) =>
   value
@@ -9,7 +10,7 @@ const escape = (value: string) =>
 
 /** 고정된 제출 기록을 오프라인에서 열 수 있게 만듭니다. 파일 누락 시 전체 내보내기를 거부합니다. */
 export function characterExport(
-  run: CharacterRun,
+  run: ExportRun,
   mode: 'prepared' | 'submitted',
   images: ReadonlyMap<string, string>,
 ) {

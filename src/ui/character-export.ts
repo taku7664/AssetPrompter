@@ -1,8 +1,11 @@
-import { characterExport } from '../core/character-export.ts';
-import type { CharacterRun } from '../core/character-runs.ts';
+import { characterExport, type ExportRun } from '../core/character-export.ts';
 
 /** 서버의 원본 바이트를 포함한 단일 HTML 파일을 내려받습니다. 원본 이미지는 변경하지 않습니다. */
-export async function downloadCharacterExport(run: CharacterRun, mode: 'prepared' | 'submitted') {
+export async function downloadCharacterExport(
+  run: ExportRun,
+  mode: 'prepared' | 'submitted',
+  prefix = 'character',
+) {
   const files = mode === 'submitted' ? run.submission?.fileIds : run.images.map((i) => i.fileId);
   if (!files?.length) throw new Error('내보낼 이미지가 없습니다.');
   const images = new Map<string, string>();
@@ -21,7 +24,7 @@ export async function downloadCharacterExport(run: CharacterRun, mode: 'prepared
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `character-${run.id}-${mode}.html`;
+  link.download = `${prefix}-${run.id}-${mode}.html`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

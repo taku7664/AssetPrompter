@@ -23,6 +23,7 @@ const value = z.discriminatedUnion('kind', [
 export const costumeSchema = z
   .object({
     schemaVersion: z.literal(1),
+    retryOf: id.optional(),
     id,
     name: text,
     references: z.array(z.object({ id, fileId: id, useFor: text }).strict()).max(100),

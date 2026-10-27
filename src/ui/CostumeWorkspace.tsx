@@ -3,6 +3,7 @@ import { Plus, Save, Upload, Undo2, Shirt } from 'lucide-react';
 import { type Costume, compileCostume } from '../core/costume.ts';
 import { api, request } from './api.ts';
 import './costume-workspace.css';
+import { CostumeRuns } from './CostumeRuns.tsx';
 
 type Saved = { revision: number; draft: Costume };
 type Preview = ReturnType<typeof compileCostume>;
@@ -50,6 +51,7 @@ export function CostumeWorkspace() {
   const [limit, setLimit] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [showRuns, setShowRuns] = useState(false);
   const [error, setError] = useState('');
   const dirty = JSON.stringify(draft) !== savedText;
   const currentPreview = previewText === JSON.stringify([draft, limit]);
@@ -132,6 +134,9 @@ export function CostumeWorkspace() {
         <a href="/">캐릭터 작업실</a>
       </header>
       <nav className="costume-toolbar" aria-label="의상 작업">
+        <button disabled={busy || dirty || !revision} onClick={() => setShowRuns(true)}>
+          의상 제출·결과 기록
+        </button>
         <button
           disabled={busy}
           onClick={() => {
@@ -790,6 +795,25 @@ export function CostumeWorkspace() {
           </p>
         </aside>
       </fieldset>
+      {showRuns && (
+        <CostumeRuns
+          costumeId={draft.id}
+          revision={revision}
+          maxCharacters={limit ? Number(limit) : undefined}
+          onClose={() => setShowRuns(false)}
+          onRetry={(next) => {
+            setShowRuns(false);
+            setDraft(next);
+            setRevision(0);
+            setSavedText('');
+            setPast([]);
+            setPreview(null);
+            setMessage(
+              '제출 당시 설정을 새 의상 작업으로 복사했습니다. 후보는 자동 첨부하지 않았습니다.',
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

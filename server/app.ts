@@ -6,6 +6,7 @@ import type { ImageStore } from './images.ts';
 import { presetPayloadSchema } from '../src/core/presets.ts';
 import { CharacterStore } from './characters.ts';
 import { CostumeStore } from './costumes.ts';
+import { costumeRoutes } from './costume-routes.ts';
 import { costumeSchema, compileCostume } from '../src/core/costume.ts';
 import { outcomeSchema, submissionSchema } from '../src/core/character-runs.ts';
 import { characterReviewSchema } from '../src/core/character-review.ts';
@@ -36,6 +37,7 @@ export function createApp(
     next();
   });
   app.use(express.json({ limit: '8mb' }));
+  app.use('/api', costumeRoutes(costumes, images));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/costumes', (_req, res) => res.json(costumes.list()));
   app.get('/api/costumes/:id', (req, res) => {
@@ -52,13 +54,11 @@ export function createApp(
       .strict()
       .parse(req.body);
     const saved = costumes.save(draft, revision);
-    res
-      .status(saved ? 201 : 409)
-      .json(
-        saved ?? {
-          error: '다른 창에서 저장했습니다. 사본으로 저장하거나 최신 작업을 다시 여세요.',
-        },
-      );
+    res.status(saved ? 201 : 409).json(
+      saved ?? {
+        error: '다른 창에서 저장했습니다. 사본으로 저장하거나 최신 작업을 다시 여세요.',
+      },
+    );
   });
   app.post('/api/costume-preview', (req, res) => {
     const { draft, maxCharacters } = z

@@ -3,6 +3,91 @@
   margin: auto;
   padding: 24px;
 }
+.dialog:has(.costume-runs) {
+  width: min(1180px, calc(100vw - 32px));
+}
+.dialog:has(.costume-runs) .dialog-head {
+  position: sticky;
+  top: -22px;
+  z-index: 2;
+  background: var(--panel);
+  padding: 12px 0;
+}
+.costume-runs,
+.costume-runs fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.costume-runs fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+}
+.costume-runs label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.costume-runs input,
+.costume-runs select,
+.costume-runs textarea {
+  min-width: 0;
+  width: 100%;
+}
+.costume-runs textarea {
+  min-height: 90px;
+}
+.costume-runs pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+}
+.costume-run-thumb {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+.costume-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.costume-compare figure {
+  margin: 0;
+  min-width: 0;
+}
+.costume-compare img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  background: var(--bg);
+}
+.costume-compare figcaption {
+  font-size: 12px;
+  color: var(--muted);
+}
+.costume-target {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.costume-runs button,
+.costume-runs p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .costume-compare {
+    grid-template-columns: 1fr;
+  }
+  .costume-target {
+    flex-direction: column;
+  }
+}
 .costume-header,
 .costume-header > div,
 .costume-toolbar,
