@@ -2,9 +2,10 @@ import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
 import { workSchema } from '../src/core/model.ts';
 import { Store } from './store.ts';
+import type { ImageStore } from './images.ts';
 
 /** 다른 웹사이트가 로컬 저장 API를 호출하지 못하게 동일 출처만 허용합니다. */
-export function createApp(store = new Store(':memory:')) {
+export function createApp(store = new Store(':memory:'), images?: ImageStore) {
   const app = express();
   app.locals.store = store;
   app.disable('x-powered-by');
@@ -18,6 +19,42 @@ export function createApp(store = new Store(':memory:')) {
   });
   app.use(express.json({ limit: '8mb' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  app.post(
+    '/api/images',
+    express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '20mb' }),
+    (req, res) => {
+      if (!images) {
+        res.status(503).json({ error: '이미지 저장소가 연결되지 않았습니다.' });
+        return;
+      }
+      if (!Buffer.isBuffer(req.body)) {
+        res.status(415).json({ error: 'PNG·JPEG·WebP 이미지를 선택하세요.' });
+        return;
+      }
+      try {
+        res.json(
+          images.save(
+            req.body,
+            decodeURIComponent(String(req.headers['x-file-name'] ?? '참조 이미지')),
+          ),
+        );
+      } catch (error) {
+        res.status(400).json({
+          error: error instanceof Error ? error.message : '이미지를 등록하지 못했습니다.',
+        });
+      }
+    },
+  );
+  app.get('/api/images/:fileId', (req, res) => {
+    const path = images?.path(req.params.fileId);
+    if (!path) {
+      res.status(404).json({ error: '참조 이미지 파일을 찾지 못했습니다.' });
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // 저장 경로에 .cache 같은 폴더가 있어도 검증한 이미지 파일은 열 수 있어야 합니다.
+    res.sendFile(path, { dotfiles: 'allow' });
+  });
   app.get('/api/draft', (_req, res) => res.json(store.getDraft()));
   app.put('/api/draft', (req, res) => {
     const { work, revision } = z
@@ -47,6 +84,10 @@ export function createApp(store = new Store(':memory:')) {
     res.json({ ok: true });
   });
   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (error?.type === 'entity.too.large') {
+      res.status(413).json({ error: '등록 가능한 파일 또는 문서 크기를 넘었습니다.' });
+      return;
+    }
     if (error instanceof z.ZodError) {
       res.status(400).json({ error: `입력을 확인하세요: ${error.issues[0]?.message}` });
       return;

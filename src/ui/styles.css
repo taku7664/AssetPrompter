@@ -673,3 +673,201 @@ p {
     max-width: 130px;
   }
 }
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px dashed #65837a;
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+.file-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.file-button:focus-within {
+  outline: 2px solid #b1d6f5;
+}
+.file-button.busy {
+  opacity: 0.5;
+}
+.reference-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.reference-strip button {
+  position: relative;
+  padding: 3px;
+  width: 62px;
+  height: 62px;
+  flex-shrink: 0;
+}
+.reference-strip button.active {
+  border-color: var(--accent);
+}
+.reference-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reference-strip span {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 1px 4px;
+  background: #13211ed9;
+  font-size: 10px;
+}
+.reference-preview {
+  display: block;
+  width: 100%;
+  height: 190px;
+  padding: 0;
+  background: #101b21;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 12px;
+}
+.reference-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.reference-preview > span {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #19282ede;
+  padding: 5px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+.zoom-image {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  margin: 0 auto 12px;
+  object-fit: contain;
+}
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.panel details {
+  margin: 12px 0;
+}
+.panel summary,
+.dialog summary {
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  padding-bottom: 10px;
+}
+.binding-list > div {
+  position: relative;
+  padding: 9px 30px 6px 10px;
+  background: var(--bg);
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+.binding-list strong {
+  font-size: 12px;
+  color: var(--accent);
+}
+.binding-list p {
+  font-size: 11px;
+  margin: 5px 0;
+}
+.binding-list button {
+  position: absolute;
+  right: 2px;
+  top: 3px;
+}
+.scope-checkboxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.scope-checkboxes label,
+.radio-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.text-link {
+  color: var(--accent);
+  font-size: 12px;
+  margin-left: 12px;
+}
+.import-tags {
+  display: grid;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 12px 0;
+  gap: 5px;
+}
+.import-tags label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  background: var(--bg);
+  font-size: 13px;
+  border-radius: 4px;
+}
+.import-tags small {
+  color: var(--muted);
+  margin-left: auto;
+}
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+.warning-text {
+  color: #f3d196;
+  font-size: 12px;
+}
+.group-note {
+  background: var(--bg);
+  padding: 9px;
+  margin: 10px 0;
+  border-radius: 5px;
+}
+.group-note textarea {
+  width: 100%;
+  margin: 7px 0;
+}
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.remainder-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.remainder-line span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}

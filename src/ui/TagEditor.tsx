@@ -22,11 +22,10 @@ import {
   Tag as TagIcon,
   Trash2,
 } from 'lucide-react';
-import { GROUPS, groupLabel, type GroupId } from '../core/groups.ts';
+import { GROUPS, type GroupId } from '../core/groups.ts';
 import { insertTags, moveTags, nudgeTags, selectRange } from '../core/edit.ts';
 import { lookup, matchesTag, searchDictionary } from '../core/dictionary.ts';
 import { makeTag, type DictionaryEntry, type Tag, type Work } from '../core/model.ts';
-import { previewImport } from '../core/import.ts';
 import {
   isTextEditing,
   readClipboard,
@@ -46,7 +45,7 @@ interface Props {
   undo: () => void;
   redo: () => void;
   notify: (message: string) => void;
-  onImport?: (text: string, group: GroupId) => void;
+  onImport: (text: string, group: GroupId) => void;
 }
 export const MOVE_MIME = 'application/x-assetprompter-move';
 export function draggedIds(data: DataTransfer, workId: string): string[] {
@@ -83,7 +82,6 @@ export function TagEditor({
   const [moveGroup, setMoveGroup] = useState<GroupId | ''>('');
   const [moveTarget, setMoveTarget] = useState('');
   const [help, setHelp] = useState(false);
-  const [paste, setPaste] = useState<string | null>(null);
   const [context, setContext] = useState<{ x: number; y: number } | null>(null);
   const anchor = useRef<string | null>(null);
   const selectedSet = new Set(selected);
@@ -95,8 +93,6 @@ export function TagEditor({
   const visibleIds = visible.map((tag) => tag.id);
   const selection = work.tags.filter((tag) => selectedSet.has(tag.id));
   const hits = searchDictionary(query, work.dictionary);
-  const preview =
-    paste === null ? null : previewImport(paste, targetId, filter || 'unc', work.dictionary);
 
   function select(id: string, shift = false, toggle = false) {
     if (shift) {
@@ -131,8 +127,7 @@ export function TagEditor({
       setQuery('');
       notify(`${result.ids.length}개 태그를 붙였습니다`);
     } else if (text.trim()) {
-      if (onImport) onImport(text, filter || 'unc');
-      else setPaste(text);
+      onImport(text, filter || 'unc');
     } else notify('클립보드에 붙여넣을 태그가 없습니다');
   }
   async function copy(cut = false) {
@@ -338,7 +333,7 @@ export function TagEditor({
           <Plus size={15} />
           태그 추가
         </button>
-        <button onClick={() => (onImport ? onImport('', filter || 'unc') : setPaste(''))}>
+        <button onClick={() => onImport('', filter || 'unc')}>
           <ClipboardPaste size={15} />
           텍스트 붙여넣기
         </button>
@@ -697,49 +692,6 @@ export function TagEditor({
             <dd>삭제 / 되돌리기 / 다시 하기</dd>
           </dl>
           <p className="muted">입력 칸에서는 일반적인 글자 편집 단축키가 동작합니다.</p>
-        </Dialog>
-      )}
-      {paste !== null && preview && (
-        <Dialog title="태그 붙여넣기" onClose={() => setPaste(null)}>
-          <label className="field">
-            태그 또는 추출 응답
-            <textarea
-              autoFocus
-              rows={8}
-              value={paste}
-              onChange={(event) => setPaste(event.target.value)}
-            />
-          </label>
-          <p>
-            {preview.tags.length}개 태그 · 설명 {preview.notes.length}개 · 미확정{' '}
-            {preview.unknowns.length}개 · 읽지 못한 내용 {preview.unprocessed.length}개
-          </p>
-          <div className="preview-chips">
-            {preview.tags.map((tag) => (
-              <span key={tag.id}>
-                {tag.text} <small>{groupLabel(tag.group)}</small>
-              </span>
-            ))}
-          </div>
-          {[...preview.notes, ...preview.unknowns, ...preview.unprocessed].length > 0 && (
-            <pre className="import-remainder">
-              {[...preview.notes, ...preview.unknowns, ...preview.unprocessed].join('\n')}
-            </pre>
-          )}
-          <button
-            className="primary"
-            disabled={!preview.tags.length}
-            onClick={() => {
-              change((current) => ({ ...current, tags: [...current.tags, ...preview.tags] }));
-              onSelect(preview.tags.map((tag) => tag.id));
-              setPaste(null);
-            }}
-          >
-            태그 추가
-          </button>
-          <p className="muted">
-            원문과 설명 보관은 참조 가져오기 단계에서 연결합니다. 지금은 태그만 추가합니다.
-          </p>
         </Dialog>
       )}
     </section>

@@ -44,6 +44,46 @@ export const dictionarySchema = z.object({
   slot: z.string().max(100),
 });
 export type DictionaryEntry = z.infer<typeof dictionarySchema>;
+export const imageSchema = z.object({
+  id,
+  name: z.string().min(1).max(300),
+  fileId: z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/),
+  mime: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  kind: z.enum(['source', 'candidate', 'adopted']),
+  sourceNote: z.string().max(5000),
+});
+export type ReferenceImage = z.infer<typeof imageSchema>;
+export const bindingSchema = z.object({
+  id,
+  imageId: id,
+  targetId: id,
+  group: groupSchema,
+  scope: shortText,
+  ignore: shortText,
+});
+export type Binding = z.infer<typeof bindingSchema>;
+export const noteSchema = z.object({
+  id,
+  targetId: id,
+  group: groupSchema,
+  text: z.string().max(5000),
+  enabled: z.boolean(),
+  required: z.boolean(),
+});
+export type GroupNote = z.infer<typeof noteSchema>;
+export const importSchema = z.object({
+  id,
+  targetId: id,
+  imageId: z.string().max(100),
+  raw: z.string().max(100000),
+  notes: z.array(shortText),
+  unknowns: z.array(shortText),
+  unprocessed: z.array(z.string().max(20000)),
+  tagIds: z.array(id),
+  createdAt: z.string(),
+});
 export const workSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -53,6 +93,10 @@ export const workSchema = z
     targets: z.array(targetSchema).min(1).max(100),
     tags: z.array(tagSchema).max(10000),
     dictionary: z.array(dictionarySchema).max(10000),
+    images: z.array(imageSchema).max(500).default([]),
+    bindings: z.array(bindingSchema).max(2000).default([]),
+    groupNotes: z.array(noteSchema).max(1000).default([]),
+    imports: z.array(importSchema).max(1000).default([]),
   })
   .superRefine((work, ctx) => {
     const targetIds = new Set(work.targets.map((target) => target.id));
@@ -77,6 +121,10 @@ export function newWork(): Work {
     targets: [{ id: 'scene', name: '장면', kind: 'scene' }],
     tags: [],
     dictionary: [],
+    images: [],
+    bindings: [],
+    groupNotes: [],
+    imports: [],
   };
 }
 

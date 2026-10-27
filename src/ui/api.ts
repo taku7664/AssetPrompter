@@ -1,4 +1,4 @@
-import type { Work } from '../core/model.ts';
+import type { ReferenceImage, Work } from '../core/model.ts';
 
 export class ApiError extends Error {
   constructor(
@@ -19,6 +19,17 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 export const api = {
+  upload: async (file: File): Promise<ReferenceImage> => {
+    const response = await fetch('/api/images', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type, 'X-File-Name': encodeURIComponent(file.name) },
+      body: file,
+    });
+    const body = await response.json();
+    if (!response.ok)
+      throw new ApiError(body.error ?? '이미지를 등록하지 못했습니다.', response.status);
+    return body as ReferenceImage;
+  },
   draft: () => request<{ work: Work; revision: number }>('/draft'),
   saveDraft: (work: Work, revision: number) =>
     request<{ revision: number }>('/draft', {

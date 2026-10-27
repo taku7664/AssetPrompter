@@ -3,7 +3,6 @@ import {
   Copy,
   FilePlus2,
   FolderOpen,
-  Images,
   Layers3,
   Plus,
   Redo2,
@@ -20,6 +19,10 @@ import { Dialog } from './Dialog.tsx';
 import { draggedIds, TagEditor } from './TagEditor.tsx';
 import { TagDetails } from './TagDetails.tsx';
 import { useWorkspace } from './useWorkspace.ts';
+import { ImportDialog } from './ImportDialog.tsx';
+import { ReferencePanel } from './ReferencePanel.tsx';
+import { GroupNotes } from './GroupNotes.tsx';
+import type { GroupId } from '../core/groups.ts';
 
 export function App() {
   const workspace = useWorkspace();
@@ -27,6 +30,11 @@ export function App() {
   const [targetId, setTargetId] = useState('scene');
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState('');
+  const [importing, setImporting] = useState<{
+    text: string;
+    group: GroupId;
+    imageId: string;
+  } | null>(null);
   const [dialog, setDialog] = useState<'open' | 'rename' | 'save-as' | 'target' | 'goal' | null>(
     null,
   );
@@ -236,6 +244,7 @@ export function App() {
               undo={undo}
               redo={redo}
               notify={notify}
+              onImport={(text, group) => setImporting({ text, group, imageId: '' })}
             />
             <aside className="side-panel">
               {tag && (
@@ -255,16 +264,14 @@ export function App() {
                   />
                 </section>
               )}
-              <section className="panel">
-                <div className="panel-title">
-                  <Images size={18} />
-                  <h2>참조 이미지</h2>
-                </div>
-                <p className="muted">
-                  얼굴, 의상, 포즈처럼 이미지에서 가져올 부분을 연결합니다. 참조 등록은 다음 작업
-                  단위에서 연결합니다.
-                </p>
-              </section>
+              <ReferencePanel
+                work={work}
+                targetId={activeTarget}
+                change={change}
+                notify={notify}
+                onImport={(imageId) => setImporting({ text: '', group: 'unc', imageId })}
+              />
+              <GroupNotes work={work} targetId={activeTarget} change={change} />
               <section className="panel">
                 <div className="panel-title">
                   <WandSparkles size={18} />
@@ -299,6 +306,23 @@ export function App() {
         </>
       )}
       <footer className="app-footer">기준은 유지하고, 이번에 바꿀 조건만 분명하게.</footer>
+      {importing && work && (
+        <ImportDialog
+          work={work}
+          targetId={activeTarget}
+          initial={importing.text}
+          group={importing.group}
+          imageId={importing.imageId}
+          onClose={() => setImporting(null)}
+          onApply={(next, ids) => {
+            change(next);
+            setTargetId(next.imports.at(-1)!.targetId);
+            setSelected(ids);
+            setImporting(null);
+            notify(`${ids.length}개 태그와 추출 원문을 보관했습니다`);
+          }}
+        />
+      )}
       {message && (
         <div className="toast" role="status">
           <span>{message}</span>
