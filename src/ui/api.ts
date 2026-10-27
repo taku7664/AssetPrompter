@@ -1,0 +1,32 @@
+import type { Work } from '../core/model.ts';
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
+  });
+  const body = await response.json();
+  if (!response.ok)
+    throw new ApiError(body.error ?? '요청을 처리하지 못했습니다.', response.status);
+  return body as T;
+}
+export const api = {
+  draft: () => request<{ work: Work; revision: number }>('/draft'),
+  saveDraft: (work: Work, revision: number) =>
+    request<{ revision: number }>('/draft', {
+      method: 'PUT',
+      body: JSON.stringify({ work, revision }),
+    }),
+  list: () => request<{ id: string; name: string; updatedAt: string }[]>('/works'),
+  load: (id: string) => request<Work>(`/works/${encodeURIComponent(id)}`),
+  save: (work: Work) =>
+    request<{ ok: boolean }>('/works', { method: 'POST', body: JSON.stringify(work) }),
+};
