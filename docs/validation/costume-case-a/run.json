@@ -1,0 +1,28 @@
+{
+  "source": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+  "sourceSha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d",
+  "promptSha256": "308c152ccd5f230f32787976ed5b582a29a85c912e7d2cff9a2f9b7c3dce84e6",
+  "characters": 790,
+  "bytes": 1801,
+  "previousPrompt": {
+    "path": "old/temp/helper/costume-props/cowgirl-samurai-ri-20260927/helper-output/RI.prompt.txt",
+    "characters": 3005,
+    "bytes": 4451
+  },
+  "excluded": [],
+  "compilerErrors": [],
+  "tool": "built-in image_gen",
+  "model": "tool did not expose model identity",
+  "status": "candidate_not_adopted",
+  "candidate": "candidate-01.png",
+  "candidateSha256": "f40ee720dcff44304ee91dfc53c00098e3a62fd1daee08029fecf8be4993e04d",
+  "generationCalls": 1,
+  "verification": {
+    "compilerOk": true,
+    "replayedPromptIdentical": true,
+    "requiredConditions": 5,
+    "partialReviewItems": 3,
+    "acceptanceBlocked": true,
+    "acceptanceIssues": 26
+  }
+}

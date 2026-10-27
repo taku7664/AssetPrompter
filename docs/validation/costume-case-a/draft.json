@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "id": "costume-case-a-20261027",
+  "name": "기존 의상 사례 A 경량 입력 시험",
+  "references": [
+    {
+      "id": "source",
+      "fileId": "reference-01.png",
+      "useFor": "동일 의상의 정면·측면·후면과 별도 검·소매 그림. 보이는 형태·무늬·끈·스트랩·버클·색을 유지하세요. 얼굴·헤어는 제외합니다."
+    }
+  ],
+  "components": [
+    {
+      "id": "top",
+      "name": "흰색·회색 무늬 상의"
+    },
+    {
+      "id": "corset",
+      "name": "검정 코르셋과 붉은 끈"
+    },
+    {
+      "id": "swords",
+      "name": "허리의 검"
+    },
+    {
+      "id": "holsters",
+      "name": "허벅지 홀스터"
+    },
+    {
+      "id": "gloves",
+      "name": "갈색 장갑"
+    },
+    {
+      "id": "pants",
+      "name": "푸른 하의"
+    },
+    {
+      "id": "boots",
+      "name": "갈색 다리 장비와 금속 앞코 신발"
+    },
+    {
+      "id": "hat",
+      "name": "갈색 모자"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "sword-count",
+      "targetId": "swords",
+      "value": {
+        "kind": "count",
+        "count": 2
+      },
+      "source": "observed",
+      "evidence": [
+        {
+          "referenceId": "source",
+          "region": "정면·후면 허리의 손잡이 두 개"
+        }
+      ],
+      "accepted": false,
+      "included": true,
+      "required": true
+    },
+    {
+      "id": "sword-side",
+      "targetId": "swords",
+      "value": {
+        "kind": "side",
+        "side": "bilateral"
+      },
+      "source": "observed",
+      "evidence": [
+        {
+          "referenceId": "source",
+          "region": "정면·후면 허리 양쪽"
+        }
+      ],
+      "accepted": false,
+      "included": true,
+      "required": true
+    },
+    {
+      "id": "holster-count",
+      "targetId": "holsters",
+      "value": {
+        "kind": "count",
+        "count": 2
+      },
+      "source": "observed",
+      "evidence": [
+        {
+          "referenceId": "source",
+          "region": "정면·후면 허벅지 양쪽"
+        }
+      ],
+      "accepted": false,
+      "included": true,
+      "required": true
+    },
+    {
+      "id": "holster-side",
+      "targetId": "holsters",
+      "value": {
+        "kind": "side",
+        "side": "bilateral"
+      },
+      "source": "observed",
+      "evidence": [
+        {
+          "referenceId": "source",
+          "region": "정면·후면 허벅지 양쪽"
+        }
+      ],
+      "accepted": false,
+      "included": true,
+      "required": true
+    },
+    {
+      "id": "corset-layer",
+      "targetId": "corset",
+      "value": {
+        "kind": "layer",
+        "otherId": "top",
+        "relation": "outside"
+      },
+      "source": "observed",
+      "evidence": [
+        {
+          "referenceId": "source",
+          "region": "정면·측면·후면 상의 위 코르셋"
+        }
+      ],
+      "accepted": false,
+      "included": true,
+      "required": true
+    }
+  ],
+  "exclusions": [],
+  "unknowns": [
+    {
+      "id": "hidden-mount",
+      "targetId": "swords",
+      "reason": "옷에 가려진 검의 고정 장치 내부는 확인되지 않음. 보이는 착용 관계만 표현",
+      "action": "do-not-infer"
+    },
+    {
+      "id": "hidden-inside",
+      "targetId": "top",
+      "reason": "상의의 안쪽 봉제와 벗겨 펼친 형상은 확인되지 않음. 착용 상태 외형만 표현",
+      "action": "do-not-infer"
+    }
+  ],
+  "panels": [
+    {
+      "title": "상체 앞면",
+      "componentIds": [
+        "top",
+        "corset"
+      ],
+      "unknownIds": []
+    },
+    {
+      "title": "상체 뒷면",
+      "componentIds": [
+        "top",
+        "corset"
+      ],
+      "unknownIds": []
+    },
+    {
+      "title": "허리·장비의 착용 관계",
+      "componentIds": [
+        "corset",
+        "swords",
+        "holsters"
+      ],
+      "unknownIds": []
+    },
+    {
+      "title": "팔·장갑, 좌우 한 쌍만",
+      "componentIds": [
+        "top",
+        "gloves"
+      ],
+      "unknownIds": []
+    },
+    {
+      "title": "하의·다리·신발의 앞뒤 상세",
+      "componentIds": [
+        "pants",
+        "boots",
+        "holsters"
+      ],
+      "unknownIds": []
+    },
+    {
+      "title": "원본 별도 그림의 검 한 자루와 보이는 모자 외형. 내부나 분해 구조는 그리지 않음",
+      "componentIds": [
+        "swords",
+        "hat"
+      ],
+      "unknownIds": []
+    }
+  ]
+}

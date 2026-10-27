@@ -1,0 +1,30 @@
+{
+  "candidateFileId": "f40ee720dcff44304ee91dfc53c00098e3a62fd1daee08029fecf8be4993e04d.png",
+  "items": [
+    {
+      "id": "panel:0:detail",
+      "target": "1번 상체 앞면: 원본의 색·재질·문양·버클·리벳·스트랩·봉제선·여밈 보존",
+      "input": "present",
+      "verdict": "mismatch",
+      "region": "위 왼쪽 상완 띠와 상의",
+      "observation": "상완 띠에 원본에서 보이지 않는 큰 은색 장식이 추가됐고 회색 무늬가 달라짐"
+    },
+    {
+      "id": "panel:1:detail",
+      "target": "2번 상체 뒷면: 원본의 색·재질·문양·버클·리벳·스트랩·봉제선·여밈 보존",
+      "input": "present",
+      "verdict": "mismatch",
+      "region": "위 가운데 상완 띠와 상의",
+      "observation": "상완 띠에 큰 은색 장식이 추가됐고 등판 무늬가 달라짐"
+    },
+    {
+      "id": "panel:3:detail",
+      "target": "4번 팔·장갑, 좌우 한 쌍만: 원본의 색·재질·문양·버클·리벳·스트랩·봉제선·여밈 보존",
+      "input": "present",
+      "verdict": "mismatch",
+      "region": "아래 왼쪽 상완 띠",
+      "observation": "좌우 상완 띠에 원본에서 보이지 않는 큰 은색 장식이 추가됨"
+    }
+  ],
+  "note": "직접 확인한 불일치 세 항목만 구조화한 부분 검수. 전체 합격 검수가 아님"
+}
