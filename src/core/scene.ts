@@ -61,7 +61,16 @@ export const sceneSchema = z
             revision,
             confirmedOriginals: z.boolean(),
             references: z
-              .array(z.object({ imageId: id, role: text, ignore: z.string().max(5000) }).strict())
+              .array(
+                z
+                  .object({
+                    imageId: id,
+                    role: text,
+                    ignore: z.string().max(5000),
+                    included: z.boolean().optional(),
+                  })
+                  .strict(),
+              )
               .min(1)
               .max(100),
           })

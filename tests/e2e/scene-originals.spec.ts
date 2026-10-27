@@ -96,6 +96,17 @@ test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취
     'src',
     `/api/images/${fileIds[1]}`,
   );
+  await originals.getByLabel('원본 1 참조 2 제출', { exact: true }).uncheck();
+  await expect(confirmed).not.toBeChecked();
+  await confirmed.check();
+  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('첨부에서 제외');
+  await originals.getByLabel('원본 1 참조 1 제출', { exact: true }).uncheck();
+  await confirmed.check();
+  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('하나 이상');
+  await originals.getByLabel('원본 1 참조 2 제출', { exact: true }).check();
+  await confirmed.check();
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 1 저장됨');
   const saved = (await (await request.get('/api/scenes')).json()).find(
@@ -106,17 +117,26 @@ test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취
   await expect(page.getByRole('status')).toContainText('제출 준비 기록');
   const runs = await (await request.get(`/api/scenes/${saved.id}/runs`)).json();
   expect(runs[0].snapshot.mode).toBe('original_trial');
-  expect(runs[0].images.map((r: { fileId: string }) => r.fileId)).toEqual([fileIds[1], fileIds[0]]);
-  expect(runs[0].prompt).toContain('이미지 2 왼쪽 볼');
+  expect(runs[0].images.map((r: { fileId: string }) => r.fileId)).toEqual([fileIds[0]]);
+  expect(runs[0].prompt).toContain('이미지 1 왼쪽 볼');
+  expect(
+    runs[0].report.some(
+      (r: { conditionId: string; status: string }) =>
+        r.conditionId === 'reference:back' && r.status === 'excluded',
+    ),
+  ).toBe(true);
   expect(runs[0].prompt).not.toContain('검수된');
   const html = await (
     await request.get(`/api/scene-runs/${runs[0].id}/export?mode=prepared`)
   ).text();
   expect(html).toContain('<h1>원본 시험 ·');
+  expect(html).toContain(fileIds[0]);
+  expect(html).not.toContain(fileIds[1]);
   await page.reload();
   await page.getByLabel('저장한 장면 열기').selectOption(saved.id);
   await expect(page.getByLabel('조합 방식')).toHaveValue('original_trial');
   await expect(confirmed).toBeChecked();
+  await expect(originals.getByLabel('원본 1 참조 1 제출', { exact: true })).not.toBeChecked();
   await mkdir('docs/validation/scene-originals', { recursive: true });
   await originals.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'docs/validation/scene-originals/desktop.png' });

@@ -78,6 +78,13 @@ export function compileScene(
   for (const id of order) {
     const asset = assets.find((a) => a.selectionId === id)!;
     if (asset.originalReferences) {
+      for (const imageId of asset.omittedOriginalReferences ?? [])
+        report.push({
+          selectionId: id,
+          conditionId: `reference:${imageId}`,
+          status: 'excluded',
+          reason: '사용자가 원본 첨부에서 제외함. 저장한 근거는 유지',
+        });
       const mapping: Record<string, number> = {};
       for (const ref of asset.originalReferences) {
         const role = `${subject(asset.subjectId)}의 ${asset.kind === 'character' ? '캐릭터' : '의상'} 원본: ${ref.role}`;
@@ -170,7 +177,15 @@ export function compileScene(
         })),
       );
     } else {
-      const result = compileCostume(asset.draft, availableFiles, undefined, 'scene');
+      const result = compileCostume(
+        asset.draft,
+        availableFiles,
+        undefined,
+        'scene',
+        asset.originalReferences
+          ? new Set(asset.originalReferences.map((r) => r.imageId))
+          : undefined,
+      );
       errors.push(...result.errors.map((e) => `${asset.selectionId}: ${e}`));
       lines.push(...result.conditions.map((c) => c.text));
       for (const condition of result.conditions)

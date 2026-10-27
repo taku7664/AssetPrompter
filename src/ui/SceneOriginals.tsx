@@ -42,7 +42,7 @@ export function SceneOriginals({
     <section className="costume-card" aria-label="원본 시험 선택">
       <h2>원본 시험 · 자료와 적용 범위</h2>
       <p>
-        기준 제작·검수를 마친 작업이 아닙니다. 현재는 선택한 저장 버전의 참조 전체를 확인합니다.
+        기준 제작·검수를 마친 작업이 아닙니다. 제출할 원본 이미지를 선택하고 적용 범위를 확인하세요.
         생성 결과로 기록한 파일은 사용할 수 없으며 최종 제출 전에 서버가 다시 검사합니다.
       </p>
       <label>
@@ -169,6 +169,27 @@ export function SceneOriginals({
                 });
               return (
                 <div key={ref.imageId}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label={`원본 ${index + 1} 참조 ${refIndex + 1} 제출`}
+                      checked={ref.included !== false}
+                      onChange={(e) =>
+                        change((n) => {
+                          const p = n.originalAssets!.find((p) => p.id === id)!;
+                          p.references[refIndex].included = e.target.checked;
+                          p.confirmedOriginals = false;
+                        })
+                      }
+                    />
+                    이 원본 이미지를 제출
+                  </label>
+                  {ref.included === false && (
+                    <p className="costume-hint">
+                      첨부에서 제외합니다. 근거와 작성한 범위는 보관하며 이미지 전달 조건이 남아
+                      있으면 제출을 막습니다.
+                    </p>
+                  )}
                   {file ? (
                     <a href={`/api/images/${file}`} target="_blank" rel="noreferrer">
                       <img

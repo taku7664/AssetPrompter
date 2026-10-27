@@ -13,6 +13,12 @@ it('장면 조건은 디테일 패널 제작 지시를 제외하되 파일·필�
   expect(result.ok).toBe(true);
   expect(result.prompt).not.toContain('3열×2행');
   expect(result.conditions.some((c) => c.id === 'count')).toBe(true);
+  draft.references.push({ id: 'unused', fileId: 'missing.png', useFor: '이번에 쓰지 않는 후면' });
+  const partial = compileCostume(draft, files, undefined, 'scene', new Set(['front']));
+  expect(partial.ok).toBe(true);
+  expect(partial.conditions).toEqual(result.conditions);
+  expect(partial.images.map((r) => r.id)).toEqual(['front']);
+  expect(compileCostume(draft, files, undefined, 'scene').ok).toBe(false);
   expect(compileCostume(draft, new Set(), undefined, 'scene').errors.join()).toContain('참조 파일');
   draft.constraints[0].included = false;
   expect(compileCostume(draft, files, undefined, 'scene').errors.join()).toContain('필수 조건');

@@ -172,10 +172,13 @@ export function compileCharacter(
     sceneReference && 'originalNumbers' in sceneReference
       ? sceneReference.originalNumbers
       : undefined;
-  const images = doc.images.map((i, index) => ({
+  const allImages = doc.images.map((i, index) => ({
     ...i,
     number: originalNumbers ? originalNumbers[i.id] : index + 1,
   }));
+  const images = originalNumbers
+    ? allImages.filter((i) => Object.hasOwn(originalNumbers, i.id))
+    : allImages;
   if (originalNumbers) {
     if (Object.keys(originalNumbers).some((id) => !doc.images.some((i) => i.id === id)))
       errors.push('원본 첨부 번호에 알 수 없는 이미지가 있습니다.');
@@ -191,7 +194,7 @@ export function compileCharacter(
         errors.push(`${image.role}: 서로 다른 원본이 같은 첨부 번호를 사용합니다.`);
     }
   }
-  const imageMap = new Map(images.map((i) => [i.id, i]));
+  const imageMap = new Map(allImages.map((i) => [i.id, i]));
   for (const i of sceneReference && !originalNumbers ? [] : images)
     if (!availableFileIds.has(i.fileId)) errors.push(`${i.role}: 이미지 파일 없음`);
   const resolved = new Map<
@@ -241,6 +244,13 @@ export function compileCharacter(
     const refs = evidence.map((e) => {
       const img = imageMap.get(e.imageId);
       if (!img) errors.push(`${f.label}: 참조 이미지 연결 없음`);
+      if (originalNumbers && !Object.hasOwn(originalNumbers, e.imageId)) {
+        if (f.delivery !== 'text')
+          errors.push(
+            `${f.label}: 이미지로 전달할 근거가 첨부에서 제외됐습니다. 원본을 포함하거나 전달 방식을 조정하세요.`,
+          );
+        return '첨부하지 않은 근거';
+      }
       return img
         ? sceneReference && 'number' in sceneReference
           ? `이미지 ${sceneReference.number}의 검수된 ${f.label}`

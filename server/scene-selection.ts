@@ -25,6 +25,7 @@ export type SelectedAsset = {
   decisionRevision?: number;
   fileId: string;
   originalReferences?: { imageId: string; fileId: string; role: string; ignore: string }[];
+  omittedOriginalReferences?: string[];
 } & ({ kind: 'character'; draft: CharacterDraft } | { kind: 'costume'; draft: CostumeDraft });
 
 /** 실제 저장소의 버전·검수·판정을 대조합니다. 오류가 있으면 제출용 선택을 반환하지 않습니다. */
@@ -99,10 +100,16 @@ export function resolveSceneSelection(
       errors.push(`${pick.id}: 저장 버전의 원본 참조를 각각 한 번씩 확인하세요.`);
       continue;
     }
-    const originalReferences = pick.references.map((ref) => ({
-      ...ref,
-      fileId: registered.find((r) => r.id === ref.imageId)!.fileId,
-    }));
+    const originalReferences = pick.references
+      .filter((ref) => ref.included !== false)
+      .map((ref) => ({
+        ...ref,
+        fileId: registered.find((r) => r.id === ref.imageId)!.fileId,
+      }));
+    if (!originalReferences.length) {
+      errors.push(`${pick.id}: 제출할 원본 이미지를 하나 이상 선택하세요.`);
+      continue;
+    }
     for (const ref of originalReferences) {
       if (!availableFiles.has(ref.fileId)) errors.push(`${pick.id}: 원본 파일을 찾지 못했습니다.`);
       if (generatedFiles.has(ref.fileId))
@@ -115,6 +122,9 @@ export function resolveSceneSelection(
       revision: pick.revision,
       fileId: originalReferences[0].fileId,
       originalReferences,
+      omittedOriginalReferences: pick.references
+        .filter((r) => r.included === false)
+        .map((r) => r.imageId),
     };
     if (character) assets.push({ ...common, kind: 'character', draft: character });
     else assets.push({ ...common, kind: 'costume', draft: costume! });

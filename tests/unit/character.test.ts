@@ -55,7 +55,14 @@ it('원본 장면 입력은 실제 첨부 번호와 관찰 부위를 유지하�
   expect(compileCharacter(doc, new Set(['face.png']), undefined, numbers).errors.join()).toContain(
     '이미지 파일 없음',
   );
-  expect(compileCharacter(doc, files, undefined, { originalNumbers: { face: 3 } }).ok).toBe(false);
+  const partial = compileCharacter(doc, new Set(['face.png']), undefined, {
+    originalNumbers: { face: 3 },
+  });
+  expect(partial.ok).toBe(true);
+  expect(partial.images.map((i) => i.fileId)).toEqual(['face.png']);
+  expect(
+    compileCharacter(doc, files, undefined, { originalNumbers: { back: 1 } }).errors.join(),
+  ).toContain('첨부에서 제외');
   expect(
     compileCharacter(doc, files, undefined, { originalNumbers: { face: 1, back: 1 } }).ok,
   ).toBe(false);

@@ -100,6 +100,7 @@ export function compileCostume(
   availableFiles: ReadonlySet<string>,
   maxCharacters?: number,
   mode: 'production' | 'scene' = 'production',
+  selectedReferenceIds?: ReadonlySet<string>,
 ) {
   const parsed = costumeSchema.safeParse(input);
   const errors: string[] = [];
@@ -117,6 +118,15 @@ export function compileCostume(
       bytes: 0,
     };
   const draft = parsed.data;
+  const attached =
+    mode === 'scene' && selectedReferenceIds
+      ? draft.references.filter((r) => selectedReferenceIds.has(r.id))
+      : draft.references;
+  if (
+    selectedReferenceIds &&
+    [...selectedReferenceIds].some((id) => !draft.references.some((r) => r.id === id))
+  )
+    errors.push('선택한 원본 참조를 찾지 못했습니다.');
   if (!draft.references.length) errors.push('원본 이미지를 등록하세요.');
   if (!draft.components.length) errors.push('구성품을 등록하세요.');
   const components = new Map(draft.components.map((c) => [c.id, c.name]));
@@ -133,7 +143,7 @@ export function compileCostume(
     if (!components.has(targetId)) errors.push(`구성품을 찾지 못했습니다: ${targetId}`);
     return components.get(targetId) ?? targetId;
   };
-  for (const ref of draft.references)
+  for (const ref of attached)
     if (!availableFiles.has(ref.fileId)) errors.push(`참조 파일을 찾지 못했습니다: ${ref.id}`);
   const lines = [
     ...(mode === 'production'
@@ -157,7 +167,7 @@ export function compileCostume(
         ]
       : []),
     '[참조]',
-    ...draft.references.map((ref, index) => `${index + 1}번째 이미지: ${ref.useFor}`),
+    ...attached.map((ref, index) => `${index + 1}번째 이미지: ${ref.useFor}`),
     '[보완 조건]',
   ];
   const active = draft.constraints.filter(
@@ -250,7 +260,7 @@ export function compileCostume(
     ok: errors.length === 0,
     errors: [...new Set(errors)],
     prompt,
-    images: draft.references.map((r, index) => ({ ...r, number: index + 1 })),
+    images: attached.map((r, index) => ({ ...r, number: index + 1 })),
     excluded,
     conditions,
     characters,
