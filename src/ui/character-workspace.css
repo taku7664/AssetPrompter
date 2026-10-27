@@ -125,6 +125,57 @@
   background: #101a20;
   display: block;
 }
+.character-value-editor,
+.character-evidence,
+.character-subdetails[open],
+.candidate-form,
+.candidate-list {
+  display: grid;
+  gap: 12px;
+}
+.character-original-label {
+  font-size: 12px;
+  color: var(--accent);
+}
+.character-subdetails {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+.character-subdetails summary {
+  margin-bottom: 0 !important;
+}
+.character-evidence strong {
+  font-size: 12px;
+}
+.character-evidence-row,
+.candidate-card,
+.candidate-form {
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.character-evidence-row {
+  display: grid;
+  gap: 8px;
+}
+.candidate-card strong {
+  font-size: 13px;
+}
+.candidate-card p,
+.candidate-card small {
+  line-height: 1.7;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.candidate-card.accepted {
+  border-color: var(--accent);
+}
+.candidate-card .character-inline {
+  margin-top: 12px;
+}
 .reference-fields {
   display: grid;
   gap: 12px;

@@ -78,3 +78,81 @@ test('좁은 화면·모션 줄이기·필수 참조 누락 안내', async ({ pa
   await expect(page.locator('.character-issues')).toContainText('참조 이미지');
   await page.screenshot({ path: 'test-results/character-mobile.png', fullPage: true });
 });
+
+test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한다', async ({ page, request }) => {
+  await page.goto('/');
+  const name = `추정 검수 ${Date.now()}`;
+  await page.getByLabel('작업 이름', { exact: true }).fill(name);
+  await page.getByLabel('캐릭터 참조 파일').setInputFiles({
+    name: '근거.png',
+    mimeType: 'image/png',
+    buffer: readFileSync('public/ui/panel-border-001.png'),
+  });
+  await page.getByLabel('이번 제작의 기준복').fill('무채색 상의와 바지');
+  await page.getByRole('button', { name: '항목 추가', exact: true }).click();
+  await page.getByLabel('항목 이름', { exact: true }).fill('뒷머리 연결');
+  await page.getByLabel('값 상태', { exact: true }).selectOption('unknown');
+  await page.getByLabel('확인할 수 없는 이유', { exact: true }).fill('뒤쪽이 보이지 않음');
+  await page.getByLabel('이번 처리 방침').fill('추가 자료 확인');
+  await page.getByText('추정·새 설정·직접 지정 후보 (0)', { exact: true }).click();
+  await page.getByRole('button', { name: '이 항목의 추정 요청문 만들기' }).click();
+  await expect(page.getByLabel('추정 요청문', { exact: true })).toHaveValue(/뒷머리 연결/);
+  await page.getByRole('button', { name: '후보 작성', exact: true }).click();
+  await page.getByLabel('후보 값', { exact: true }).fill('뒤통수 아래에서 연결');
+  await page.getByLabel('후보 근거·지정 이유').fill('측면에 보이는 연결점의 방향');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('후보를 먼저 보관');
+  await page.getByRole('button', { name: '후보 근거 추가', exact: true }).click();
+  await page.getByLabel('후보 영역 1', { exact: true }).fill('측면 머리 연결점');
+  await page.getByRole('button', { name: '후보 보관', exact: true }).click();
+  await expect(page.getByLabel('캐릭터 제출문')).not.toContainText('뒤통수 아래에서 연결');
+  await page.getByRole('button', { name: '이 후보 채택', exact: true }).click();
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText(
+    '뒤통수 아래에서 연결 (채택한 추정)',
+  );
+  await page.getByLabel('내가 채택한 추정값을 생성 입력에 포함', { exact: true }).uncheck();
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('미확정: 뒤쪽이 보이지 않음');
+  await page.getByLabel('내가 채택한 추정값을 생성 입력에 포함', { exact: true }).check();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  const works = await (await request.get('/api/characters')).json();
+  const work = works.find((w: { name: string }) => w.name === name);
+  const saved = await (await request.get(`/api/characters/${work.id}`)).json();
+  expect(saved.draft.character.fields[0].original).toEqual({
+    state: 'unknown',
+    reason: '뒤쪽이 보이지 않음',
+  });
+  expect(saved.draft.character.fields[0].candidates).toHaveLength(1);
+  expect(saved.draft.character.fields[0].acceptedId).toBeTruthy();
+  await page
+    .locator('.character-fields')
+    .screenshot({ path: 'test-results/character-candidates.png' });
+  await page.getByRole('button', { name: '채택 해제', exact: true }).click();
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('미확정: 뒤쪽이 보이지 않음');
+});
+
+test('숫자 0·false·범위 선택과 구역 제외를 화면에서 조립한다', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '항목 추가', exact: true }).click();
+  await page.getByLabel('항목 이름', { exact: true }).fill('등신');
+  await page.getByLabel('값 상태', { exact: true }).selectOption('value');
+  await page.getByLabel('값 종류', { exact: true }).selectOption('number');
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('등신 [공통]: 0');
+  await page.getByLabel('값 종류', { exact: true }).selectOption('boolean');
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('등신 [공통]: false');
+  await page.getByLabel('값 상태', { exact: true }).selectOption('range');
+  await page.getByLabel('최솟값', { exact: true }).fill('6');
+  await page.getByLabel('최댓값', { exact: true }).fill('7');
+  await page.getByText('전달 방식·원본 근거·계산 관계', { exact: true }).click();
+  await page.getByLabel('범위 전달 방식', { exact: true }).selectOption('midpoint');
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('등신 [공통]: 6.5');
+  await page.getByLabel('범위 전달 방식', { exact: true }).selectOption('chosen');
+  await page.getByLabel('범위 안 지정값', { exact: true }).fill('8');
+  await expect(page.locator('.character-issues')).toContainText('범위 안의 값 선택');
+  await page.getByLabel('범위 안 지정값', { exact: true }).fill('6.2');
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('등신 [공통]: 6.2');
+  await page.getByText('이번 입력에 포함할 구역', { exact: true }).click();
+  await page.getByLabel('고유 특징 구역 포함', { exact: true }).uncheck();
+  await expect(page.getByLabel('캐릭터 제출문')).not.toContainText('등신 [공통]');
+  await expect(page.getByLabel('최솟값', { exact: true })).toHaveValue('6');
+});

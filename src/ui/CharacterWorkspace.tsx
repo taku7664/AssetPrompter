@@ -25,6 +25,7 @@ import { api, request } from './api.ts';
 import { Dialog } from './Dialog.tsx';
 import { CHARACTER_OPTION_LABELS } from './character-options.ts';
 import './character-workspace.css';
+import { CharacterFieldEditor } from './CharacterFieldEditor.tsx';
 
 type Preview = ReturnType<typeof compileCharacterProduction>;
 type Saved = { revision: number; draft: CharacterProduction };
@@ -59,6 +60,8 @@ export function CharacterWorkspace() {
   const [revision, setRevision] = useState(0);
   const [savedText, setSavedText] = useState(() => JSON.stringify(draft));
   const dirty = JSON.stringify(draft) !== savedText;
+  const [pendingCandidates, setPendingCandidates] = useState<string[]>([]);
+  const hasPendingCandidate = pendingCandidates.length > 0;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
@@ -96,14 +99,14 @@ export function CharacterWorkspace() {
     setDraft(next);
   };
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !hasPendingCandidate) return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, [dirty, hasPendingCandidate]);
   useEffect(() => {
     let alive = true;
     const timer = setTimeout(() => {
@@ -145,6 +148,10 @@ export function CharacterWorkspace() {
   // 편집 직후 이전 미리보기를 복사하지 못하게 입력 스냅숏을 함께 확인합니다.
   const previewCurrent = previewInput === JSON.stringify({ draft, limit }) && !previewPending;
   async function save(copy = false) {
+    if (hasPendingCandidate) {
+      setFailure('작성 중인 후보를 먼저 보관하거나 취소하세요.');
+      return;
+    }
     setBusy(true);
     setFailure('');
     const snapshot = structuredClone(current.current);
@@ -183,6 +190,10 @@ export function CharacterWorkspace() {
     setMessage(saved.revision ? `버전 ${saved.revision} 불러옴` : '새 작업');
   };
   const replace = (saved: Saved) => {
+    if (hasPendingCandidate) {
+      setFailure('작성 중인 후보를 먼저 보관하거나 취소하세요.');
+      return;
+    }
     if (dirty) setReplacement(saved);
     else applySaved(saved);
   };
@@ -281,10 +292,18 @@ export function CharacterWorkspace() {
         <button disabled={busy} onClick={() => void save(true)}>
           사본 저장
         </button>
-        <button aria-label="캐릭터 되돌리기" disabled={busy || !past.length} onClick={undo}>
+        <button
+          aria-label="캐릭터 되돌리기"
+          disabled={busy || hasPendingCandidate || !past.length}
+          onClick={undo}
+        >
           <Undo2 size={16} />
         </button>
-        <button aria-label="캐릭터 다시 하기" disabled={busy || !future.length} onClick={redo}>
+        <button
+          aria-label="캐릭터 다시 하기"
+          disabled={busy || hasPendingCandidate || !future.length}
+          onClick={redo}
+        >
           <Redo2 size={16} />
         </button>
         <span className="character-save-state" role="status">
@@ -578,189 +597,54 @@ export function CharacterWorkspace() {
               항목 추가
             </button>
           </div>
+          <details className="character-details">
+            <summary>이번 입력에 포함할 구역</summary>
+            <fieldset disabled={busy} className="character-flags">
+              {CHARACTER_SECTIONS.map((section) => (
+                <label className="check-label" key={section}>
+                  <input
+                    type="checkbox"
+                    checked={draft.character.sections.includes(section)}
+                    onChange={(e) =>
+                      change((n) => {
+                        n.character.sections = e.target.checked
+                          ? CHARACTER_SECTIONS.filter(
+                              (s) => s === section || n.character.sections.includes(s),
+                            )
+                          : n.character.sections.filter((s) => s !== section);
+                      })
+                    }
+                  />
+                  {section} 구역 포함
+                </label>
+              ))}
+            </fieldset>
+          </details>
           {!draft.character.fields.length && (
             <p className="muted">수치·고유 특징·유지 조건을 필요한 만큼 추가하세요.</p>
           )}
           <fieldset disabled={busy} className="character-fields">
             {draft.character.fields.map((f) => (
-              <details className="character-details" key={f.id} open>
-                <summary>
-                  {f.label || '이름 없는 항목'}
-                  <span>{f.included ? '포함' : '제외'}</span>
-                </summary>
-                <div className="character-field-body">
-                  <label>
-                    항목 이름
-                    <input
-                      value={f.label}
-                      onChange={(e) =>
-                        updateField(f.id, (n) => {
-                          n.label = e.target.value;
-                        })
-                      }
-                    />
-                  </label>
-                  <div className="character-two">
-                    <label>
-                      구역
-                      <select
-                        value={f.section}
-                        onChange={(e) =>
-                          updateField(f.id, (n) => {
-                            n.section = e.target.value as CharacterField['section'];
-                          })
-                        }
-                      >
-                        {CHARACTER_SECTIONS.map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      적용 범위
-                      <input
-                        value={f.scope}
-                        onChange={(e) =>
-                          updateField(f.id, (n) => {
-                            n.scope = e.target.value;
-                          })
-                        }
-                      />
-                    </label>
-                  </div>
-                  <label>
-                    값 상태
-                    <select
-                      value={f.original.state}
-                      aria-label="값 상태"
-                      onChange={(e) =>
-                        updateField(f.id, (n) => {
-                          const s = e.target.value;
-                          n.original =
-                            s === 'value'
-                              ? { state: 'value', value: '' }
-                              : s === 'range'
-                                ? { state: 'range', min: 0, max: 0 }
-                                : s === 'unknown'
-                                  ? { state: 'unknown', reason: '' }
-                                  : { state: s as 'empty' | 'absent' };
-                        })
-                      }
-                    >
-                      <option value="empty">미입력</option>
-                      <option value="value">값 있음</option>
-                      <option value="range">수치 범위</option>
-                      <option value="absent">없음 확인</option>
-                      <option value="unknown">미확정</option>
-                    </select>
-                  </label>
-                  {f.original.state === 'value' && (
-                    <label>
-                      값
-                      <input
-                        value={String(f.original.value)}
-                        onChange={(e) =>
-                          updateField(f.id, (n) => {
-                            n.original = { state: 'value', value: e.target.value };
-                          })
-                        }
-                      />
-                    </label>
-                  )}
-                  {f.original.state === 'range' && (
-                    <div className="character-two">
-                      <label>
-                        최솟값
-                        <input
-                          type="number"
-                          value={f.original.min}
-                          onChange={(e) =>
-                            updateField(f.id, (n) => {
-                              if (n.original.state === 'range')
-                                n.original.min = Number(e.target.value);
-                            })
-                          }
-                        />
-                      </label>
-                      <label>
-                        최댓값
-                        <input
-                          type="number"
-                          value={f.original.max}
-                          onChange={(e) =>
-                            updateField(f.id, (n) => {
-                              if (n.original.state === 'range')
-                                n.original.max = Number(e.target.value);
-                            })
-                          }
-                        />
-                      </label>
-                    </div>
-                  )}
-                  {f.original.state === 'unknown' && (
-                    <>
-                      <label>
-                        확인할 수 없는 이유
-                        <input
-                          value={f.original.reason}
-                          onChange={(e) =>
-                            updateField(f.id, (n) => {
-                              n.original = { state: 'unknown', reason: e.target.value };
-                            })
-                          }
-                        />
-                      </label>
-                      <label>
-                        이번 처리 방침
-                        <input
-                          value={f.unresolvedAction}
-                          onChange={(e) =>
-                            updateField(f.id, (n) => {
-                              n.unresolvedAction = e.target.value;
-                            })
-                          }
-                        />
-                      </label>
-                    </>
-                  )}
-                  <label>
-                    단위
-                    <input
-                      value={f.unit}
-                      onChange={(e) =>
-                        updateField(f.id, (n) => {
-                          n.unit = e.target.value;
-                        })
-                      }
-                    />
-                  </label>
-                  <div className="character-flags">
-                    {(['included', 'required', 'critical'] as const).map((k, i) => (
-                      <label key={k} className="check-label">
-                        <input
-                          type="checkbox"
-                          checked={f[k]}
-                          onChange={(e) =>
-                            updateField(f.id, (n) => {
-                              n[k] = e.target.checked;
-                            })
-                          }
-                        />
-                        {['이번 입력에 포함', '필수', '핵심 유지'][i]}
-                      </label>
-                    ))}
-                  </div>
-                  <button
-                    onClick={() =>
-                      change((n) => {
-                        n.character.fields = n.character.fields.filter((x) => x.id !== f.id);
-                      })
-                    }
-                  >
-                    항목 삭제
-                  </button>
-                </div>
-              </details>
+              <CharacterFieldEditor
+                key={f.id}
+                field={f}
+                document={draft.character}
+                update={(edit) => updateField(f.id, edit)}
+                onPending={(value) =>
+                  setPendingCandidates((ids) =>
+                    value
+                      ? ids.includes(f.id)
+                        ? ids
+                        : [...ids, f.id]
+                      : ids.filter((id) => id !== f.id),
+                  )
+                }
+                remove={() =>
+                  change((n) => {
+                    n.character.fields = n.character.fields.filter((x) => x.id !== f.id);
+                  })
+                }
+              />
             ))}
           </fieldset>
           <details className="character-details" open>
@@ -791,8 +675,8 @@ export function CharacterWorkspace() {
                 </div>
               ))}
               <p className="muted">
-                추정 요청·후보 채택 화면은 연결 중입니다. 옵션만 켜도 값을 자동 생성하거나 채택하지
-                않습니다.
+                각 항목에서 추정 요청문을 만들고 후보를 보관·채택하세요. 옵션만 켜도 값을 자동
+                생성하거나 채택하지 않습니다.
               </p>
             </fieldset>
           </details>
