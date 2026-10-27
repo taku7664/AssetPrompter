@@ -1,5 +1,6 @@
+import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useEffect, useState } from 'react';
-import { Plus, Save, Upload, Undo2, Shirt } from 'lucide-react';
+import { Plus, Save, Upload, Undo2 } from 'lucide-react';
 import { type Costume, compileCostume } from '../core/costume.ts';
 import { api, request } from './api.ts';
 import './costume-workspace.css';
@@ -158,16 +159,7 @@ export function CostumeWorkspace() {
   ));
   return (
     <div className="costume-app">
-      <header className="costume-header">
-        <div>
-          <Shirt />
-          <h1>의상 작업실</h1>
-          <span>원본에서 디테일 시트까지</span>
-        </div>
-        <nav>
-          <a href="/">캐릭터 작업실</a> · <a href="/guides">가중치 가이드</a> · <a href="/scene">장면 조합</a>
-        </nav>
-      </header>
+      <WorkspaceHeader path="/costume" title="의상 작업실" description="원본에서 디테일 시트까지" />
       <nav className="costume-toolbar" aria-label="의상 작업">
         <button disabled={busy || dirty || !revision} onClick={() => setShowRuns(true)}>
           의상 제출·결과 기록

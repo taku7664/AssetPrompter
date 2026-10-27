@@ -1,5 +1,6 @@
+import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Save, Undo2 } from 'lucide-react';
+import { Save, Undo2 } from 'lucide-react';
 import {
   compileWeightedGuide,
   inspectWeights,
@@ -150,16 +151,11 @@ export function WeightedGuideWorkspace() {
   };
   return (
     <div className="costume-app guide-app">
-      <header className="costume-header">
-        <div>
-          <BookOpen />
-          <h1>가중치 가이드</h1>
-          <span>원문과 적용 범위를 함께 보관</span>
-        </div>
-        <nav>
-          <a href="/">캐릭터 작업실</a> · <a href="/costume">의상 작업실</a> · <a href="/scene">장면 조합</a>
-        </nav>
-      </header>
+      <WorkspaceHeader
+        path="/guides"
+        title="가중치 가이드"
+        description="원문과 적용 범위를 함께 보관"
+      />
       <fieldset disabled={busy} className="guide-controls">
         <nav className="costume-toolbar" aria-label="가이드 작업">
           <button
@@ -243,7 +239,7 @@ export function WeightedGuideWorkspace() {
               <label>
                 종류
                 <select
-                aria-label="종류"
+                  aria-label="종류"
                   value={draft.kind}
                   onChange={(e) =>
                     change((d) => {
@@ -275,7 +271,7 @@ export function WeightedGuideWorkspace() {
                 가중치 원문
                 <textarea
                   ref={editor}
-                aria-label="가중치 원문"
+                  aria-label="가중치 원문"
                   spellCheck={false}
                   rows={9}
                   value={draft.text}
@@ -296,7 +292,7 @@ export function WeightedGuideWorkspace() {
                 관계·범위 보완
                 <textarea
                   rows={3}
-                aria-label="관계·범위 보완"
+                  aria-label="관계·범위 보완"
                   value={draft.supplement}
                   title="태그만으로 빠지는 인물의 좌우, 접지, 상호작용과 적용 범위를 짧게 적으세요. 이 칸은 가중치 문법으로 해석하지 않습니다."
                   onChange={(e) =>

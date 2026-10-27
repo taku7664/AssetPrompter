@@ -1,3 +1,4 @@
+import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -263,17 +264,7 @@ export function CharacterWorkspace() {
     });
   return (
     <main className="character-app">
-      <header className="brandbar">
-        <div className="brand">
-          <Layers3 size={23} />
-          <h1>AssetPrompter</h1>
-          <span>캐릭터 작업실</span>
-        </div>
-        <nav aria-label="작업실 이동">
-          <a href="/costume">의상 작업실</a> · <a href="/guides">가중치 가이드</a> · <a href="/scene">장면 조합</a> ·{' '}
-          <a href="/legacy">기존 태그 작업실</a>
-        </nav>
-      </header>
+      <WorkspaceHeader path="/" title="AssetPrompter" description="캐릭터 작업실" />
       <section className="character-toolbar" aria-label="캐릭터 작업 관리">
         <label className="work-title">
           작업 이름

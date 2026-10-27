@@ -1,5 +1,6 @@
+import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useEffect, useState } from 'react';
-import { Layers, Save, Undo2 } from 'lucide-react';
+import { Save, Undo2 } from 'lucide-react';
 import type { Scene } from '../core/scene.ts';
 import type { SceneSources } from '../core/scene-sources.ts';
 import type { SceneRun } from '../core/scene-runs.ts';
@@ -180,17 +181,11 @@ export function SceneWorkspace() {
     });
   return (
     <div className="costume-app scene-app">
-      <header className="costume-header">
-        <div>
-          <Layers />
-          <h1>장면 조합</h1>
-          <span>기준 자료를 고르고 이번 장면에 필요한 조건을 확인</span>
-        </div>
-        <nav>
-          <a href="/">캐릭터 작업실</a> · <a href="/costume">의상 작업실</a> ·{' '}
-          <a href="/guides">가중치 가이드</a>
-        </nav>
-      </header>
+      <WorkspaceHeader
+        path="/scene"
+        title="장면 조합"
+        description="기준 자료를 고르고 이번 장면에 필요한 조건을 확인"
+      />
       <fieldset className="scene-controls" disabled={busy}>
         <nav className="costume-toolbar" aria-label="조합 작업">
           <button

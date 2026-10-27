@@ -16,6 +16,75 @@ body {
   background: radial-gradient(ellipse at 25% 0%, #25434b 0%, transparent 60%), var(--bg);
 }
 
+.character-app,
+.costume-app {
+  padding: 20px;
+}
+.workspace-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.workspace-heading,
+.workspace-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.workspace-heading h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.035em;
+}
+.workspace-heading h1::after {
+  content: '';
+  display: inline-block;
+  width: 48px;
+  height: 11px;
+  margin-left: 14px;
+  background: url('/ui/divider-003.png') center / contain no-repeat;
+  opacity: 0.65;
+}
+.workspace-heading p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.workspace-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 2px 10px;
+  border: 6px solid var(--line);
+  border-image: var(--frame-control) 12 / 6px / 0 stretch;
+  background: var(--panel);
+  background-clip: padding-box;
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.workspace-nav a:hover,
+.workspace-nav a[aria-current='page'] {
+  background-color: var(--soft);
+  color: var(--accent);
+}
+.workspace-nav a[aria-current='page'] {
+  font-weight: 700;
+}
+
 .panel,
 .character-panel,
 .costume-card,
@@ -106,6 +175,16 @@ a:focus-visible {
 }
 
 @media (max-width: 600px) {
+  .character-app,
+  .costume-app {
+    padding: 12px;
+  }
+  .workspace-nav {
+    width: 100%;
+  }
+  .workspace-nav a {
+    flex: 1 1 auto;
+  }
   .costume-app .costume-card,
   .panel {
     padding: 10px;
@@ -116,6 +195,7 @@ a:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .workspace-nav a,
   button:not(.icon-button, .character-help, .group-pill),
   .file-button {
     transition: none;
