@@ -7,6 +7,7 @@ import type { compileScene } from '../../server/scene-compiler.ts';
 import { request } from './api.ts';
 import { SceneSelection } from './SceneSelection.tsx';
 import { SceneChanges } from './SceneChanges.tsx';
+import { SceneRunDialog } from './SceneRunDialog.tsx';
 import './costume-workspace.css';
 import './scene-workspace.css';
 
@@ -35,6 +36,7 @@ export function SceneWorkspace() {
   const [works, setWorks] = useState<Work[]>([]);
   const [versions, setVersions] = useState<Work[]>([]);
   const [runs, setRuns] = useState<SceneRun[]>([]);
+  const [selectedRun, setSelectedRun] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -527,12 +529,36 @@ export function SceneWorkspace() {
                     {record.submission ? '실제 제출 기록 있음' : '실제 제출 미기록'}
                   </p>
                   <button onClick={() => download(record)}>준비한 입력 HTML 내려받기</button>
+                  <button onClick={() => setSelectedRun(record.id)}>
+                    실제 제출·결과 기록 열기
+                  </button>
                 </details>
               ))}
             </section>
           </aside>
         </div>
       </fieldset>
+      {runs.find((record) => record.id === selectedRun) && (
+        <SceneRunDialog
+          key={selectedRun}
+          record={runs.find((record) => record.id === selectedRun)!}
+          onClose={() => setSelectedRun(null)}
+          onUpdate={(record) =>
+            setRuns((items) => items.map((item) => (item.id === record.id ? record : item)))
+          }
+          onRetry={(next) => {
+            if (dirty && !confirm('현재 장면의 미저장 변경을 버리고 재시도를 열까요?')) return;
+            apply({ draft: next, revision: 0 });
+            setSavedText('');
+            setVersions([]);
+            setRuns([]);
+            setSelectedRun(null);
+            setMessage(
+              '준비 당시 조합으로 재시도를 시작했습니다. 변경을 확인하고 새 작업으로 저장하세요.',
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

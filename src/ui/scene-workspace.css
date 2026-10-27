@@ -4,6 +4,68 @@
   margin: 0;
   min-width: 0;
 }
+.dialog:has(.scene-run) {
+  width: min(1100px, calc(100vw - 32px));
+}
+.dialog:has(.scene-run) .dialog-head {
+  position: sticky;
+  top: -22px;
+  z-index: 2;
+  background: var(--panel);
+  padding: 12px 0;
+}
+.scene-run,
+.scene-run fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.scene-run fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.scene-run section {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.scene-run label {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.scene-run textarea {
+  width: 100%;
+  min-height: 130px;
+}
+.scene-run pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+}
+.scene-run summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.scene-run button {
+  white-space: normal;
+}
+.scene-run-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.scene-run-images figure {
+  margin: 0;
+  min-width: 0;
+}
+.scene-run-images img {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  background: var(--bg);
+}
 .scene-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
