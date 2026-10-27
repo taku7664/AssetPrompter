@@ -1,0 +1,86 @@
+import { expect, it } from 'vitest';
+import { CharacterStore } from '../../server/characters.ts';
+import { newCharacterProduction } from '../../src/core/character-production.ts';
+import { CHARACTER_OUTPUT_DEFAULTS, CHARACTER_SECTIONS } from '../../src/core/character.ts';
+
+it('제출 준비·실제 제출을 분리하고 이후 편집·재기록으로 덮어쓰지 않는다', () => {
+  const store = new CharacterStore(':memory:');
+  const fileId = 'a'.repeat(64) + '.png';
+  const files = new Set([fileId]);
+  const draft = newCharacterProduction({
+    schemaVersion: 1,
+    id: 'character',
+    name: '기록 검사',
+    sections: [...CHARACTER_SECTIONS],
+    fields: [],
+    images: [{ id: 'ref', fileId, role: '얼굴', ignore: '옷' }],
+    options: { ...CHARACTER_OUTPUT_DEFAULTS },
+  });
+  draft.garment = '처음 지정한 기준복';
+  try {
+    store.save(draft, 0);
+    expect(store.prepareRun('character', 1, new Set()).error).toContain('파일 없음');
+    expect(store.prepareRun('character', 1, files, 1).error).toContain('분량 초과');
+    const { run } = store.prepareRun('character', 1, files);
+    expect(run?.submission).toBeNull();
+    expect(run?.promptSha256).toHaveLength(64);
+    draft.garment = '나중에 바꾼 기준복';
+    store.save(draft, 1);
+    const prepared = store.runs('character')[0];
+    expect(
+      store.recordOutcome(prepared.id, { status: 'no_image', reason: '출력 없음' }, files).error,
+    ).toContain('먼저');
+    expect(prepared.prompt).toContain('처음 지정한 기준복');
+    expect(prepared.revision).toBe(1);
+    const actual = {
+      prompt: prepared.prompt + '\n실제로 추가한 조건',
+      fileIds: [fileId],
+      service: '수동 사용',
+      model: '',
+      note: '사용자가 직접 제출 확인',
+    };
+    expect(store.recordSubmission(prepared.id, actual, new Set()).error).toContain('파일');
+    expect(store.recordSubmission(prepared.id, actual, files).submission?.prompt).toBe(
+      actual.prompt,
+    );
+    expect(
+      store.recordSubmission(prepared.id, { ...actual, prompt: '덮어쓰기' }, files).error,
+    ).toContain('덮어쓰지');
+    const saved = store.runs('character')[0];
+    expect(saved.prompt).toBe(prepared.prompt);
+    expect(saved.submission?.prompt).toBe(actual.prompt);
+    expect(saved.submission?.promptSha256).not.toBe(saved.promptSha256);
+    expect(
+      store.recordOutcome(prepared.id, { status: 'images', fileIds: [fileId], note: '' }, new Set())
+        .error,
+    ).toContain('파일');
+    expect(
+      store.recordOutcome(
+        prepared.id,
+        { status: 'no_image', reason: '서비스에서 이미지를 반환하지 않음' },
+        files,
+      ).outcome?.status,
+    ).toBe('no_image');
+    expect(store.runs('character')[0].outcome).toMatchObject({
+      status: 'no_image',
+      reason: '서비스에서 이미지를 반환하지 않음',
+    });
+    expect(
+      store.recordOutcome(prepared.id, { status: 'images', fileIds: [fileId], note: '' }, files)
+        .error,
+    ).toContain('덮어쓰지');
+    const second = store.prepareRun('character', 2, files).run!;
+    store.recordSubmission(second.id, actual, files);
+    store.recordOutcome(
+      second.id,
+      { status: 'images', fileIds: [fileId], note: '검수 전 후보' },
+      files,
+    );
+    expect(store.runs('character')[0].outcome).toMatchObject({
+      status: 'images',
+      fileIds: [fileId],
+    });
+  } finally {
+    store.close();
+  }
+});

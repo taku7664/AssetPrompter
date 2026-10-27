@@ -5,6 +5,7 @@ import { Store } from './store.ts';
 import type { ImageStore } from './images.ts';
 import { presetPayloadSchema } from '../src/core/presets.ts';
 import { CharacterStore } from './characters.ts';
+import { outcomeSchema, submissionSchema } from '../src/core/character-runs.ts';
 import {
   characterProductionSchema,
   compileCharacterProduction,
@@ -31,6 +32,45 @@ export function createApp(
   app.use(express.json({ limit: '8mb' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/characters', (_req, res) => res.json(characters.list()));
+  app.get('/api/characters/:id/runs', (req, res) => res.json(characters.runs(req.params.id)));
+  app.post('/api/characters/:id/runs', (req, res) => {
+    const input = z
+      .object({
+        revision: z.number().int().positive(),
+        maxCharacters: z.number().int().positive().optional(),
+      })
+      .strict()
+      .parse(req.body);
+    const saved = characters.load(req.params.id, input.revision);
+    if (!saved) {
+      res.status(404).json({ error: '저장한 작업 버전을 찾지 못했습니다.' });
+      return;
+    }
+    const available = new Set(
+      saved.draft.character.images.filter((i) => images?.path(i.fileId)).map((i) => i.fileId),
+    );
+    const result = characters.prepareRun(
+      req.params.id,
+      input.revision,
+      available,
+      input.maxCharacters,
+    );
+    res.status(result.error ? 400 : 201).json(result);
+  });
+  app.post('/api/character-runs/:id/submission', (req, res) => {
+    const input = submissionSchema.parse(req.body);
+    const available = new Set(input.fileIds.filter((id) => images?.path(id)));
+    const result = characters.recordSubmission(req.params.id, input, available);
+    res.status(result.error ? 409 : 201).json(result);
+  });
+  app.post('/api/character-runs/:id/outcome', (req, res) => {
+    const input = outcomeSchema.parse(req.body);
+    const available = new Set(
+      input.status === 'images' ? input.fileIds.filter((id) => images?.path(id)) : [],
+    );
+    const result = characters.recordOutcome(req.params.id, input, available);
+    res.status(result.error ? 409 : 201).json(result);
+  });
   app.get('/api/characters/:id/versions', (req, res) =>
     res.json(characters.versions(req.params.id)),
   );

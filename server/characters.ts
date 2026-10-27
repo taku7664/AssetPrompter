@@ -1,4 +1,13 @@
 import { DatabaseSync } from 'node:sqlite';
+import { createHash, randomUUID } from 'node:crypto';
+import { compileCharacterProduction } from '../src/core/character-production.ts';
+import {
+  submissionSchema,
+  outcomeSchema,
+  type CharacterOutcome,
+  type CharacterRun,
+  type CharacterSubmission,
+} from '../src/core/character-runs.ts';
 import {
   characterProductionSchema,
   type CharacterProduction,
@@ -13,6 +22,15 @@ export class CharacterStore {
       CREATE TABLE IF NOT EXISTS character_versions (
         id TEXT NOT NULL, revision INTEGER NOT NULL, name TEXT NOT NULL,
         saved_at TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(id, revision)
+      );
+      CREATE TABLE IF NOT EXISTS character_runs (
+        id TEXT PRIMARY KEY, character_id TEXT NOT NULL, revision INTEGER NOT NULL, prepared TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS character_submissions (
+        run_id TEXT PRIMARY KEY REFERENCES character_runs(id), data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS character_outcomes (
+        run_id TEXT PRIMARY KEY REFERENCES character_submissions(run_id), data TEXT NOT NULL
       );`);
   }
   list() {
@@ -89,5 +107,88 @@ export class CharacterStore {
   }
   close() {
     this.db.close();
+  }
+  /** 저장한 버전으로 제출 준비 기록을 만듭니다. 외부 서비스에 보냈다고 처리하지 않습니다. */
+  prepareRun(
+    characterId: string,
+    revision: number,
+    availableFileIds: ReadonlySet<string>,
+    maxCharacters?: number,
+  ) {
+    const saved = this.load(characterId, revision);
+    if (!saved) return { error: '지정한 저장 버전을 찾지 못했습니다.' };
+    const output = compileCharacterProduction(saved.draft, availableFileIds, maxCharacters);
+    if (!output.ok) return { error: output.errors.join('\n') };
+    const run: CharacterRun = {
+      id: randomUUID(),
+      characterId,
+      revision,
+      preparedAt: new Date().toISOString(),
+      compilerVersion: 'character-production-1',
+      prompt: output.prompt,
+      promptSha256: createHash('sha256').update(output.prompt).digest('hex'),
+      maxCharacters: maxCharacters ?? null,
+      images: output.images.map((i) => ({
+        number: i.number,
+        fileId: i.fileId,
+        role: i.role,
+        ignore: i.ignore,
+      })),
+      submission: null,
+      outcome: null,
+    };
+    this.db
+      .prepare('INSERT INTO character_runs VALUES (?, ?, ?, ?)')
+      .run(run.id, characterId, revision, JSON.stringify(run));
+    return { run };
+  }
+  runs(characterId: string): CharacterRun[] {
+    return this.db
+      .prepare(
+        'SELECT r.prepared, s.data AS submission, o.data AS outcome FROM character_runs r LEFT JOIN character_submissions s ON s.run_id=r.id LEFT JOIN character_outcomes o ON o.run_id=r.id WHERE r.character_id=? ORDER BY r.rowid DESC',
+      )
+      .all(characterId)
+      .map((row) => ({
+        ...JSON.parse(String(row.prepared)),
+        submission: row.submission ? JSON.parse(String(row.submission)) : null,
+        outcome: row.outcome ? JSON.parse(String(row.outcome)) : null,
+      }));
+  }
+  recordSubmission(
+    runId: string,
+    input: CharacterSubmission,
+    availableFileIds: ReadonlySet<string>,
+  ) {
+    const value = submissionSchema.parse(input);
+    if (!this.db.prepare('SELECT id FROM character_runs WHERE id=?').get(runId))
+      return { error: '제출 준비 기록을 찾지 못했습니다.' };
+    if (value.fileIds.some((id) => !availableFileIds.has(id)))
+      return { error: '실제 제출 목록의 이미지 파일을 찾지 못했습니다.' };
+    const submission = {
+      ...value,
+      recordedAt: new Date().toISOString(),
+      promptSha256: createHash('sha256').update(value.prompt).digest('hex'),
+    };
+    const result = this.db
+      .prepare('INSERT OR IGNORE INTO character_submissions VALUES (?, ?)')
+      .run(runId, JSON.stringify(submission));
+    if (!result.changes)
+      return { error: '이미 제출을 기록했습니다. 기존 기록을 덮어쓰지 않습니다.' };
+    return { submission };
+  }
+  /** 결과 등록은 기준 이미지 채택이나 검수 통과를 뜻하지 않습니다. */
+  recordOutcome(runId: string, input: CharacterOutcome, availableFileIds: ReadonlySet<string>) {
+    const value = outcomeSchema.parse(input);
+    if (!this.db.prepare('SELECT run_id FROM character_submissions WHERE run_id=?').get(runId))
+      return { error: '실제 제출 내용을 먼저 기록하세요.' };
+    if (value.status === 'images' && value.fileIds.some((id) => !availableFileIds.has(id)))
+      return { error: '결과 이미지 파일을 찾지 못했습니다.' };
+    const outcome = { ...value, recordedAt: new Date().toISOString() };
+    const result = this.db
+      .prepare('INSERT OR IGNORE INTO character_outcomes VALUES (?, ?)')
+      .run(runId, JSON.stringify(outcome));
+    if (!result.changes)
+      return { error: '이미 결과를 기록했습니다. 기존 기록을 덮어쓰지 않습니다.' };
+    return { outcome };
   }
 }

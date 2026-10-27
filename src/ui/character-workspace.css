@@ -4,6 +4,49 @@
   margin: auto;
   padding: 0 20px 28px;
 }
+.character-runs,
+.run-details,
+.run-details fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.run-details pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 280px;
+  overflow: auto;
+}
+.run-details textarea {
+  min-height: 140px;
+}
+.run-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.run-images li {
+  display: grid;
+  gap: 6px;
+  width: 110px;
+}
+.run-images img {
+  width: 110px;
+  height: 100px;
+  object-fit: contain;
+  background: #131e20;
+  border-radius: 6px;
+}
+.run-result-images .run-images li {
+  width: 100%;
+}
+.run-result-images .run-images img {
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+}
 .character-app a {
   color: var(--accent);
   font-size: 13px;

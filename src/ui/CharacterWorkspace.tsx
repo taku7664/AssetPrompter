@@ -27,6 +27,7 @@ import { CHARACTER_OPTION_LABELS } from './character-options.ts';
 import './character-workspace.css';
 import { CharacterFieldEditor } from './CharacterFieldEditor.tsx';
 import { CharacterWorkPicker, type SavedCharacter } from './CharacterWorkPicker.tsx';
+import { CharacterRuns } from './CharacterRuns.tsx';
 
 type Preview = ReturnType<typeof compileCharacterProduction>;
 type Saved = SavedCharacter;
@@ -74,6 +75,7 @@ export function CharacterWorkspace() {
   const [limit, setLimit] = useState('');
   const [help, setHelp] = useState<{ label: string; tooltip: string } | null>(null);
   const [opening, setOpening] = useState(false);
+  const [showRuns, setShowRuns] = useState(false);
   const [works, setWorks] = useState<{ id: string; name: string; revision: number }[]>([]);
   const [replacement, setReplacement] = useState<Saved | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -760,6 +762,15 @@ export function CharacterWorkspace() {
               제출문 복사
             </button>
             <h3>실제 첨부 순서</h3>
+            <button
+              disabled={busy || revision === 0 || hasPendingCandidate}
+              onClick={() => setShowRuns(true)}
+            >
+              제출·결과 기록
+            </button>
+            {revision === 0 && (
+              <p className="muted">작업을 저장하면 제출·결과를 기록할 수 있습니다.</p>
+            )}
             <ol>
               {preview?.images.map((img) => (
                 <li key={img.id}>{img.role}</li>
@@ -794,6 +805,15 @@ export function CharacterWorkspace() {
         <Dialog title={help.label} onClose={() => setHelp(null)}>
           <p className="character-tooltip-text">{help.tooltip}</p>
         </Dialog>
+      )}
+      {showRuns && (
+        <CharacterRuns
+          characterId={draft.character.id}
+          revision={revision}
+          canPrepare={!dirty && !hasPendingCandidate && previewCurrent && !!preview?.ok}
+          maxCharacters={limit ? Number(limit) : undefined}
+          onClose={() => setShowRuns(false)}
+        />
       )}
       {opening && (
         <Dialog title="캐릭터 작업 열기" onClose={() => setOpening(false)}>
