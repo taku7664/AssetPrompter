@@ -33,6 +33,17 @@ it('조합 API에서 저장·미리보기·제출 준비·실제 기록·HTML �
       body: JSON.stringify(body),
     });
   try {
+    const catalog = await (await fetch(base + '/scene-sources')).json();
+    expect(catalog.assets).toEqual([]);
+    expect(catalog.guides[0].draft.text).toBe('{{watercolor}}');
+    expect(catalog.guides[0].reasons).toEqual([]);
+    expect(
+      (
+        await fetch(base + '/scene-sources', {
+          headers: { Origin: 'https://example.com' },
+        })
+      ).status,
+    ).toBe(403);
     expect(
       (await fetch(base + '/scenes', { headers: { Origin: 'https://example.com' } })).status,
     ).toBe(403);

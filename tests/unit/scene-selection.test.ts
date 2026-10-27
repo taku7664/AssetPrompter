@@ -13,6 +13,78 @@ import {
   type CharacterField,
 } from '../../src/core/character.ts';
 import { characterExport } from '../../src/core/character-export.ts';
+import { sceneSources } from '../../server/scene-sources.ts';
+
+it('저장 버전별로 선택 가능 여부를 반환하고 검수 변경과 파일 누락을 반영한다', () => {
+  const s = setup();
+  try {
+    const a = s.add('coat');
+    s.stores.costumes.save({ ...a.draft, name: '새 초안' }, 1);
+    const list = sceneSources(s.stores, (id) => files.has(id));
+    expect(list.assets).toHaveLength(2);
+    const accepted = list.assets.find((row) => row.revision === 1)!;
+    expect(accepted.selection).toEqual({
+      kind: 'costume',
+      assetId: 'coat',
+      revision: 1,
+      runId: a.run.id,
+      decisionRevision: 1,
+    });
+    expect(accepted.fileId).toBe(candidate);
+    expect(accepted.draft).toEqual(a.draft);
+    expect(list.assets.find((row) => row.revision === 2)?.reasons.join()).toContain(
+      '생성 기록이 없습니다',
+    );
+    expect(
+      sceneSources(s.stores, () => false).assets.find((row) => row.revision === 1)?.selection,
+    ).toBeNull();
+    s.stores.costumes.review(a.run.id, a.review, 1);
+    const stale = sceneSources(s.stores, (id) => files.has(id)).assets.find(
+      (row) => row.revision === 1,
+    )!;
+    expect(stale.selection).toBeNull();
+    expect(stale.reasons.join()).toContain('검수가 바뀌었습니다');
+    s.stores.costumes.decide(
+      a.run.id,
+      { status: 'rejected', reviewRevision: 2, reason: '재검수' },
+      1,
+    );
+    expect(
+      sceneSources(s.stores, (id) => files.has(id))
+        .assets.find((row) => row.revision === 1)
+        ?.reasons.join(),
+    ).toContain('채택이 아닙니다');
+  } finally {
+    s.close();
+  }
+});
+
+it('가이드 목록은 과거 원문과 오류·누락 근거를 버전별로 반환한다', () => {
+  const s = setup();
+  try {
+    const draft = {
+      schemaVersion: 1,
+      id: 'guide',
+      name: '원래 가이드',
+      kind: 'style',
+      text: ' {{watercolor}}\n',
+      target: '장면 전체',
+      supplement: '',
+      references: [{ id: 'r', fileId: source, region: '채색' }],
+    };
+    s.stores.guides.save(draft, 0);
+    s.stores.guides.save({ ...draft, text: '{unfinished' }, 1);
+    const list = sceneSources(s.stores, (id) => files.has(id));
+    expect(list.guides.map((row) => row.revision)).toEqual([2, 1]);
+    expect(list.guides[1].draft.text).toBe(draft.text);
+    expect(list.guides[1].reasons).toEqual([]);
+    expect(list.guides[0].reasons.join()).toContain('닫히지');
+    expect(sceneSources(s.stores, () => false).guides[1].reasons.join()).toContain('근거 파일');
+    expect(s.stores.guides.load('guide', 1)?.draft.text).toBe(draft.text);
+  } finally {
+    s.close();
+  }
+});
 
 it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제외하며 이미지 번호를 다시 매긴다', () => {
   const s = setup();
@@ -112,6 +184,12 @@ it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제
       runId: run.id,
       decisionRevision: 1,
     });
+    const catalogCharacter = sceneSources(s.stores, (id) => allFiles.has(id)).assets.find(
+      (row) => row.kind === 'character',
+    );
+    expect(catalogCharacter?.selection?.assetId).toBe('character');
+    expect(catalogCharacter?.draft).toEqual(draft);
+    expect(catalogCharacter?.fileId).toBe(characterFile);
     s.scene.imageOrder = [costume.pick.id, 'char'];
     const result = compileScene(s.scene, s.stores, allFiles);
     expect(result.errors).toEqual([]);

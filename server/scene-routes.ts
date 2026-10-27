@@ -6,6 +6,7 @@ import { sceneSubmissionSchema } from '../src/core/scene-runs.ts';
 import { outcomeSchema } from '../src/core/character-runs.ts';
 import { characterExport } from '../src/core/character-export.ts';
 import { compileScene } from './scene-compiler.ts';
+import { sceneSources } from './scene-sources.ts';
 import type { SceneStore } from './scenes.ts';
 import type { ImageStore } from './images.ts';
 
@@ -48,17 +49,21 @@ export function sceneRoutes(
     try {
       action(req, res);
     } catch (error) {
-      res
-        .status(400)
-        .json({
-          error:
-            error instanceof z.ZodError
-              ? error.issues.map((i) => i.message).join('\n')
-              : (error as Error).message,
-        });
+      res.status(400).json({
+        error:
+          error instanceof z.ZodError
+            ? error.issues.map((i) => i.message).join('\n')
+            : (error as Error).message,
+      });
     }
   };
   const id = (req: Request) => String(req.params.id);
+  router.get(
+    '/scene-sources',
+    safe((_req, res) => {
+      res.json(sceneSources(sources, (fileId) => Boolean(images?.path(fileId))));
+    }),
+  );
   router.get(
     '/scenes',
     safe((_req, res) => {
@@ -90,13 +95,11 @@ export function sceneRoutes(
         .strict()
         .parse(req.body);
       const saved = store.save(input.draft, input.revision);
-      res
-        .status(saved ? 201 : 409)
-        .json(
-          saved ?? {
-            error: '다른 창에서 저장했습니다. 사본으로 저장하거나 최신 조합을 다시 여세요.',
-          },
-        );
+      res.status(saved ? 201 : 409).json(
+        saved ?? {
+          error: '다른 창에서 저장했습니다. 사본으로 저장하거나 최신 조합을 다시 여세요.',
+        },
+      );
     }),
   );
   router.post(
