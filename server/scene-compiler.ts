@@ -2,6 +2,7 @@ import { resolveSceneSelection } from './scene-selection.ts';
 import { compileCharacter } from '../src/core/character.ts';
 import { compileCostume } from '../src/core/costume.ts';
 import { weightMeaning } from '../src/core/weighted-guide.ts';
+import { applySceneChanges } from './scene-changes.ts';
 
 type Stores = Parameters<typeof resolveSceneSelection>[1];
 export type SceneReport = {
@@ -32,7 +33,12 @@ export function compileScene(
     bytes: 0,
   });
   if (!selected.ok) return empty();
-  const { scene, assets, guides } = selected;
+  const { scene, guides } = selected;
+  const changed = applySceneChanges(selected.assets, scene.changes ?? []);
+  errors.push(...changed.errors);
+  report.push(...changed.report);
+  if (errors.length) return empty();
+  const assets = changed.assets;
   const subject = (id: string) => `${scene.subjects.find((s) => s.id === id)!.name} (${id})`;
   const order = scene.imageOrder ?? assets.map((a) => a.selectionId);
   if (
@@ -73,6 +79,9 @@ export function compileScene(
   for (const asset of assets) {
     lines.push(
       `[${subject(asset.subjectId)} / ${asset.kind === 'character' ? '캐릭터' : '의상'} 조건]`,
+    );
+    lines.push(
+      ...changed.instructions.filter((c) => c.selectionId === asset.selectionId).map((c) => c.text),
     );
     if (asset.kind === 'character') {
       const result = compileCharacter(asset.draft.character, availableFiles, undefined, {

@@ -141,6 +141,24 @@ it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제
     );
     expect(html.indexOf(`01-${candidate}`)).toBeLessThan(html.indexOf(`02-${characterFile}`));
     expect(() => characterExport(exported, 'prepared', new Map())).toThrow('내보내기를 취소');
+    s.scene.changes = [
+      {
+        id: 'change-scar',
+        selectionId: 'char',
+        kind: 'character_value',
+        fieldId: 'scar',
+        value: { state: 'value', value: '가로 흉터' },
+        reason: '이번 장면의 변경',
+      },
+    ];
+    const changed = compileScene(s.scene, s.stores, allFiles);
+    expect(changed.ok).toBe(true);
+    expect(changed.prompt).toContain('가로 흉터');
+    expect(changed.prompt).not.toContain('세로 흉터');
+    expect(changed.prompt).not.toContain('이미지 2의 검수된 흉터');
+    expect(s.stores.characters.load('character', 1)?.draft).toEqual(draft);
+    s.scene.changes.push({ ...s.scene.changes[0], id: 'duplicate-change' });
+    expect(compileScene(s.scene, s.stores, allFiles).prompt).toBe('');
   } finally {
     s.close();
   }
