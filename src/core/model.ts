@@ -97,6 +97,20 @@ export const workSchema = z
     bindings: z.array(bindingSchema).max(2000).default([]),
     groupNotes: z.array(noteSchema).max(1000).default([]),
     imports: z.array(importSchema).max(1000).default([]),
+    presetUses: z
+      .array(
+        z.object({
+          id,
+          presetId: id,
+          version: z.number().int().positive(),
+          name: shortText,
+          targetId: id,
+          tagIds: z.array(id),
+          noteIds: z.array(id),
+          bindingIds: z.array(id),
+        }),
+      )
+      .default([]),
   })
   .superRefine((work, ctx) => {
     const targetIds = new Set(work.targets.map((target) => target.id));
@@ -125,6 +139,7 @@ export function newWork(): Work {
     bindings: [],
     groupNotes: [],
     imports: [],
+    presetUses: [],
   };
 }
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { workSchema } from '../src/core/model.ts';
 import { Store } from './store.ts';
 import type { ImageStore } from './images.ts';
+import { presetPayloadSchema } from '../src/core/presets.ts';
 
 /** 다른 웹사이트가 로컬 저장 API를 호출하지 못하게 동일 출처만 허용합니다. */
 export function createApp(store = new Store(':memory:'), images?: ImageStore) {
@@ -82,6 +83,34 @@ export function createApp(store = new Store(':memory:'), images?: ImageStore) {
   app.post('/api/works', (req, res) => {
     store.saveWork(workSchema.parse(req.body));
     res.json({ ok: true });
+  });
+  app.get('/api/presets', (_req, res) => res.json(store.listPresets()));
+  app.get('/api/presets/:id/:version', (req, res) => {
+    const version = z.coerce.number().int().positive().parse(req.params.version);
+    const preset = store.getPreset(req.params.id, version);
+    if (!preset) {
+      res.status(404).json({ error: '프리셋 버전을 찾지 못했습니다.' });
+      return;
+    }
+    res.json(preset);
+  });
+  app.post('/api/presets', (req, res) => {
+    const input = z
+      .object({
+        id: z.string().min(1).max(100),
+        expectedVersion: z.number().int().nonnegative(),
+        name: z.string().trim().min(1).max(100),
+        payload: presetPayloadSchema,
+      })
+      .parse(req.body);
+    const preset = store.savePreset(input.id, input.expectedVersion, input.name, input.payload);
+    if (!preset) {
+      res
+        .status(409)
+        .json({ error: '다른 버전이 먼저 저장됐습니다. 목록을 다시 열어 확인하세요.' });
+      return;
+    }
+    res.json(preset);
   });
   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error?.type === 'entity.too.large') {

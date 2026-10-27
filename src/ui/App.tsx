@@ -22,6 +22,7 @@ import { useWorkspace } from './useWorkspace.ts';
 import { ImportDialog } from './ImportDialog.tsx';
 import { ReferencePanel } from './ReferencePanel.tsx';
 import { GroupNotes } from './GroupNotes.tsx';
+import { PresetPanel } from './PresetPanel.tsx';
 import type { GroupId } from '../core/groups.ts';
 
 export function App() {
@@ -247,6 +248,13 @@ export function App() {
               onImport={(text, group) => setImporting({ text, group, imageId: '' })}
             />
             <aside className="side-panel">
+              <PresetPanel
+                work={work}
+                targetId={activeTarget}
+                selected={liveSelected}
+                change={change}
+                notify={notify}
+              />
               {tag && (
                 <section className="panel">
                   <div className="panel-title">

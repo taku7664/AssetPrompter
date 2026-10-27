@@ -1,4 +1,5 @@
 import type { ReferenceImage, Work } from '../core/model.ts';
+import type { Preset, PresetPayload } from '../core/presets.ts';
 
 export class ApiError extends Error {
   constructor(
@@ -19,6 +20,17 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 export const api = {
+  presets: () =>
+    request<{ id: string; name: string; version: number; tags: number; images: number }[]>(
+      '/presets',
+    ),
+  preset: (id: string, version: number) =>
+    request<Preset>(`/presets/${encodeURIComponent(id)}/${version}`),
+  savePreset: (id: string, expectedVersion: number, name: string, payload: PresetPayload) =>
+    request<Preset>('/presets', {
+      method: 'POST',
+      body: JSON.stringify({ id, expectedVersion, name, payload }),
+    }),
   upload: async (file: File): Promise<ReferenceImage> => {
     const response = await fetch('/api/images', {
       method: 'POST',
