@@ -157,7 +157,7 @@ export function WeightedGuideWorkspace() {
           <span>원문과 적용 범위를 함께 보관</span>
         </div>
         <nav>
-          <a href="/">캐릭터 작업실</a> · <a href="/costume">의상 작업실</a>
+          <a href="/">캐릭터 작업실</a> · <a href="/costume">의상 작업실</a> · <a href="/scene">장면 조합</a>
         </nav>
       </header>
       <fieldset disabled={busy} className="guide-controls">

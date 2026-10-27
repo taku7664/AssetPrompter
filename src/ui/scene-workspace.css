@@ -1,0 +1,96 @@
+.scene-controls {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.scene-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.scene-layout main,
+.scene-layout aside {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.scene-app textarea {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.scene-app pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 440px;
+  overflow: auto;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.scene-app p,
+.scene-app small,
+.scene-app strong,
+.scene-app figcaption {
+  overflow-wrap: anywhere;
+}
+.scene-app details summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.scene-app figure {
+  margin: 12px 0;
+}
+.scene-app img {
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+}
+.scene-source {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.scene-source small {
+  color: var(--muted);
+}
+.scene-notice,
+.scene-error {
+  color: #ffcf8f;
+  white-space: pre-wrap;
+}
+.scene-app button {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+.scene-app button:focus-visible,
+.scene-app summary:focus-visible {
+  outline: 2px solid var(--accent, #7dd3fc);
+  outline-offset: 3px;
+}
+@media (max-width: 900px) {
+  .scene-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .scene-app {
+    padding: 12px;
+  }
+  .scene-app .costume-card {
+    padding: 14px;
+  }
+  .scene-app .costume-toolbar select {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-app button {
+    transition: none;
+  }
+}

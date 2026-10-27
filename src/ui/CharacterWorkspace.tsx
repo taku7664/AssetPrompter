@@ -270,7 +270,7 @@ export function CharacterWorkspace() {
           <span>캐릭터 작업실</span>
         </div>
         <nav aria-label="작업실 이동">
-          <a href="/costume">의상 작업실</a> · <a href="/guides">가중치 가이드</a> ·{' '}
+          <a href="/costume">의상 작업실</a> · <a href="/guides">가중치 가이드</a> · <a href="/scene">장면 조합</a> ·{' '}
           <a href="/legacy">기존 태그 작업실</a>
         </nav>
       </header>

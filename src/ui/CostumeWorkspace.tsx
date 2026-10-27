@@ -165,7 +165,7 @@ export function CostumeWorkspace() {
           <span>원본에서 디테일 시트까지</span>
         </div>
         <nav>
-          <a href="/">캐릭터 작업실</a> · <a href="/guides">가중치 가이드</a>
+          <a href="/">캐릭터 작업실</a> · <a href="/guides">가중치 가이드</a> · <a href="/scene">장면 조합</a>
         </nav>
       </header>
       <nav className="costume-toolbar" aria-label="의상 작업">
