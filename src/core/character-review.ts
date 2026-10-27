@@ -10,8 +10,11 @@ export const characterReviewSchema = z
         z
           .object({
             id: z.string().min(1).max(100),
-            label: z.string().trim().min(1).max(300),
-            target: z.string().trim().min(1).max(5000),
+            requirementId: z.string().min(1).max(120).optional(),
+            inputConfirmed: z.boolean().optional(),
+            inputMissing: z.boolean().optional(),
+            label: z.string().trim().min(1).max(6000),
+            target: z.string().trim().min(1).max(20000),
             region: z.string().trim().min(1).max(1000),
             verdict: z.enum(['match', 'mismatch', 'unverifiable']),
             observation: z.string().trim().min(1).max(5000),
@@ -26,6 +29,11 @@ export const characterReviewSchema = z
   .superRefine((value, ctx) => {
     if (new Set(value.items.map((i) => i.id)).size !== value.items.length)
       ctx.addIssue({ code: 'custom', message: '검수 항목 ID가 중복되었습니다.' });
+    const requirementIds = value.items.flatMap((i) => (i.requirementId ? [i.requirementId] : []));
+    if (new Set(requirementIds).size !== requirementIds.length)
+      ctx.addIssue({ code: 'custom', message: '같은 목표에 검수 항목을 중복 연결할 수 없습니다.' });
+    if (value.items.some((i) => i.inputConfirmed && i.inputMissing))
+      ctx.addIssue({ code: 'custom', message: '입력에 있음과 누락을 동시에 선택할 수 없습니다.' });
   });
 export type CharacterReviewInput = z.infer<typeof characterReviewSchema>;
 export type CharacterReview = CharacterReviewInput & { revision: number; recordedAt: string };

@@ -114,6 +114,16 @@ it('제출 준비·실제 제출을 분리하고 이후 편집·재기록으로 
       'mismatch',
     ]);
     expect(store.load('character', 2)?.draft).toEqual(draft);
+    const originalTargets = store.reviewTargets(prepared.id)!;
+    const latestTargets = store.reviewTargets(second.id)!;
+    expect(originalTargets.find((t) => t.id === 'production:garment')?.target).toBe(
+      '처음 지정한 기준복',
+    );
+    expect(latestTargets.find((t) => t.id === 'production:garment')?.target).toBe(
+      '나중에 바꾼 기준복',
+    );
+    review.items[0].requirementId = 'production:garment';
+    expect(store.saveReview(second.id, review, 2).error).toContain('원래 목표');
   } finally {
     store.close();
   }

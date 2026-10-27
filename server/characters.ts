@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+import { characterReviewTargets } from '../src/core/character-review-targets.ts';
 import {
   characterReviewSchema,
   type CharacterReview,
@@ -205,9 +206,24 @@ export class CharacterStore {
       .all(runId)
       .map((row) => JSON.parse(String(row.data)));
   }
+  reviewTargets(runId: string) {
+    const row = this.db
+      .prepare('SELECT character_id, revision FROM character_runs WHERE id=?')
+      .get(runId);
+    const saved = row ? this.load(String(row.character_id), Number(row.revision)) : null;
+    return saved ? characterReviewTargets(saved.draft) : null;
+  }
   /** 검수 대상은 해당 제출의 참조·결과 파일로 제한하고 판정 수정도 새 버전으로 남깁니다. */
   saveReview(runId: string, input: CharacterReviewInput, expectedRevision: number) {
     const review = characterReviewSchema.parse(input);
+    const targets = this.reviewTargets(runId);
+    if (!targets) return { error: '제출 당시 작업 버전을 찾지 못했습니다.' };
+    for (const item of review.items) {
+      if (!item.requirementId) continue;
+      const target = targets.find((t) => t.id === item.requirementId);
+      if (!target || target.target !== item.target)
+        return { error: '연결한 목표가 제출 당시 조건과 다릅니다. 원래 목표를 유지하세요.' };
+    }
     if (!Number.isInteger(expectedRevision) || expectedRevision < 0)
       return { error: '검수 버전이 올바르지 않습니다.' };
     const row = this.db

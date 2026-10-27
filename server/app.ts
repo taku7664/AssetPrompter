@@ -34,6 +34,14 @@ export function createApp(
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/characters', (_req, res) => res.json(characters.list()));
   app.get('/api/characters/:id/runs', (req, res) => res.json(characters.runs(req.params.id)));
+  app.get('/api/character-runs/:id/review-targets', (req, res) => {
+    const targets = characters.reviewTargets(req.params.id);
+    if (!targets) {
+      res.status(404).json({ error: '제출 기록을 찾지 못했습니다.' });
+      return;
+    }
+    res.json(targets);
+  });
   app.get('/api/character-runs/:id/reviews', (req, res) =>
     res.json(characters.reviews(req.params.id)),
   );

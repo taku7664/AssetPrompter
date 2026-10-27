@@ -60,6 +60,24 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await expect(dialog.getByText('시점 순서 · 일치', { exact: true })).toBeVisible();
   await expect(dialog.getByText('시점 순서 · 확인 불가', { exact: true })).toBeVisible();
   await dialog.getByText('이전 검수 기록 · 2개', { exact: true }).click();
+  await dialog.getByText('제출 당시 제작·필수·핵심 조건 확인', { exact: true }).click();
+  await dialog.getByRole('button', { name: '기준복 검수에 추가', exact: true }).click();
+  await expect(dialog.getByLabel('검수 2 목표 조건')).toHaveValue('검사용 기준복');
+  await expect(dialog.getByLabel('검수 2 목표 조건')).toHaveAttribute('readonly', '');
+  await dialog.getByLabel('검수 2 비교 위치').fill('네 패널');
+  await dialog.getByLabel('검수 2 판정').selectOption('match');
+  await dialog.getByLabel('검수 2 관찰').fill('화면 검사용 판정');
+  await expect(dialog.getByText('기준복 · 제출 내용 확인 필요', { exact: true })).toBeVisible();
+  await dialog.getByLabel('실제 제출문·첨부에서 이 조건이 빠졌습니다').check();
+  await expect(dialog.getByText('기준복 · 입력에서 누락', { exact: true })).toBeVisible();
+  await dialog.getByLabel('실제 제출문·첨부에 이 조건이 있음을 확인했습니다').check();
+  await expect(dialog.getByText('기준복 · 일치', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('실제 제출문·첨부에서 이 조건이 빠졌습니다')).not.toBeChecked();
+  await dialog.getByRole('button', { name: '검수 기록 저장', exact: true }).click();
+  await expect(
+    dialog.getByText('검수 버전 3 저장됨 · 기준 자료 채택 아님', { exact: true }),
+  ).toBeVisible();
+  await dialog.getByText('제출 당시 제작·필수·핵심 조건 확인', { exact: true }).click();
   await dialog
     .getByRole('heading', { name: '원본·후보 비교', exact: true })
     .scrollIntoViewIfNeeded();

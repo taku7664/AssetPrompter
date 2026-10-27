@@ -6,6 +6,7 @@ import {
 } from '../core/character-review.ts';
 import type { CharacterRun } from '../core/character-runs.ts';
 import { request } from './api.ts';
+import { reviewCoverage, type ReviewTarget } from '../core/character-review-targets.ts';
 
 const verdictNames = { match: '일치', mismatch: '불일치', unverifiable: '확인 불가' };
 function CompareImage({ fileId, label }: { fileId: string; label: string }) {
@@ -53,6 +54,7 @@ export function CharacterReview({
     note: '',
   });
   const [history, setHistory] = useState<Review[]>([]);
+  const [targets, setTargets] = useState<ReviewTarget[]>([]);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(true);
   const [dirty, setDirty] = useState(false);
@@ -60,9 +62,13 @@ export function CharacterReview({
   const [message, setMessage] = useState('');
   useEffect(() => {
     let alive = true;
-    request<Review[]>(`/character-runs/${run.id}/reviews`)
-      .then((result) => {
+    Promise.all([
+      request<Review[]>(`/character-runs/${run.id}/reviews`),
+      request<ReviewTarget[]>(`/character-runs/${run.id}/review-targets`),
+    ])
+      .then(([result, targetList]) => {
         if (!alive) return;
+        setTargets(targetList);
         setHistory(result);
         const latest = result[0];
         if (latest) {
@@ -130,6 +136,45 @@ export function CharacterReview({
       </p>
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
+        <details className="review-targets">
+          <summary>제출 당시 제작·필수·핵심 조건 확인</summary>
+          <p>
+            제출에 사용한 저장 버전의 제작 조건과 포함한 필수·핵심 항목입니다. 수동으로 바꿔 제출한
+            문구·이미지에도 조건이 있는지 먼저 확인하세요. 아래 상태는 현재 작성 중인 검수 기준이며
+            전체 통과 판정이 아닙니다.
+          </p>
+          <ul>
+            {reviewCoverage(targets, draft).map((target) => (
+              <li key={target.id}>
+                <strong>
+                  {target.label} · {target.state}
+                </strong>
+                <p>
+                  {target.target} · 출처: {target.source}
+                </p>
+                <button
+                  disabled={draft.items.some((i) => i.requirementId === target.id)}
+                  onClick={() =>
+                    edit((n) => {
+                      n.items.push({
+                        id: crypto.randomUUID(),
+                        requirementId: target.id,
+                        inputConfirmed: false,
+                        label: target.label,
+                        target: target.target,
+                        region: '',
+                        verdict: 'unverifiable',
+                        observation: '',
+                      });
+                    })
+                  }
+                >
+                  {target.label} 검수에 추가
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
         <div className="review-selectors">
           <label>
             비교할 참조
@@ -221,6 +266,7 @@ export function CharacterReview({
               원래 목표 조건
               <textarea
                 aria-label={`검수 ${i + 1} 목표 조건`}
+                readOnly={!!item.requirementId}
                 value={item.target}
                 onChange={(e) =>
                   edit((n) => {
@@ -229,6 +275,36 @@ export function CharacterReview({
                 }
               />
             </label>
+            {item.requirementId && (
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={!!item.inputConfirmed}
+                  onChange={(e) =>
+                    edit((n) => {
+                      n.items[i].inputConfirmed = e.target.checked;
+                      if (e.target.checked) n.items[i].inputMissing = false;
+                    })
+                  }
+                />
+                실제 제출문·첨부에 이 조건이 있음을 확인했습니다
+              </label>
+            )}
+            {item.requirementId && (
+              <label className="check-label">
+                <input
+                  type="checkbox"
+                  checked={!!item.inputMissing}
+                  onChange={(e) =>
+                    edit((n) => {
+                      n.items[i].inputMissing = e.target.checked;
+                      if (e.target.checked) n.items[i].inputConfirmed = false;
+                    })
+                  }
+                />
+                실제 제출문·첨부에서 이 조건이 빠졌습니다
+              </label>
+            )}
             <label>
               비교한 시점·부위
               <input
