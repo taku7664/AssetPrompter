@@ -110,6 +110,8 @@ export const CHARACTER_OUTPUT_DEFAULTS = Object.freeze({
   omitEmptyFields: true,
   omitDerivedRatios: true,
   repeatCritical: false,
+  proposeEstimates: true,
+  includeAcceptedEstimates: true,
 });
 export type CharacterField = CharacterDocument['fields'][number];
 type Value = z.infer<typeof value>;
