@@ -31,6 +31,41 @@ function field(
     derived: null,
   };
 }
+it('원본 장면 입력은 실제 첨부 번호와 관찰 부위를 유지하고 검수된 기준으로 부르지 않는다', () => {
+  const scar = field('흉터');
+  scar.delivery = 'both';
+  scar.original = { state: 'value', value: '왼쪽 볼의 세로 흉터' };
+  scar.evidence = [{ imageId: 'face', region: '왼쪽 볼' }];
+  const production = field('네 시점 전신');
+  production.section = '출력';
+  const doc = document([scar, production]);
+  doc.images = [
+    { id: 'face', fileId: 'face.png', role: '얼굴 원본', ignore: '의상' },
+    { id: 'back', fileId: 'back.png', role: '후면 원본', ignore: '' },
+  ];
+  const before = structuredClone(doc);
+  const files = new Set(['face.png', 'back.png']);
+  const numbers = { originalNumbers: { face: 3, back: 1 } };
+  const result = compileCharacter(doc, files, undefined, numbers);
+  expect(result.ok).toBe(true);
+  expect(result.prompt).toContain('이미지 3 왼쪽 볼');
+  expect(result.prompt).not.toContain('검수된');
+  expect(result.prompt).not.toContain('네 시점 전신');
+  expect(result.conditions.map((c) => c.id)).toEqual(['흉터']);
+  expect(compileCharacter(doc, new Set(['face.png']), undefined, numbers).errors.join()).toContain(
+    '이미지 파일 없음',
+  );
+  expect(compileCharacter(doc, files, undefined, { originalNumbers: { face: 3 } }).ok).toBe(false);
+  expect(
+    compileCharacter(doc, files, undefined, { originalNumbers: { face: 1, back: 1 } }).ok,
+  ).toBe(false);
+  expect(
+    compileCharacter(doc, files, undefined, { originalNumbers: { face: 1, back: 2, extra: 4 } }).ok,
+  ).toBe(false);
+  expect(compileCharacter(doc, files, undefined, numbers)).toEqual(result);
+  expect(doc).toEqual(before);
+});
+
 function document(fields: CharacterField[]): CharacterDocument {
   return {
     schemaVersion: 1,

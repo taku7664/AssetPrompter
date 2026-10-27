@@ -4,6 +4,20 @@ import { costumeReviewTargets } from '../../src/core/costume-runs.ts';
 import { costumeCombinationConflicts } from '../../src/core/costume-conflicts.ts';
 import { CostumeStore } from '../../server/costumes.ts';
 
+it('장면 조건은 디테일 패널 제작 지시를 제외하되 파일·필수 조건 검사는 유지한다', () => {
+  const draft = example();
+  draft.panels[0].componentIds = [];
+  const files = new Set(['source.jpg']);
+  expect(compileCostume(draft, files).errors.join()).toContain('구성품을 선택');
+  const result = compileCostume(draft, files, undefined, 'scene');
+  expect(result.ok).toBe(true);
+  expect(result.prompt).not.toContain('3열×2행');
+  expect(result.conditions.some((c) => c.id === 'count')).toBe(true);
+  expect(compileCostume(draft, new Set(), undefined, 'scene').errors.join()).toContain('참조 파일');
+  draft.constraints[0].included = false;
+  expect(compileCostume(draft, files, undefined, 'scene').errors.join()).toContain('필수 조건');
+});
+
 function example(): Costume {
   return {
     schemaVersion: 1,

@@ -145,7 +145,7 @@ export function compileScene(
         })),
       );
     } else {
-      const result = compileCostume(asset.draft, availableFiles);
+      const result = compileCostume(asset.draft, availableFiles, undefined, 'scene');
       errors.push(...result.errors.map((e) => `${asset.selectionId}: ${e}`));
       lines.push(...result.conditions.map((c) => c.text));
       for (const condition of result.conditions)

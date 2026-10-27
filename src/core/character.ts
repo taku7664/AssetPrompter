@@ -150,7 +150,7 @@ export function compileCharacter(
   input: unknown,
   availableFileIds: ReadonlySet<string>,
   maxCharacters?: number,
-  sceneReference?: { number: number },
+  sceneReference?: { number: number } | { originalNumbers: Record<string, number> },
 ) {
   const parsed = characterSchema.safeParse(input);
   if (!parsed.success)
@@ -168,9 +168,31 @@ export function compileCharacter(
   const errors: string[] = [];
   const warnings: string[] = [];
   const report: CharacterReport[] = [];
-  const images = doc.images.map((i, index) => ({ ...i, number: index + 1 }));
+  const originalNumbers =
+    sceneReference && 'originalNumbers' in sceneReference
+      ? sceneReference.originalNumbers
+      : undefined;
+  const images = doc.images.map((i, index) => ({
+    ...i,
+    number: originalNumbers ? originalNumbers[i.id] : index + 1,
+  }));
+  if (originalNumbers) {
+    if (Object.keys(originalNumbers).some((id) => !doc.images.some((i) => i.id === id)))
+      errors.push('원본 첨부 번호에 알 수 없는 이미지가 있습니다.');
+    for (const image of images) {
+      if (!Number.isInteger(image.number) || image.number < 1)
+        errors.push(`${image.role}: 원본 첨부 번호가 없거나 올바르지 않습니다.`);
+      if (
+        images.some(
+          (other) =>
+            other.id !== image.id && other.number === image.number && other.fileId !== image.fileId,
+        )
+      )
+        errors.push(`${image.role}: 서로 다른 원본이 같은 첨부 번호를 사용합니다.`);
+    }
+  }
   const imageMap = new Map(images.map((i) => [i.id, i]));
-  for (const i of sceneReference ? [] : images)
+  for (const i of sceneReference && !originalNumbers ? [] : images)
     if (!availableFileIds.has(i.fileId)) errors.push(`${i.role}: 이미지 파일 없음`);
   const resolved = new Map<
     string,
@@ -220,7 +242,7 @@ export function compileCharacter(
       const img = imageMap.get(e.imageId);
       if (!img) errors.push(`${f.label}: 참조 이미지 연결 없음`);
       return img
-        ? sceneReference
+        ? sceneReference && 'number' in sceneReference
           ? `이미지 ${sceneReference.number}의 검수된 ${f.label}`
           : `이미지 ${img.number} ${e.region}`
         : '참조 누락';

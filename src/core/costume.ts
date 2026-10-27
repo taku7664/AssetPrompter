@@ -99,6 +99,7 @@ export function compileCostume(
   input: unknown,
   availableFiles: ReadonlySet<string>,
   maxCharacters?: number,
+  mode: 'production' | 'scene' = 'production',
 ) {
   const parsed = costumeSchema.safeParse(input);
   const errors: string[] = [];
@@ -135,20 +136,26 @@ export function compileCostume(
   for (const ref of draft.references)
     if (!availableFiles.has(ref.fileId)) errors.push(`참조 파일을 찾지 못했습니다: ${ref.id}`);
   const lines = [
-    '[출력]',
-    '같은 의상 세트의 3열×2행 디테일 시트 한 장. 각 부위를 크게 보여 주세요.',
-    '작은 전신 반복·없는 부품·새 장식으로 칸을 채우지 마세요. 얼굴·체형·헤어는 적용하지 않습니다.',
-    ...draft.panels.map((panel, index) => {
-      if (!panel.componentIds.length)
-        errors.push(`${positions[index]}: 보여 줄 구성품을 선택하세요.`);
-      for (const unknownId of panel.unknownIds) {
-        if (!unknowns.has(unknownId))
-          errors.push(`패널의 미확정 항목을 찾지 못했습니다: ${unknownId}`);
-        else
-          errors.push(`${positions[index]}: 미확정 부위를 결정하거나 다른 상세 부위로 바꾸세요.`);
-      }
-      return `${positions[index]}: ${panel.title} (${panel.componentIds.map(target).join(', ')})`;
-    }),
+    ...(mode === 'production'
+      ? [
+          '[출력]',
+          '같은 의상 세트의 3열×2행 디테일 시트 한 장. 각 부위를 크게 보여 주세요.',
+          '작은 전신 반복·없는 부품·새 장식으로 칸을 채우지 마세요. 얼굴·체형·헤어는 적용하지 않습니다.',
+          ...draft.panels.map((panel, index) => {
+            if (!panel.componentIds.length)
+              errors.push(`${positions[index]}: 보여 줄 구성품을 선택하세요.`);
+            for (const unknownId of panel.unknownIds) {
+              if (!unknowns.has(unknownId))
+                errors.push(`패널의 미확정 항목을 찾지 못했습니다: ${unknownId}`);
+              else
+                errors.push(
+                  `${positions[index]}: 미확정 부위를 결정하거나 다른 상세 부위로 바꾸세요.`,
+                );
+            }
+            return `${positions[index]}: ${panel.title} (${panel.componentIds.map(target).join(', ')})`;
+          }),
+        ]
+      : []),
     '[참조]',
     ...draft.references.map((ref, index) => `${index + 1}번째 이미지: ${ref.useFor}`),
     '[보완 조건]',
