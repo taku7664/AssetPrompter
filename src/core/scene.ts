@@ -49,6 +49,26 @@ export type SceneChange = z.infer<typeof sceneChangeSchema>;
 export const sceneSchema = z
   .object({
     schemaVersion: z.literal(1),
+    mode: z.enum(['accepted', 'original_trial']).optional(),
+    originalAssets: z
+      .array(
+        z
+          .object({
+            id,
+            kind: z.enum(['character', 'costume']),
+            subjectId: id,
+            assetId: id,
+            revision,
+            confirmedOriginals: z.boolean(),
+            references: z
+              .array(z.object({ imageId: id, role: text, ignore: z.string().max(5000) }).strict())
+              .min(1)
+              .max(100),
+          })
+          .strict(),
+      )
+      .max(200)
+      .optional(),
     basedOn: z.object({ sceneId: id, revision }).strict().optional(),
     retryOf: id.optional(),
     maxCharacters: z.number().int().positive().optional(),

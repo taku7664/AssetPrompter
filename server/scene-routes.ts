@@ -21,6 +21,13 @@ export function sceneRoutes(
   const files = (ids: string[]) => new Set(ids.filter((id) => images?.path(id)));
   const available = (scene: Scene) => {
     const ids: string[] = [];
+    for (const pick of scene.originalAssets ?? []) {
+      const refs =
+        pick.kind === 'character'
+          ? sources.characters.load(pick.assetId, pick.revision)?.draft.character.images
+          : sources.costumes.load(pick.assetId, pick.revision)?.draft.references;
+      ids.push(...(refs?.map((r) => r.fileId) ?? []));
+    }
     for (const pick of scene.assets) {
       const owner = pick.kind === 'character' ? sources.characters : sources.costumes;
       const decision = owner.decisions(pick.runId)[0];
@@ -213,7 +220,12 @@ export function sceneRoutes(
             `data:image/${file.endsWith('.jpg') ? 'jpeg' : file.split('.').at(-1)};base64,${readFileSync(path).toString('base64')}`,
           );
       }
-      const html = characterExport(run, mode, data);
+      const html = characterExport(
+        run,
+        mode,
+        data,
+        run.snapshot.mode === 'original_trial' ? '원본 시험 · ' : '',
+      );
       res
         .type('html')
         .setHeader('Content-Disposition', 'attachment; filename="scene-submission.html"');

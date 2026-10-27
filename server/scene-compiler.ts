@@ -74,8 +74,28 @@ export function compileScene(
     return empty();
   }
   const numbers = new Map<string, number>();
+  const originalNumbers = new Map<string, Record<string, number>>();
   for (const id of order) {
     const asset = assets.find((a) => a.selectionId === id)!;
+    if (asset.originalReferences) {
+      const mapping: Record<string, number> = {};
+      for (const ref of asset.originalReferences) {
+        const role = `${subject(asset.subjectId)}의 ${asset.kind === 'character' ? '캐릭터' : '의상'} 원본: ${ref.role}`;
+        const ignore = `${subject(asset.subjectId)}의 원본 역할에서 ${ref.ignore || '사용자 지정 제외 없음'}`;
+        const found = images.find((i) => i.fileId === ref.fileId);
+        if (found) {
+          found.role += `; ${role}`;
+          found.ignore += `; ${ignore}`;
+          mapping[ref.imageId] = found.number;
+        } else {
+          const number = images.length + 1;
+          images.push({ number, fileId: ref.fileId, role, ignore });
+          mapping[ref.imageId] = number;
+        }
+      }
+      originalNumbers.set(id, mapping);
+      continue;
+    }
     const role = `${subject(asset.subjectId)}의 ${asset.kind === 'character' ? '얼굴·머리·체형·고유 신체 특징' : '의상·소품의 형태·재질·문양·봉제선·레이어'}`;
     const excludedRole =
       asset.kind === 'character' ? '기준복·가이드 선·숫자' : '참조 인물의 얼굴·머리·체형';
@@ -92,6 +112,7 @@ export function compileScene(
     }
   }
   const lines = [
+    ...(scene.mode === 'original_trial' ? ['[원본 시험: 기준 제작·검수 완료를 뜻하지 않음]'] : []),
     `[이번 생성 목표]\n${scene.goal}`,
     '[참조 역할]',
     ...images.map((i) => `이미지 ${i.number}: ${i.role}. 적용하지 않을 내용: ${i.ignore}.`),
@@ -124,9 +145,13 @@ export function compileScene(
         required: true,
       });
     if (asset.kind === 'character') {
-      const result = compileCharacter(asset.draft.character, availableFiles, undefined, {
-        number: numbers.get(asset.selectionId)!,
-      });
+      const original = originalNumbers.get(asset.selectionId);
+      const result = compileCharacter(
+        asset.draft.character,
+        availableFiles,
+        undefined,
+        original ? { originalNumbers: original } : { number: numbers.get(asset.selectionId)! },
+      );
       errors.push(...result.errors.map((e) => `${asset.selectionId}: ${e}`));
       if (result.prompt) lines.push(result.prompt);
       for (const condition of result.conditions)

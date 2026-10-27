@@ -104,7 +104,7 @@ export class SceneStore {
       revision,
       snapshot: saved.draft,
       preparedAt: new Date().toISOString(),
-      compilerVersion: 'scene-2',
+      compilerVersion: 'scene-3',
       prompt: output.prompt,
       promptSha256: createHash('sha256').update(output.prompt).digest('hex'),
       images: output.images,

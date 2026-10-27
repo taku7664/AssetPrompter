@@ -6,8 +6,14 @@ import { costumeAcceptanceIssues, costumeReviewTargets } from '../src/core/costu
 import type { CharacterStore } from './characters.ts';
 import type { CostumeStore } from './costumes.ts';
 import type { WeightedGuideStore } from './weighted-guides.ts';
+import type { SceneStore } from './scenes.ts';
 
-type Stores = { characters: CharacterStore; costumes: CostumeStore; guides: WeightedGuideStore };
+type Stores = {
+  characters: CharacterStore;
+  costumes: CostumeStore;
+  guides: WeightedGuideStore;
+  scenes?: Pick<SceneStore, 'list' | 'runs'>;
+};
 type CharacterDraft = NonNullable<ReturnType<CharacterStore['load']>>['draft'];
 type CostumeDraft = NonNullable<ReturnType<CostumeStore['load']>>['draft'];
 export type SelectedAsset = {
@@ -15,9 +21,10 @@ export type SelectedAsset = {
   subjectId: string;
   assetId: string;
   revision: number;
-  runId: string;
-  decisionRevision: number;
+  runId?: string;
+  decisionRevision?: number;
   fileId: string;
+  originalReferences?: { imageId: string; fileId: string; role: string; ignore: string }[];
 } & ({ kind: 'character'; draft: CharacterDraft } | { kind: 'costume'; draft: CostumeDraft });
 
 /** 실제 저장소의 버전·검수·판정을 대조합니다. 오류가 있으면 제출용 선택을 반환하지 않습니다. */
@@ -34,19 +41,84 @@ export function resolveSceneSelection(
     draft: NonNullable<ReturnType<WeightedGuideStore['load']>>['draft'];
   }[] = [];
   const subjects = new Set(scene.subjects.map((s) => s.id));
+  const originals = scene.originalAssets ?? [];
+  if (scene.mode === 'original_trial') {
+    if (scene.assets.length)
+      errors.push('원본 시험에서는 채택 기준 선택을 함께 사용할 수 없습니다.');
+    if (!originals.length) errors.push('시험할 원본 자산을 선택하세요.');
+  } else if (originals.length) errors.push('원본 자산은 원본 시험 모드에서만 제출할 수 있습니다.');
   for (const [label, ids] of [
     ['대상', scene.subjects.map((s) => s.id)],
-    ['자산 선택', scene.assets.map((s) => s.id)],
+    ['자산 선택', [...scene.assets, ...originals].map((s) => s.id)],
     ['가이드 선택', scene.guides.map((s) => s.id)],
     ['관계', scene.relations.map((s) => s.id)],
   ] as const)
     if (new Set(ids).size !== ids.length) errors.push(`${label} ID가 중복됐습니다.`);
   if (!scene.goal.trim()) errors.push('이번 생성 목표를 적으세요.');
-  const assignments = scene.assets.map(
-    (p) => JSON.stringify([p.subjectId, p.kind, p.assetId, p.revision]),
+  const assignments = [...scene.assets, ...originals].map((p) =>
+    JSON.stringify([p.subjectId, p.kind, p.assetId, p.revision]),
   );
   if (new Set(assignments).size !== assignments.length)
     errors.push('같은 대상에 같은 자산 버전을 중복 선택했습니다.');
+  const generatedFiles = new Set<string>();
+  if (originals.length && !stores.scenes)
+    errors.push('원본 시험에 필요한 장면 결과 저장소를 확인하지 못했습니다.');
+  if (originals.length)
+    for (const owner of [stores.characters, stores.costumes])
+      for (const item of owner.list())
+        for (const run of owner.runs(String(item.id)))
+          if (run.outcome?.status === 'images')
+            for (const file of run.outcome.fileIds) generatedFiles.add(file);
+  if (originals.length && stores.scenes)
+    for (const item of stores.scenes.list())
+      for (const run of stores.scenes.runs(String(item.id)))
+        if (run.outcome?.status === 'images')
+          for (const file of run.outcome.fileIds) generatedFiles.add(file);
+  for (const pick of originals) {
+    if (!subjects.has(pick.subjectId)) errors.push(`${pick.id}: 적용 대상을 찾지 못했습니다.`);
+    if (!pick.confirmedOriginals)
+      errors.push(`${pick.id}: 첨부가 원본이며 적용 범위를 확인했는지 표시하세요.`);
+    const character =
+      pick.kind === 'character'
+        ? stores.characters.load(pick.assetId, pick.revision)?.draft
+        : undefined;
+    const costume =
+      pick.kind === 'costume'
+        ? stores.costumes.load(pick.assetId, pick.revision)?.draft
+        : undefined;
+    if (!character && !costume) {
+      errors.push(`${pick.id}: 원본 자산 버전을 찾지 못했습니다.`);
+      continue;
+    }
+    const registered = character?.character.images ?? costume!.references;
+    if (
+      new Set(pick.references.map((r) => r.imageId)).size !== pick.references.length ||
+      pick.references.length !== registered.length ||
+      pick.references.some((r) => !registered.some((i) => i.id === r.imageId))
+    ) {
+      errors.push(`${pick.id}: 저장 버전의 원본 참조를 각각 한 번씩 확인하세요.`);
+      continue;
+    }
+    const originalReferences = pick.references.map((ref) => ({
+      ...ref,
+      fileId: registered.find((r) => r.id === ref.imageId)!.fileId,
+    }));
+    for (const ref of originalReferences) {
+      if (!availableFiles.has(ref.fileId)) errors.push(`${pick.id}: 원본 파일을 찾지 못했습니다.`);
+      if (generatedFiles.has(ref.fileId))
+        errors.push(`${pick.id}: 앱에 생성 결과로 기록된 파일을 원본으로 사용할 수 없습니다.`);
+    }
+    const common = {
+      selectionId: pick.id,
+      subjectId: pick.subjectId,
+      assetId: pick.assetId,
+      revision: pick.revision,
+      fileId: originalReferences[0].fileId,
+      originalReferences,
+    };
+    if (character) assets.push({ ...common, kind: 'character', draft: character });
+    else assets.push({ ...common, kind: 'costume', draft: costume! });
+  }
   for (const pick of scene.assets) {
     if (!subjects.has(pick.subjectId)) errors.push(`${pick.id}: 적용 대상을 찾지 못했습니다.`);
     const store = pick.kind === 'character' ? stores.characters : stores.costumes;

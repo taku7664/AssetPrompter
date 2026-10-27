@@ -13,6 +13,7 @@ export function characterExport(
   run: ExportRun,
   mode: 'prepared' | 'submitted',
   images: ReadonlyMap<string, string>,
+  contextLabel = '',
 ) {
   if (mode === 'submitted' && !run.submission) throw new Error('실제 제출 기록이 없습니다.');
   const prompt = mode === 'submitted' ? run.submission!.prompt : run.prompt;
@@ -33,6 +34,8 @@ export function characterExport(
     const filename = `${String(index + 1).padStart(2, '0')}-${fileId}`;
     return `<section><h2>이미지 ${index + 1}</h2><p>${escape(role)}</p><a download="${filename}" href="${data}">이미지 ${index + 1} 내려받기</a><p><img src="${data}" alt="첨부 이미지 ${index + 1}"></p></section>`;
   });
-  const title = mode === 'prepared' ? '준비한 제출 자료 · 실제 제출 전' : '기록한 실제 제출 자료';
+  const title =
+    escape(contextLabel) +
+    (mode === 'prepared' ? '준비한 제출 자료 · 실제 제출 전' : '기록한 실제 제출 자료');
   return `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${title}</title><style>body{max-width:960px;margin:32px auto;padding:0 20px;font:16px/1.6 sans-serif;color:#182c3a}textarea{width:100%;min-height:320px;box-sizing:border-box}img{max-width:100%;max-height:600px}section{border-top:1px solid #ccc;margin-top:24px}a{color:#075d91}</style><h1>${title}</h1><p>작업 버전 ${run.revision} · 기록 ${escape(run.id)}</p><p>아래 입력과 이미지를 번호 순서대로 외부 서비스에 첨부하세요. 이 파일은 생성 요청을 보내지 않습니다. 앱으로 돌아와 실제 제출 내용과 결과를 기록하세요.</p><h2>입력</h2><a download="prompt.txt" href="data:text/plain;charset=utf-8,${encodeURIComponent(prompt)}">요청문 내려받기</a><textarea readonly aria-label="제출문">${escape(prompt)}</textarea>${cards.join('')}</html>`;
 }

@@ -14,6 +14,135 @@ import {
 } from '../../src/core/character.ts';
 import { characterExport } from '../../src/core/character-export.ts';
 import { sceneSources } from '../../server/scene-sources.ts';
+import { SceneStore } from '../../server/scenes.ts';
+
+it('원본 시험은 미채택 버전을 명시적으로 선택하고 결과 파일·누락·모드 혼합을 차단한다', () => {
+  const s = setup();
+  const scenes = new SceneStore(':memory:');
+  const stores = { ...s.stores, scenes };
+  try {
+    const a = s.add('original-costume');
+    const draft = structuredClone(a.draft);
+    draft.panels[0].componentIds = [];
+    s.stores.costumes.save(draft, 1);
+    const character = newCharacterProduction({
+      schemaVersion: 1,
+      id: 'original-character',
+      name: '원본 인물',
+      sections: [...CHARACTER_SECTIONS],
+      fields: [],
+      images: [],
+      options: { ...CHARACTER_OUTPUT_DEFAULTS },
+    });
+    character.character.images = [{ id: 'face', fileId: source, role: '왼쪽 볼', ignore: '의상' }];
+    character.character.fields = [
+      {
+        id: 'scar',
+        section: '고유 특징',
+        label: '흉터',
+        scope: '왼쪽 볼',
+        unit: '',
+        original: { state: 'value', value: '세로 흉터' },
+        evidence: [{ imageId: 'face', region: '왼쪽 볼' }],
+        candidates: [],
+        acceptedId: null,
+        included: true,
+        required: true,
+        critical: true,
+        delivery: 'both',
+        rangeMode: 'range',
+        chosenValue: null,
+        unresolvedAction: '',
+        derived: null,
+      },
+    ];
+    s.stores.characters.save(character, 0);
+    s.scene.mode = 'original_trial';
+    s.scene.originalAssets = [
+      {
+        id: 'original-coat',
+        kind: 'costume',
+        subjectId: 'A',
+        assetId: draft.id,
+        revision: 2,
+        confirmedOriginals: true,
+        references: [{ imageId: 'source', role: '외투 형태만', ignore: '얼굴·체형' }],
+      },
+      {
+        id: 'original-face',
+        kind: 'character',
+        subjectId: 'A',
+        assetId: character.character.id,
+        revision: 1,
+        confirmedOriginals: true,
+        references: [{ imageId: 'face', role: '얼굴·체형', ignore: '의상' }],
+      },
+    ];
+    const result = compileScene(s.scene, stores, files);
+    expect(result.errors).toEqual([]);
+    expect(result.prompt).toContain('원본 시험');
+    expect(result.prompt).toContain('이미지 1 왼쪽 볼');
+    expect(result.prompt).not.toContain('검수된');
+    expect(result.prompt).not.toContain('3열×2행');
+    expect(result.images).toHaveLength(1);
+    expect(result.images[0].role).toContain('외투 형태만');
+    expect(result.images[0].role).toContain('얼굴·체형');
+    scenes.save(s.scene, 0);
+    const run = scenes.prepare(s.scene.id, 1, s.stores, files);
+    expect(run.snapshot.mode).toBe('original_trial');
+    expect(scenes.retry(run.id).mode).toBe('original_trial');
+    expect(run.images.map((i) => i.fileId)).toEqual([source]);
+    expect(
+      characterExport(
+        run,
+        'prepared',
+        new Map([[source, 'data:image/png;base64,AAAA']]),
+        '원본 시험 · ',
+      ),
+    ).toContain('<h1>원본 시험 · 준비한 제출 자료');
+    expect(s.stores.costumes.decisions(a.run.id)).toHaveLength(1);
+    expect(compileScene(s.scene, stores, new Set()).ok).toBe(false);
+    s.scene.originalAssets[0].confirmedOriginals = false;
+    expect(compileScene(s.scene, stores, files).ok).toBe(false);
+    s.scene.originalAssets[0].confirmedOriginals = true;
+    s.scene.mode = 'accepted';
+    expect(compileScene(s.scene, stores, files).ok).toBe(false);
+    s.scene.mode = 'original_trial';
+    s.scene.assets = [a.pick];
+    expect(compileScene(s.scene, stores, files).ok).toBe(false);
+    s.scene.assets = [];
+    s.scene.originalAssets[0].references[0].imageId = 'unknown';
+    expect(compileScene(s.scene, stores, files).ok).toBe(false);
+    s.scene.originalAssets[0].references[0].imageId = 'source';
+    draft.references[0].fileId = candidate;
+    s.stores.costumes.save(draft, 2);
+    s.scene.originalAssets[0].revision = 3;
+    expect(compileScene(s.scene, stores, files).errors.join()).toContain('생성 결과로 기록');
+    s.scene.originalAssets[0].revision = 2;
+    scenes.submit(
+      run.id,
+      { prompt: run.prompt, fileIds: [source], service: '기능 검사', model: '', note: '' },
+      files,
+    );
+    expect(
+      characterExport(
+        scenes.run(run.id)!,
+        'submitted',
+        new Map([[source, 'data:image/png;base64,AAAA']]),
+        '원본 시험 · ',
+      ),
+    ).toContain('<h1>원본 시험 · 기록한 실제 제출 자료');
+    scenes.outcome(
+      run.id,
+      { status: 'images', fileIds: [source], note: '원본 파일 재등록을 차단하는 모의 검사' },
+      files,
+    );
+    expect(compileScene(s.scene, stores, files).errors.join()).toContain('생성 결과로 기록');
+  } finally {
+    scenes.close();
+    s.close();
+  }
+});
 
 it('저장 버전별로 선택 가능 여부를 반환하고 검수 변경과 파일 누락을 반영한다', () => {
   const s = setup();
