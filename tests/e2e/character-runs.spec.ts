@@ -40,6 +40,30 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
     .fill('보관된 이미지를 사용한 화면 검사. 이 입력에서 생성한 이미지가 아님.');
   await dialog.getByRole('button', { name: '결과 기록', exact: true }).click();
   await expect(dialog.getByRole('status')).toHaveText('결과 이미지 등록됨 · 검수·채택 전 후보');
+  await dialog.getByRole('button', { name: '검수 항목 추가', exact: true }).click();
+  await dialog.getByLabel('검수 1 항목 이름').fill('시점 순서');
+  await dialog.getByLabel('검수 1 목표 조건').fill('정면·후면·측면·사선');
+  await dialog.getByLabel('검수 1 비교 위치').fill('후보 전체 패널');
+  await dialog.getByLabel('검수 1 판정').selectOption('match');
+  await dialog.getByLabel('검수 1 관찰').fill('화면 검사에서 네 패널의 순서 확인');
+  await dialog.getByRole('button', { name: '검수 기록 저장', exact: true }).click();
+  await expect(
+    dialog.getByText('검수 버전 1 저장됨 · 기준 자료 채택 아님', { exact: true }),
+  ).toBeVisible();
+  await dialog.getByLabel('검수 1 판정').selectOption('unverifiable');
+  await dialog.getByLabel('검수 1 관찰').fill('정확한 사선 각도는 이미지에서 측정하지 않음');
+  await dialog.getByRole('button', { name: '검수 기록 저장', exact: true }).click();
+  await expect(
+    dialog.getByText('검수 버전 2 저장됨 · 기준 자료 채택 아님', { exact: true }),
+  ).toBeVisible();
+  await dialog.getByText('이전 검수 기록 · 2개', { exact: true }).click();
+  await expect(dialog.getByText('시점 순서 · 일치', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('시점 순서 · 확인 불가', { exact: true })).toBeVisible();
+  await dialog.getByText('이전 검수 기록 · 2개', { exact: true }).click();
+  await dialog
+    .getByRole('heading', { name: '원본·후보 비교', exact: true })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/character-comparison.png', fullPage: true });
   await page.screenshot({ path: 'test-results/character-run-record.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -54,6 +78,10 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
     .click();
   await page.getByRole('button', { name: '제출·결과 기록', exact: true }).click();
   await expect(dialog.getByRole('status')).toHaveText('결과 이미지 등록됨 · 검수·채택 전 후보');
+  await expect(dialog.getByLabel('검수 1 판정')).toHaveValue('unverifiable');
+  await expect(dialog.getByLabel('검수 1 관찰')).toHaveValue(
+    '정확한 사선 각도는 이미지에서 측정하지 않음',
+  );
   await dialog.getByLabel('제출 기록 선택').selectOption({ label: '#1 · 버전 1 · 이미지 없음' });
   await expect(dialog.getByRole('status')).toContainText('검사용 실패 응답');
   await dialog.getByText('실제 제출한 입력·이미지 확인', { exact: true }).click();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CharacterRun, CharacterSubmission } from '../core/character-runs.ts';
 import { api, request } from './api.ts';
 import { Dialog } from './Dialog.tsx';
+import { CharacterReview } from './CharacterReview.tsx';
 
 function ImageList({ files, change }: { files: string[]; change?: (files: string[]) => void }) {
   return (
@@ -205,10 +206,14 @@ function RunDetails({
             ) : (
               <>
                 <p role="status">결과 이미지 등록됨 · 검수·채택 전 후보</p>
-                <div className="run-result-images">
-                  <ImageList files={run.outcome.fileIds} />
-                </div>
+                <details>
+                  <summary>후보 이미지 전체 보기</summary>
+                  <div className="run-result-images">
+                    <ImageList files={run.outcome.fileIds} />
+                  </div>
+                </details>
                 <p>{run.outcome.note}</p>
+                <CharacterReview run={run} onDirty={onDirty} onBusy={onBusy} />
               </>
             )
           ) : (

@@ -6,6 +6,7 @@ import type { ImageStore } from './images.ts';
 import { presetPayloadSchema } from '../src/core/presets.ts';
 import { CharacterStore } from './characters.ts';
 import { outcomeSchema, submissionSchema } from '../src/core/character-runs.ts';
+import { characterReviewSchema } from '../src/core/character-review.ts';
 import {
   characterProductionSchema,
   compileCharacterProduction,
@@ -33,6 +34,22 @@ export function createApp(
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/characters', (_req, res) => res.json(characters.list()));
   app.get('/api/characters/:id/runs', (req, res) => res.json(characters.runs(req.params.id)));
+  app.get('/api/character-runs/:id/reviews', (req, res) =>
+    res.json(characters.reviews(req.params.id)),
+  );
+  app.post('/api/character-runs/:id/reviews', (req, res) => {
+    const { review, revision } = z
+      .object({ review: characterReviewSchema, revision: z.number().int().nonnegative() })
+      .strict()
+      .parse(req.body);
+    const fileIds = [review.candidateFileId, ...review.referenceFileIds];
+    if (fileIds.some((id) => !images?.path(id))) {
+      res.status(400).json({ error: '검수할 이미지 파일을 찾지 못했습니다.' });
+      return;
+    }
+    const result = characters.saveReview(req.params.id, review, revision);
+    res.status(result.error ? 409 : 201).json(result);
+  });
   app.post('/api/characters/:id/runs', (req, res) => {
     const input = z
       .object({

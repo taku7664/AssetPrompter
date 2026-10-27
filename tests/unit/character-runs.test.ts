@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { CharacterStore } from '../../server/characters.ts';
+import type { CharacterReviewInput } from '../../src/core/character-review.ts';
 import { newCharacterProduction } from '../../src/core/character-production.ts';
 import { CHARACTER_OUTPUT_DEFAULTS, CHARACTER_SECTIONS } from '../../src/core/character.ts';
 
@@ -80,6 +81,39 @@ it('제출 준비·실제 제출을 분리하고 이후 편집·재기록으로 
       status: 'images',
       fileIds: [fileId],
     });
+    const review: CharacterReviewInput = {
+      candidateFileId: fileId,
+      referenceFileIds: [fileId],
+      items: [
+        {
+          id: 'shape',
+          label: '체형',
+          target: '원래 목표 유지',
+          region: '정면 상체',
+          verdict: 'mismatch',
+          observation: '허리와 어깨 비율이 다름',
+        },
+      ],
+      note: '',
+    };
+    expect(store.saveReview(prepared.id, review, 0).error).toContain('결과 이미지');
+    expect(
+      store.saveReview(second.id, { ...review, candidateFileId: 'b'.repeat(64) + '.png' }, 0).error,
+    ).toContain('결과 이미지');
+    expect(
+      store.saveReview(second.id, { ...review, referenceFileIds: ['b'.repeat(64) + '.png'] }, 0)
+        .error,
+    ).toContain('실제 제출');
+    expect(store.saveReview(second.id, review, 0).review?.revision).toBe(1);
+    expect(store.saveReview(second.id, review, 0).error).toContain('다른 창');
+    review.items[0].verdict = 'unverifiable';
+    review.items[0].observation = '가림으로 측정할 수 없어 판정을 정정';
+    expect(store.saveReview(second.id, review, 1).review?.revision).toBe(2);
+    expect(store.reviews(second.id).map((r) => r.items[0].verdict)).toEqual([
+      'unverifiable',
+      'mismatch',
+    ]);
+    expect(store.load('character', 2)?.draft).toEqual(draft);
   } finally {
     store.close();
   }

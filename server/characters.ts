@@ -1,5 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+import {
+  characterReviewSchema,
+  type CharacterReview,
+  type CharacterReviewInput,
+} from '../src/core/character-review.ts';
 import { compileCharacterProduction } from '../src/core/character-production.ts';
 import {
   submissionSchema,
@@ -31,6 +36,9 @@ export class CharacterStore {
       );
       CREATE TABLE IF NOT EXISTS character_outcomes (
         run_id TEXT PRIMARY KEY REFERENCES character_submissions(run_id), data TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS character_reviews (
+        run_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id, revision)
       );`);
   }
   list() {
@@ -190,5 +198,54 @@ export class CharacterStore {
     if (!result.changes)
       return { error: '이미 결과를 기록했습니다. 기존 기록을 덮어쓰지 않습니다.' };
     return { outcome };
+  }
+  reviews(runId: string): CharacterReview[] {
+    return this.db
+      .prepare('SELECT data FROM character_reviews WHERE run_id=? ORDER BY revision DESC')
+      .all(runId)
+      .map((row) => JSON.parse(String(row.data)));
+  }
+  /** 검수 대상은 해당 제출의 참조·결과 파일로 제한하고 판정 수정도 새 버전으로 남깁니다. */
+  saveReview(runId: string, input: CharacterReviewInput, expectedRevision: number) {
+    const review = characterReviewSchema.parse(input);
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 0)
+      return { error: '검수 버전이 올바르지 않습니다.' };
+    const row = this.db
+      .prepare(
+        'SELECT s.data AS submission, o.data AS outcome FROM character_submissions s JOIN character_outcomes o ON o.run_id=s.run_id WHERE s.run_id=?',
+      )
+      .get(runId);
+    if (!row) return { error: '제출과 결과 이미지를 먼저 기록하세요.' };
+    const submission = JSON.parse(String(row.submission));
+    const outcome = JSON.parse(String(row.outcome));
+    if (outcome.status !== 'images' || !outcome.fileIds.includes(review.candidateFileId))
+      return { error: '이 제출의 결과 이미지가 아닙니다.' };
+    if (review.referenceFileIds.some((id) => !submission.fileIds.includes(id)))
+      return { error: '실제 제출한 참조 이미지를 선택하세요.' };
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const latest = Number(
+        this.db
+          .prepare('SELECT MAX(revision) AS revision FROM character_reviews WHERE run_id=?')
+          .get(runId)?.revision ?? 0,
+      );
+      if (latest !== expectedRevision) {
+        this.db.exec('ROLLBACK');
+        return { error: '다른 창에서 검수를 저장했습니다. 다시 열어 최신 기록을 확인하세요.' };
+      }
+      const saved: CharacterReview = {
+        ...review,
+        revision: latest + 1,
+        recordedAt: new Date().toISOString(),
+      };
+      this.db
+        .prepare('INSERT INTO character_reviews VALUES (?, ?, ?)')
+        .run(runId, saved.revision, JSON.stringify(saved));
+      this.db.exec('COMMIT');
+      return { review: saved };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
   }
 }
