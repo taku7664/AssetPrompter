@@ -1,0 +1,32 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "pose",
+    "name": "원본 조합 시험 pose",
+    "kind": "pose_composition",
+    "text": "{{full body}}, {{front view}}, standing, arms at sides, simple background",
+    "target": "인물 A",
+    "supplement": "머리부터 신발 끝까지 한 인물을 한 화면에 표시. 양팔은 몸통에서 약간 벌려 의상을 가리지 않음. 패널이나 여러 시점으로 나누지 않음. 얼굴·코·가슴·골반·두 무릎을 카메라 정면으로 향하게 하고 어깨와 골반의 좌우 높이를 맞춘다. 이미지 1의 턱을 든 사선 자세를 따르지 않는다.",
+    "references": []
+  },
+  {
+    "schemaVersion": 1,
+    "id": "style",
+    "name": "원본 조합 시험 style",
+    "kind": "style",
+    "text": "illustration, detailed clothing, plain lighting",
+    "target": "인물 A",
+    "supplement": "색과 장식·문양을 판독할 수 있는 고른 조명.",
+    "references": []
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expression",
+    "name": "원본 조합 시험 expression",
+    "kind": "expression",
+    "text": "neutral expression, closed mouth",
+    "target": "인물 A",
+    "supplement": "얼굴 정체성은 이미지 1을 기준으로 유지.",
+    "references": []
+  }
+]

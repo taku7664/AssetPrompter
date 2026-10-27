@@ -1,0 +1,32 @@
+{
+  "tool": "built-in image_gen",
+  "calls": 1,
+  "model": null,
+  "seed": null,
+  "cost": null,
+  "references": [
+    {
+      "path": "old/temp/character-e2e-ceaccf8e/reference.jpg",
+      "sha256": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e",
+      "fileId": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e.jpg"
+    },
+    {
+      "path": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+      "sha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d",
+      "fileId": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d.png"
+    }
+  ],
+  "prompt": {
+    "path": "docs/validation/scene-case-a/retry-prompt.txt",
+    "sha256": "6b01666a6344c78de7eb22a4a7eda3162b226f5806055c112266ce747b8d428f"
+  },
+  "result": {
+    "path": "docs/validation/scene-case-a/retry-result.png",
+    "sha256": "8c9336dbe96da516763b9a3a006d0f897d4c741335025fc45a40ce1ddef109d8"
+  },
+  "characters": 1652,
+  "utf8Bytes": 3541,
+  "adopted": false,
+  "failedCandidatesReferenced": false,
+  "userBodyApproval": "이전 result.png에만 존재. 이번 retry-result.png에는 미확인"
+}

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "mode": "original_trial",
+  "originalAssets": [
+    {
+      "id": "character",
+      "kind": "character",
+      "subjectId": "A",
+      "assetId": "case-a-character",
+      "revision": 1,
+      "confirmedOriginals": true,
+      "references": [
+        {
+          "imageId": "original",
+          "role": "얼굴·흰 머리·피부와 원본에서 보이는 상체 비례",
+          "ignore": "갑옷·무기·복장·포즈"
+        }
+      ]
+    },
+    {
+      "id": "costume",
+      "kind": "costume",
+      "subjectId": "A",
+      "assetId": "costume-case-a-20261027",
+      "revision": 1,
+      "confirmedOriginals": true,
+      "references": [
+        {
+          "imageId": "source",
+          "role": "복장·모자·장갑·신발·두 검·양쪽 홀스터. 원본의 색·문양·레이어·착용 관계",
+          "ignore": "얼굴·머리·피부·체형·포즈·비녀·머리 뒤 은색 장식. 모자는 사용하되 머리 장식은 가져오지 않음"
+        }
+      ]
+    }
+  ],
+  "id": "original-composition-a-retry",
+  "name": "캐릭터·의상·세 가이드 원본 조합 시험 · 자세·의상 보완",
+  "goal": "이미지 1의 인물 A에게 이미지 2의 의상 세트를 입힌 정면 전신 한 장. 이미지 1에서 보이는 얼굴과 흰 머리, 상체의 풍부한 볼륨과 허리 대비를 유지하고 이미지 2 인물의 얼굴·머리·체형으로 바꾸지 않는다. 원본에서 가려진 하체와 후면은 정확한 원형 보존을 검증할 수 없는 영역이다.\n의상 상의는 이미지 2의 겹쳐 여민 목선과 가슴을 덮는 천의 연결을 그대로 유지한다. 이미지 1 갑옷의 가슴 중앙 개방부를 상의에 옮기지 않는다. 체형에 맞추더라도 새 가슴 트임·새 붉은 매듭을 만들지 않고 이미지 2의 기존 매듭 위치와 개수를 유지한다.",
+  "imageOrder": [
+    "character",
+    "costume"
+  ],
+  "subjects": [
+    {
+      "id": "A",
+      "name": "인물 A"
+    }
+  ],
+  "assets": [],
+  "guides": [
+    {
+      "id": "pose",
+      "guideId": "pose",
+      "revision": 2,
+      "subjectIds": [
+        "A"
+      ],
+      "sceneWide": false,
+      "reviewed": true
+    },
+    {
+      "id": "style",
+      "guideId": "style",
+      "revision": 1,
+      "subjectIds": [
+        "A"
+      ],
+      "sceneWide": false,
+      "reviewed": true
+    },
+    {
+      "id": "expression",
+      "guideId": "expression",
+      "revision": 1,
+      "subjectIds": [
+        "A"
+      ],
+      "sceneWide": false,
+      "reviewed": true
+    }
+  ],
+  "relations": []
+}
