@@ -232,3 +232,40 @@ it('분량을 초과해도 입력을 자르지 않으며 여섯 칸을 요구한
   draft.panels.pop();
   expect(compileCostume(draft, files).ok).toBe(false);
 });
+
+it('의상 구조 조건은 제작·장면·검수에 남고 근거 없는 관찰과 필수 제외를 막는다', () => {
+  const draft = example();
+  draft.constraints.push({
+    id: 'closure',
+    targetId: 'coat',
+    value: { kind: 'design', value: '앞섶을 겹쳐 여미고 새 트임을 만들지 않음' },
+    source: 'observed',
+    evidence: [{ referenceId: 'front', region: '정면 상체의 앞섶' }],
+    accepted: false,
+    included: true,
+    required: true,
+  });
+  draft.constraints.push({
+    ...structuredClone(draft.constraints.at(-1)!),
+    id: 'knots',
+    value: { kind: 'design', value: '목선 양쪽의 매듭 위치 유지' },
+  });
+  const files = new Set(['source.jpg']);
+  for (const mode of ['production', 'scene'] as const) {
+    const output = compileCostume(draft, files, undefined, mode);
+    expect(output.ok).toBe(true);
+    expect(output.prompt).toContain('구조·디자인 유지: 앞섶을 겹쳐 여미고 새 트임을 만들지 않음');
+    expect(output.conditions.find((c) => c.id === 'knots')?.text).toContain('목선 양쪽');
+  }
+  expect(costumeReviewTargets(draft).find((t) => t.id === 'constraint:closure')?.target).toContain(
+    '구조·디자인 유지: 앞섶',
+  );
+  draft.constraints.at(-1)!.evidence = [];
+  expect(compileCostume(draft, files).ok).toBe(false);
+  draft.constraints.at(-1)!.source = 'inferred';
+  expect(compileCostume(draft, files).ok).toBe(false);
+  draft.constraints.at(-1)!.accepted = true;
+  expect(compileCostume(draft, files).ok).toBe(true);
+  draft.constraints.at(-1)!.included = false;
+  expect(compileCostume(draft, files).errors.join()).toContain('필수 조건');
+});

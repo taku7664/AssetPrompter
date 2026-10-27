@@ -20,6 +20,7 @@ const value = z.discriminatedUnion('kind', [
     .strict(),
   z.object({ kind: z.literal('material'), value: text }).strict(),
   z.object({ kind: z.literal('color'), value: text }).strict(),
+  z.object({ kind: z.literal('design'), value: text }).strict(),
 ]);
 
 /** 동시에 사용하는 의상·착탈식 장비·소품 한 세트를 저장합니다. */
@@ -223,7 +224,7 @@ export function compileCostume(
               ? `${target(v.otherId)}: ${v.relation}`
               : v.kind === 'body_use'
                 ? `${v.wearer}의 ${v.bodyPart} (${sides[v.side]}): ${v.relation}`
-                : `${v.kind === 'color' ? '색' : '재질'}: ${v.value}`;
+                : `${v.kind === 'color' ? '색' : v.kind === 'design' ? '구조·디자인 유지' : '재질'}: ${v.value}`;
     const source =
       c.source === 'observed' ? '관찰' : c.source === 'specified' ? '사용자 지정' : '채택한 추정';
     const condition = `${name}: ${body} (${source}${c.required ? ', 필수' : ''})`;

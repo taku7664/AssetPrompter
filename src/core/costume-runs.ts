@@ -59,7 +59,9 @@ export function costumeReviewTargets(draft: Costume): CostumeReviewTarget[] {
               ? `${other}: ${v.relation}`
               : v.kind === 'body_use'
                 ? `${v.wearer}의 ${v.bodyPart} (인물의 ${sides[v.side]}): ${v.relation}`
-                : v.value;
+                : v.kind === 'design'
+                  ? `구조·디자인 유지: ${v.value}`
+                  : v.value;
     targets.push({
       id: `constraint:${c.id}`,
       target: `${name}: ${body} · ${c.source === 'inferred' ? '채택한 추정' : c.source === 'specified' ? '사용자 지정' : '원본 관찰'}`,

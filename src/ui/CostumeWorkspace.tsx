@@ -28,6 +28,7 @@ const kinds = {
   body_use: '신체 부위와 소품 관계',
   color: '색',
   material: '재질',
+  design: '구조·디자인 유지',
 };
 function fresh(): Costume {
   return {
@@ -560,8 +561,11 @@ export function CostumeWorkspace() {
                 )}
                 {'value' in c.value && (
                   <label>
-                    값
+                    {c.value.kind === 'design' ? '유지할 구조·디자인' : '값'}
                     <input
+                      aria-describedby={
+                        c.value.kind === 'design' ? `design-help-${c.id}` : undefined
+                      }
                       value={c.value.value}
                       onChange={(e) =>
                         change((d) => {
@@ -571,6 +575,14 @@ export function CostumeWorkspace() {
                       }
                     />
                   </label>
+                )}
+                {c.value.kind === 'design' && (
+                  <p id={`design-help-${c.id}`} className="costume-hint">
+                    목선·절개·여밈·매듭 위치처럼 바뀌면 안 되는 특징을 하나씩 적으세요. 관찰한
+                    특징은 근거 이미지와 영역을 연결하세요. 체형에 맞춘 크기 조정과 새 디자인 추가를
+                    구분하세요. 필수 표시는 출력 누락을 막으며 생성기의 준수를 보장하지 않습니다.
+                    여러 문장의 의미 충돌은 직접 확인해야 합니다.
+                  </p>
                 )}
                 <label>
                   출처

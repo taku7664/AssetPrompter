@@ -15,6 +15,7 @@ const kinds = {
   body_use: '신체 사용 관계',
   color: '색',
   material: '재질',
+  design: '구조·디자인 유지',
 };
 const sides = {
   unknown: '미확정',
