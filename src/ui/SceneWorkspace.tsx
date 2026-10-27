@@ -8,6 +8,7 @@ import { request } from './api.ts';
 import { SceneSelection } from './SceneSelection.tsx';
 import { SceneChanges } from './SceneChanges.tsx';
 import { SceneFollowups } from './SceneFollowups.tsx';
+import { SceneOriginals } from './SceneOriginals.tsx';
 import { SceneRunDialog } from './SceneRunDialog.tsx';
 import './costume-workspace.css';
 import './scene-workspace.css';
@@ -282,6 +283,40 @@ export function SceneWorkspace() {
             <section className="costume-card">
               <h2>1. 장면과 대상</h2>
               <label>
+                조합 방식
+                <select
+                  aria-label="조합 방식"
+                  value={draft.mode ?? 'accepted'}
+                  onChange={(e) => {
+                    const mode = e.target.value as NonNullable<Scene['mode']>;
+                    if (
+                      (draft.assets.length ||
+                        draft.originalAssets?.length ||
+                        draft.changes?.length) &&
+                      !confirm(
+                        '조합 방식을 바꾸면 현재 자산 선택·이번 변경·첨부 순서를 비웁니다. 원본 자료와 가이드는 유지합니다. 계속할까요?',
+                      )
+                    )
+                      return;
+                    change((n) => {
+                      n.mode = mode;
+                      n.assets = [];
+                      n.originalAssets = [];
+                      n.changes = [];
+                      delete n.imageOrder;
+                    });
+                  }}
+                >
+                  <option value="accepted">채택한 기준 조합</option>
+                  <option value="original_trial">원본만 사용하는 시험</option>
+                </select>
+              </label>
+              {draft.mode === 'original_trial' && (
+                <p className="guide-notice">
+                  원본 시험입니다. 기준 제작·검수 완료나 결과 채택을 뜻하지 않습니다.
+                </p>
+              )}
+              <label>
                 장면 이름
                 <input
                   aria-label="장면 이름"
@@ -316,6 +351,9 @@ export function SceneWorkspace() {
                       onChange={(e) =>
                         change((n) => {
                           n.subjects[i].name = e.target.value;
+                          n.originalAssets?.forEach((a) => {
+                            if (a.subjectId === s.id) a.confirmedOriginals = false;
+                          });
                           n.guides.forEach((g) => {
                             if (g.subjectIds.includes(s.id) || g.sceneWide) g.reviewed = false;
                           });
@@ -327,6 +365,7 @@ export function SceneWorkspace() {
                     onClick={() => {
                       if (
                         draft.assets.some((a) => a.subjectId === s.id) ||
+                        draft.originalAssets?.some((a) => a.subjectId === s.id) ||
                         draft.guides.some((g) => g.subjectIds.includes(s.id)) ||
                         draft.relations.some((r) => r.subjectId === s.id || r.targetId === s.id)
                       ) {
@@ -363,6 +402,9 @@ export function SceneWorkspace() {
                 대상 추가
               </button>
             </section>
+            {draft.mode === 'original_trial' && (
+              <SceneOriginals draft={draft} sources={sources} change={change} />
+            )}
             <SceneSelection draft={draft} sources={sources} change={change} />
             <section className="costume-card">
               <h2>4. 대상 간 관계</h2>
@@ -530,7 +572,9 @@ export function SceneWorkspace() {
               {runs.map((record) => (
                 <details key={record.id}>
                   <summary>
-                    v{record.revision} · {new Date(record.preparedAt).toLocaleString('ko-KR')}
+                    v{record.revision} ·{' '}
+                    {record.snapshot.mode === 'original_trial' ? '원본 시험 · ' : ''}
+                    {new Date(record.preparedAt).toLocaleString('ko-KR')}
                   </summary>
                   <pre>{record.prompt}</pre>
                   <p>

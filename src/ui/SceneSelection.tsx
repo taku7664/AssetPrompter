@@ -26,7 +26,10 @@ export function SceneSelection({ draft, sources, change }: Props) {
       <section className="costume-card">
         <h2>2. 기준 자료 선택</h2>
         <p className="costume-hint">
-          채택한 캐릭터·의상만 기준으로 선택합니다. 가이드는 원문을 읽고 적용 범위를 확인하세요.
+          {draft.mode === 'original_trial'
+            ? '원본 시험 자료는 위에서 선택합니다.'
+            : '채택한 캐릭터·의상만 기준으로 선택합니다.'}{' '}
+          가이드는 원문을 읽고 적용 범위를 확인하세요.
         </p>
         <label>
           자료 검색
@@ -52,53 +55,57 @@ export function SceneSelection({ draft, sources, change }: Props) {
             ))}
           </select>
         </label>
-        <details>
-          <summary>캐릭터·의상 목록 ({sources.assets.length})</summary>
-          {!sources.assets.length && (
-            <p>저장한 캐릭터·의상이 없습니다. 각 작업실에서 제작·검수한 자료를 저장하세요.</p>
-          )}
-          {sources.assets
-            .filter((a) => matches(a.name, kinds[a.kind], ...a.reasons))
-            .map((a) => {
-              const selected = draft.assets.some(
-                (p) =>
-                  p.subjectId === target &&
-                  p.kind === a.kind &&
-                  p.assetId === a.assetId &&
-                  p.revision === a.revision,
-              );
-              return (
-                <article
-                  className="scene-source"
-                  key={`${a.kind}-${a.assetId}-${a.revision}-${a.runId}`}
-                >
-                  <strong>
-                    {a.name} · {kinds[a.kind]} · v{a.revision}
-                  </strong>
-                  {a.runId && <small>생성 기록: {a.runId}</small>}
-                  {a.fileId && <img src={`/api/images/${a.fileId}`} alt={`${a.name} 채택 기준`} />}
-                  {a.reasons.map((reason, i) => (
-                    <p className="guide-notice" key={i}>
-                      {reason}
-                    </p>
-                  ))}
-                  <button
-                    disabled={!a.selection || !target || selected}
-                    onClick={() =>
-                      change((n) => {
-                        if (!a.selection) return;
-                        const id = crypto.randomUUID();
-                        n.assets.push({ ...a.selection, id, subjectId: target });
-                        if (n.imageOrder) n.imageOrder.push(id);
-                      })
-                    }
+        {draft.mode !== 'original_trial' && (
+          <details>
+            <summary>캐릭터·의상 목록 ({sources.assets.length})</summary>
+            {!sources.assets.length && (
+              <p>저장한 캐릭터·의상이 없습니다. 각 작업실에서 제작·검수한 자료를 저장하세요.</p>
+            )}
+            {sources.assets
+              .filter((a) => matches(a.name, kinds[a.kind], ...a.reasons))
+              .map((a) => {
+                const selected = draft.assets.some(
+                  (p) =>
+                    p.subjectId === target &&
+                    p.kind === a.kind &&
+                    p.assetId === a.assetId &&
+                    p.revision === a.revision,
+                );
+                return (
+                  <article
+                    className="scene-source"
+                    key={`${a.kind}-${a.assetId}-${a.revision}-${a.runId}`}
                   >
-                    {selected ? '이미 선택함' : '대상에 추가'}
-                  </button>
-                </article>
-              );
-            })}
-        </details>
+                    <strong>
+                      {a.name} · {kinds[a.kind]} · v{a.revision}
+                    </strong>
+                    {a.runId && <small>생성 기록: {a.runId}</small>}
+                    {a.fileId && (
+                      <img src={`/api/images/${a.fileId}`} alt={`${a.name} 채택 기준`} />
+                    )}
+                    {a.reasons.map((reason, i) => (
+                      <p className="guide-notice" key={i}>
+                        {reason}
+                      </p>
+                    ))}
+                    <button
+                      disabled={!a.selection || !target || selected}
+                      onClick={() =>
+                        change((n) => {
+                          if (!a.selection) return;
+                          const id = crypto.randomUUID();
+                          n.assets.push({ ...a.selection, id, subjectId: target });
+                          if (n.imageOrder) n.imageOrder.push(id);
+                        })
+                      }
+                    >
+                      {selected ? '이미 선택함' : '대상에 추가'}
+                    </button>
+                  </article>
+                );
+              })}
+          </details>
+        )}
         <details>
           <summary>가이드 목록 ({sources.guides.length})</summary>
           {!sources.guides.length && (
@@ -141,12 +148,15 @@ export function SceneSelection({ draft, sources, change }: Props) {
       </section>
       <section className="costume-card">
         <h2>3. 선택한 기준과 가이드</h2>
-        {!draft.assets.length && (
+        {draft.mode !== 'original_trial' && !draft.assets.length && (
           <p className="costume-hint">
             선택한 캐릭터·의상이 없습니다. 가이드만 사용하는 장면도 만들 수 있습니다.
           </p>
         )}
-        {(draft.imageOrder ?? draft.assets.map((p) => p.id)).map((id, index, order) => {
+        {(draft.mode === 'original_trial'
+          ? []
+          : (draft.imageOrder ?? draft.assets.map((p) => p.id))
+        ).map((id, index, order) => {
           const pick = draft.assets.find((p) => p.id === id);
           if (!pick)
             return (

@@ -162,6 +162,11 @@ export function SceneRunDialog({
   return (
     <Dialog title="장면 제출·결과 기록" onClose={close}>
       <div className="scene-run">
+        {record.snapshot.mode === 'original_trial' && (
+          <p className="guide-notice">
+            원본 시험 기록 · 이 결과는 기준 제작·검수 완료를 뜻하지 않습니다.
+          </p>
+        )}
         <p>
           준비한 버전 v{record.revision} · {new Date(record.preparedAt).toLocaleString('ko-KR')}
         </p>

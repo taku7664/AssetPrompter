@@ -238,14 +238,15 @@ export function SceneChanges({
   sources: SceneSources;
   change: (edit: (next: Scene) => void) => void;
 }) {
+  const selections = draft.mode === 'original_trial' ? (draft.originalAssets ?? []) : draft.assets;
   const sourceFor = (selectionId: string) => {
-    const selected = draft.assets.find((a) => a.id === selectionId);
+    const selected = selections.find((a) => a.id === selectionId);
     return sources.assets.find(
       (a) =>
         a.kind === selected?.kind &&
         a.assetId === selected.assetId &&
         a.revision === selected.revision &&
-        a.runId === selected.runId,
+        (!('runId' in selected) || a.runId === selected.runId),
     );
   };
   const add = (value: SceneChange) =>
@@ -260,8 +261,8 @@ export function SceneChanges({
         원래 기준 자료는 그대로 둡니다. 변경은 이번 장면에만 적용하며 참조 이미지의 같은 특징보다
         우선하도록 요청합니다. 실제 이미지가 그대로 따르는지는 결과를 검수해야 합니다.
       </p>
-      {!draft.assets.length && <p>먼저 캐릭터 또는 의상 기준을 선택하세요.</p>}
-      {draft.assets.map((pick) => {
+      {!selections.length && <p>먼저 캐릭터 또는 의상 기준을 선택하세요.</p>}
+      {selections.map((pick) => {
         const source = sourceFor(pick.id);
         if (!source)
           return (
@@ -432,7 +433,7 @@ export function SceneChanges({
             <p>
               {source?.name ?? '자료 없음'} ·{' '}
               {draft.subjects.find(
-                (s) => s.id === draft.assets.find((a) => a.id === item.selectionId)?.subjectId,
+                (s) => s.id === selections.find((a) => a.id === item.selectionId)?.subjectId,
               )?.name ?? '대상 없음'}
             </p>
             {field && source?.kind === 'character' && (
