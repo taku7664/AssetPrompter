@@ -6,6 +6,7 @@ import { CostumeWorkspace } from './ui/CostumeWorkspace.tsx';
 import { WeightedGuideWorkspace } from './ui/WeightedGuideWorkspace.tsx';
 import { SceneWorkspace } from './ui/SceneWorkspace.tsx';
 import './ui/styles.css';
+import './ui/reference-theme.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

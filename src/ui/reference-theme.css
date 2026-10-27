@@ -1,0 +1,123 @@
+/* JroAIChat의 공통 테마에서 패널·조작 프레임을 가져와 현재 작업실 클래스에 연결합니다. */
+:root {
+  --bg: #101b24;
+  --panel: #192934;
+  --muted: #afc0c7;
+  --line: #425761;
+  --accent: #98dec5;
+  --soft: #25483f;
+  --danger: #ffaaa0;
+  --frame-panel: url('/ui/panel-border-000.png');
+  --frame-control: url('/ui/panel-border-001.png');
+  color: #edf1ed;
+}
+
+body {
+  background: radial-gradient(ellipse at 25% 0%, #25434b 0%, transparent 60%), var(--bg);
+}
+
+.panel,
+.character-panel,
+.costume-card,
+.dialog {
+  border: 12px solid var(--line);
+  border-image: var(--frame-panel) 12 / 12px / 0 stretch;
+  border-radius: 0;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+/* 이미지 전체를 늘리던 빈 화면 장식과 기존 가짜 테두리가 새 프레임에 겹치지 않게 합니다. */
+.editor-panel::before,
+.character-empty::before {
+  content: none;
+}
+
+button:not(.icon-button, .character-help, .group-pill),
+.file-button {
+  border: 6px solid var(--line);
+  border-image: var(--frame-control) 12 / 6px / 0 stretch;
+  border-radius: 0;
+  min-height: 34px;
+  padding: 3px 10px;
+  background: var(--panel);
+  background-clip: padding-box;
+  white-space: normal;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+button:hover:not(:disabled),
+.file-button:hover {
+  background-color: var(--soft);
+}
+button.primary,
+button.primary:hover:not(:disabled) {
+  background-color: var(--soft);
+  color: var(--accent);
+}
+
+.brandbar,
+.costume-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}
+.brandbar,
+.brand {
+  flex-wrap: wrap;
+}
+.brand h1,
+.brand a,
+.local-badge {
+  white-space: nowrap;
+}
+.workbar .work-name {
+  border-image: none;
+  border-width: 1px;
+  border-color: transparent;
+  background: transparent;
+}
+.brand h1::after,
+.costume-header h1::after {
+  content: '';
+  display: inline-block;
+  width: 48px;
+  height: 11px;
+  margin-left: 14px;
+  background: url('/ui/divider-003.png') center / contain no-repeat;
+  opacity: 0.65;
+}
+.costume-card h2,
+.character-panel-head h2,
+.panel h2 {
+  color: var(--accent);
+}
+
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid #a3c9ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .costume-app .costume-card,
+  .panel {
+    padding: 10px;
+  }
+  .brand h1::after,
+  .costume-header h1::after {
+    margin-left: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(.icon-button, .character-help, .group-pill),
+  .file-button {
+    transition: none;
+  }
+}
