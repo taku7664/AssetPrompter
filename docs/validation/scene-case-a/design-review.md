@@ -27,3 +27,9 @@
 입력 재현: 저장소 루트에서 `npx tsx docs/validation/scene-case-a/prepare-design.ts`. 이 명령은 메모리 저장소를 사용하고 이미지를 생성하지 않습니다. 실제 입력은 `design-prompt.txt`, 자료는 `design-costume.json`·`design-scene.json`·`design-guides.json`, 조립·검수 목표는 `design-compiled.json`, 실행 정보는 `design-run.json`에 있습니다.
 
 ![구조 조건 시험 결과](design-result.png)
+
+## 체형 비교 정정 — 2026-10-27
+
+사용자가 이후 결과에서 가슴 크기가 줄어드는 점을 지적했습니다. 첫 허용 결과 `result.png`, 이후 `retry-result.png`, `design-result.png`를 다시 직접 비교했습니다. 이후 결과는 첫 결과보다 가슴의 폭과 아래쪽 볼륨이 줄어 보입니다. 각도·옷 형태도 달라 정확한 감소율이나 실제 신체 치수는 측정하지 않았습니다.
+
+앞선 검수는 체형 허용을 자동 승계하지 않는다는 설명만 남기고, 이미 허용된 체형에서 후퇴하는 변화를 비교하지 못했습니다. 이를 검수 누락으로 정정합니다. 의상 트임 실패와 체형 축소를 별도 실패 항목으로 함께 유지합니다. 옷에 맞춰 몸을 줄이는 결과를 의상 보존 개선으로 취급하지 않습니다. 첫 결과의 체형 허용은 유지하며 해당 이미지 전체를 새 생성 참조로 채택하지 않습니다.

@@ -1,0 +1,28 @@
+{
+  "baseline": {
+    "file": "result.png",
+    "sha256": "d12312a53da2a7e88e084831384095bb9cb1d3709ea62785b2de9025cdeb8464",
+    "approvedAspect": "이번 단일 결과의 체형",
+    "approvedWholeImage": false
+  },
+  "compared": [
+    {
+      "file": "retry-result.png",
+      "sha256": "8c9336dbe96da516763b9a3a006d0f897d4c741335025fc45a40ce1ddef109d8"
+    },
+    {
+      "file": "design-result.png",
+      "sha256": "5301c2274f9b4e7d822a2916a4d534871f393acdb3f4230777d4fbb6ffffe4d6"
+    }
+  ],
+  "userObservation": "점점 가슴이 작아지고 있다는거임",
+  "assistantObservation": "이후 두 결과에서 첫 허용 결과보다 가슴의 폭과 아래쪽 볼륨이 줄어 보임",
+  "measurement": "정량 치수·감소율 미측정. 각도·복장 차이가 있음",
+  "reviewCorrection": "이전 기록의 허용 미승계 설명만으로는 체형 유지 비교가 충분하지 않았음",
+  "remainingFailures": [
+    "의상 구조 변형",
+    "첫 허용 결과 대비 체형 축소",
+    "정면 자세 미준수"
+  ],
+  "referenceAdoption": false
+}
