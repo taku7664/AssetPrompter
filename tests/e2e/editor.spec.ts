@@ -1,6 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { makeTag, newWork } from '../../src/core/model.ts';
 
+test('별칭과 단어 순서로 편집 목록을 찾고 사전의 전체 검색 결과를 보여 준다', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('textbox', { name: '태그 검색', exact: true });
+  await search.fill('검정머리');
+  await expect(page.getByRole('row')).toHaveCount(1);
+  await expect(page.getByRole('row')).toContainText('black_hair');
+  await search.fill('hair black');
+  await expect(page.getByRole('row')).toHaveCount(1);
+  await search.fill('a');
+  await expect.poll(() => page.locator('.search-results button').count()).toBeGreaterThan(8);
+  await search.fill('없는검색어');
+  await expect(
+    page.getByText('사전에 일치하는 항목이 없습니다. 직접 태그를 추가할 수 있습니다.'),
+  ).toBeVisible();
+});
+
 test.beforeEach(async ({ request, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const { revision } = await (await request.get('/api/draft')).json();

@@ -1,4 +1,4 @@
-import type { DictionaryEntry } from './model.ts';
+import type { DictionaryEntry, Tag } from './model.ts';
 import type { GroupId } from './groups.ts';
 
 const entries = (
@@ -118,8 +118,9 @@ export const BASE_DICTIONARY: DictionaryEntry[] = [
 ];
 export const normalize = (text: string) =>
   text
+    .normalize('NFKC')
     .trim()
-    .toLocaleLowerCase()
+    .toLowerCase()
     .replace(/[_\s-]+/g, ' ');
 export function dictionaryEntries(custom: DictionaryEntry[]) {
   const overrides = new Set(custom.map((entry) => normalize(entry.text)));
@@ -132,13 +133,38 @@ export function lookup(text: string, custom: DictionaryEntry[] = []) {
   );
 }
 export function searchDictionary(query: string, custom: DictionaryEntry[]) {
-  const key = normalize(query).replaceAll(' ', '');
-  if (!key) return [];
+  if (!normalize(query)) return [];
   return dictionaryEntries(custom)
-    .filter((entry) =>
-      [entry.text, entry.ko, ...entry.aliases].some((text) =>
-        normalize(text).replaceAll(' ', '').includes(key),
-      ),
-    )
-    .slice(0, 8);
+    .map((entry, index) => ({
+      entry,
+      index,
+      score: matchScore(query, [entry.text, entry.ko, ...entry.aliases]),
+    }))
+    .filter(({ score }) => score !== null)
+    .sort((a, b) => a.score! - b.score! || a.index - b.index)
+    .map(({ entry }) => entry);
+}
+
+/** 정확한 이름을 먼저 찾고, 구분자와 단어 순서가 달라도 모든 검색어를 확인합니다. */
+function matchScore(query: string, values: string[]): number | null {
+  const key = normalize(query);
+  const compact = key.replaceAll(' ', '');
+  const normalized = values.map(normalize).filter(Boolean);
+  if (!key) return 0;
+  if (normalized.some((value) => value.replaceAll(' ', '') === compact)) return 0;
+  if (normalized.some((value) => value.replaceAll(' ', '').startsWith(compact))) return 1;
+  if (normalized.some((value) => value.replaceAll(' ', '').includes(compact))) return 2;
+  if (key.split(' ').every((word) => normalized.some((value) => value.includes(word)))) return 3;
+  return null;
+}
+
+export function matchesTag(
+  query: string,
+  tag: Pick<Tag, 'text' | 'ko'>,
+  custom: DictionaryEntry[],
+) {
+  const entry = lookup(tag.text, custom);
+  return (
+    matchScore(query, [tag.text, tag.ko, ...(entry ? [entry.ko, ...entry.aliases] : [])]) !== null
+  );
 }

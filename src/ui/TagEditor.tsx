@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { GROUPS, groupLabel, type GroupId } from '../core/groups.ts';
 import { insertTags, moveTags, nudgeTags, selectRange } from '../core/edit.ts';
-import { lookup, normalize, searchDictionary } from '../core/dictionary.ts';
+import { lookup, matchesTag, searchDictionary } from '../core/dictionary.ts';
 import { makeTag, type DictionaryEntry, type Tag, type Work } from '../core/model.ts';
 import { previewImport } from '../core/import.ts';
 import {
@@ -88,14 +88,9 @@ export function TagEditor({
   const anchor = useRef<string | null>(null);
   const selectedSet = new Set(selected);
   const targetTags = work.tags.filter((tag) => tag.targetId === targetId);
-  const searchKey = normalize(query).replaceAll(' ', '');
+  const matchingTags = targetTags.filter((tag) => matchesTag(query, tag, work.dictionary));
   const visible = GROUPS.flatMap((group) =>
-    targetTags.filter(
-      (tag) =>
-        tag.group === group.id &&
-        (!filter || tag.group === filter) &&
-        (!query || normalize(`${tag.text} ${tag.ko}`).replaceAll(' ', '').includes(searchKey)),
-    ),
+    matchingTags.filter((tag) => tag.group === group.id && (!filter || tag.group === filter)),
   );
   const visibleIds = visible.map((tag) => tag.id);
   const selection = work.tags.filter((tag) => selectedSet.has(tag.id));
@@ -348,6 +343,20 @@ export function TagEditor({
           텍스트 붙여넣기
         </button>
       </div>
+      {query.trim() && (
+        <div className="search-summary" role="status">
+          <p>
+            현재 대상: {matchingTags.length}개 일치 · 현재 그룹에서 {visible.length}개 표시 · 사전:{' '}
+            {hits.length}개
+          </p>
+          {filter && matchingTags.length > visible.length && (
+            <button onClick={() => setFilter('')}>그룹 필터 해제</button>
+          )}
+          {hits.length === 0 && (
+            <p>사전에 일치하는 항목이 없습니다. 직접 태그를 추가할 수 있습니다.</p>
+          )}
+        </div>
+      )}
       {hits.length > 0 && (
         <div className="search-results">
           {hits.map((entry) => (
