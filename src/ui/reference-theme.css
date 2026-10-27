@@ -85,6 +85,25 @@ body {
   font-weight: 700;
 }
 
+/* 긴 오류 목록이나 첨부 목록 아래의 조작도 화면 안에서 접근할 수 있게 합니다. */
+@media (min-width: 1001px) and (min-height: 700px) {
+  .workspace-preview {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+}
+@media (max-width: 1000px), (max-height: 699px) {
+  .workspace-preview {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
 .panel,
 .character-panel,
 .costume-card,

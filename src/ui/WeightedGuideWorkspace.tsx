@@ -396,7 +396,11 @@ export function WeightedGuideWorkspace() {
               ))}
             </section>
           </div>
-          <aside className="costume-card guide-preview">
+          <aside
+            className="costume-card guide-preview workspace-preview"
+            aria-label="가이드 제출 확인"
+            tabIndex={0}
+          >
             <h2>3. 제출 전 확인</h2>
             <p>작성 원문과 문법 설명을 함께 전달합니다. GPT의 수치 해석은 검증되지 않았습니다.</p>
             <label>

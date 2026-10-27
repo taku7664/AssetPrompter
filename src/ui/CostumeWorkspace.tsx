@@ -821,7 +821,11 @@ export function CostumeWorkspace() {
             </div>
           </section>
         </main>
-        <aside className="costume-card costume-preview">
+        <aside
+          className="costume-card costume-preview workspace-preview"
+          aria-label="의상 제출 확인"
+          tabIndex={0}
+        >
           <h2>제출 전 확인</h2>
           <label>
             문자 수 상한 (선택)

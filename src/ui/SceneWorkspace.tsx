@@ -486,7 +486,7 @@ export function SceneWorkspace() {
               }
             />
           </main>
-          <aside>
+          <aside className="workspace-preview" aria-label="장면 제출 확인과 이력" tabIndex={0}>
             <section className="costume-card">
               <h2>5. 최종 입력 확인</h2>
               <label>
