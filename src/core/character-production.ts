@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { characterSchema, compileCharacter } from './character.ts';
+import { drawCharacterGuide, guideDrawingSchema } from './character-guide.ts';
 
 export const CHARACTER_VIEWS = ['front', 'back', 'side', 'quarter'] as const;
 const view = z.enum(CHARACTER_VIEWS);
@@ -36,6 +37,11 @@ export const characterProductionSchema = z
         imageId: z.string().max(100).nullable(),
         attachToRequest: z.boolean(),
         assembleWithResult: z.boolean(),
+        drawing: guideDrawingSchema.optional(),
+        generated: z
+          .object({ fileId: z.string().min(1).max(100), signature: z.string().max(100000) })
+          .strict()
+          .optional(),
       })
       .strict(),
   })
@@ -109,6 +115,15 @@ export function compileCharacterProduction(
     errors.push('사선 방향과 각도를 선택하세요.');
   if (!draft.garment.trim()) errors.push('이번 제작의 기준복을 지정하세요.');
   const guide = character.images.find((i) => i.id === draft.guide.imageId);
+  if (
+    draft.guide.generated &&
+    (draft.guide.attachToRequest || draft.guide.assembleWithResult) &&
+    guide?.fileId === draft.guide.generated.fileId
+  ) {
+    const current = draft.guide.drawing ? drawCharacterGuide(character, draft.guide.drawing) : null;
+    if (!current?.ok || current.signature !== draft.guide.generated?.signature)
+      errors.push('가이드에 사용한 수치가 바뀌었습니다. 다시 작도해 등록하세요.');
+  }
   if (
     (draft.guide.attachToRequest || draft.guide.assembleWithResult) &&
     (!guide || !availableFileIds.has(guide.fileId))

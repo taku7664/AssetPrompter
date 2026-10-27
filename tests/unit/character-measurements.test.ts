@@ -43,6 +43,19 @@ it('등신·세로 위치·너비는 같은 축의 거리로 계산하며 사선
 it('기울기는 이미지 가로세로 크기를 반영하고 기준점 오류는 거부한다', () => {
   expect(
     measure({
+      mode: 'widthToHeight',
+      width: 1000,
+      height: 2000,
+      points: [
+        { x: 0.2, y: 0.1 },
+        { x: 0.4, y: 0.1 },
+        { x: 0.3, y: 0 },
+        { x: 0.3, y: 1 },
+      ],
+    }),
+  ).toBeCloseTo(0.1);
+  expect(
+    measure({
       mode: 'shoulderSlope',
       width: 2000,
       height: 1000,

@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 export const measurementModes = {
   headCount: { label: '등신', points: ['두개골 윗점', '턱 끝', '맨발 발바닥'] },
+  widthToHeight: {
+    label: '두개골 너비/전신 높이',
+    points: ['두개골 왼쪽 끝', '두개골 오른쪽 끝', '두개골 윗점', '맨발 발바닥'],
+  },
   verticalPosition: {
     label: '세로 기준점',
     points: ['두개골 윗점', '맨발 발바닥', '측정할 기준점'],
@@ -27,7 +31,7 @@ export const measurementSchema = z
     id: z.string().min(1).max(100),
     fileId: z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/),
     label: z.string().trim().min(1).max(300),
-    mode: z.enum(['headCount', 'verticalPosition', 'widthRatio', 'shoulderSlope']),
+    mode: z.enum(['headCount', 'widthToHeight', 'verticalPosition', 'widthRatio', 'shoulderSlope']),
     width: z.number().int().positive(),
     height: z.number().int().positive(),
     points: z.array(point).min(2).max(4),
@@ -52,6 +56,10 @@ export function measure(input: {
 }): number | null {
   if (input.points.length !== measurementModes[input.mode].points.length) return null;
   const [a, b, c, d] = input.points;
+  if (input.mode === 'widthToHeight')
+    return b.x > a.x && d.y > c.y
+      ? ((b.x - a.x) * input.width) / ((d.y - c.y) * input.height)
+      : null;
   if (input.mode === 'headCount') return b.y > a.y && c.y > b.y ? (c.y - a.y) / (b.y - a.y) : null;
   if (input.mode === 'verticalPosition')
     return b.y > a.y && c.y >= a.y && c.y <= b.y ? (c.y - a.y) / (b.y - a.y) : null;

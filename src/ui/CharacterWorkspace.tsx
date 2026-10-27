@@ -28,6 +28,7 @@ import './character-workspace.css';
 import { CharacterFieldEditor } from './CharacterFieldEditor.tsx';
 import { CharacterWorkPicker, type SavedCharacter } from './CharacterWorkPicker.tsx';
 import { CharacterRuns } from './CharacterRuns.tsx';
+import { CharacterGuide } from './CharacterGuide.tsx';
 
 type Preview = ReturnType<typeof compileCharacterProduction>;
 type Saved = SavedCharacter;
@@ -566,6 +567,10 @@ export function CharacterWorkspace() {
           <details className="character-details">
             <summary>체형 가이드</summary>
             <fieldset disabled={busy}>
+              <details>
+                <summary>수치로 가이드 작도</summary>
+                <CharacterGuide draft={draft} change={change} onBusy={setBusy} />
+              </details>
               <label>
                 가이드 이미지
                 <select
