@@ -9,6 +9,8 @@ import { CostumeStore } from './costumes.ts';
 import { costumeRoutes } from './costume-routes.ts';
 import { WeightedGuideStore } from './weighted-guides.ts';
 import { weightedGuideRoutes } from './weighted-guide-routes.ts';
+import { SceneStore } from './scenes.ts';
+import { sceneRoutes } from './scene-routes.ts';
 import { costumeSchema, compileCostume } from '../src/core/costume.ts';
 import { outcomeSchema, submissionSchema } from '../src/core/character-runs.ts';
 import { characterReviewSchema } from '../src/core/character-review.ts';
@@ -25,12 +27,14 @@ export function createApp(
   characters = new CharacterStore(':memory:'),
   costumes = new CostumeStore(':memory:'),
   guides = new WeightedGuideStore(':memory:'),
+  scenes = new SceneStore(':memory:'),
 ) {
   const app = express();
   app.locals.store = store;
   app.locals.characters = characters;
   app.locals.costumes = costumes;
   app.locals.guides = guides;
+  app.locals.scenes = scenes;
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -43,6 +47,7 @@ export function createApp(
   app.use(express.json({ limit: '8mb' }));
   app.use('/api', costumeRoutes(costumes, images));
   app.use('/api', weightedGuideRoutes(guides, images));
+  app.use('/api', sceneRoutes(scenes, { characters, costumes, guides }, images));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/costumes', (_req, res) => res.json(costumes.list()));
   app.get('/api/costumes/:id/versions', (req, res) => res.json(costumes.versions(req.params.id)));

@@ -7,6 +7,9 @@ const revision = z.number().int().positive();
 export const sceneSchema = z
   .object({
     schemaVersion: z.literal(1),
+    basedOn: z.object({ sceneId: id, revision }).strict().optional(),
+    retryOf: id.optional(),
+    maxCharacters: z.number().int().positive().optional(),
     id,
     name: text,
     goal: z.string().max(20000),

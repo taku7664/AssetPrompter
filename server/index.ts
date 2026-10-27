@@ -7,6 +7,7 @@ import { ImageStore } from './images.ts';
 import { CharacterStore } from './characters.ts';
 import { CostumeStore } from './costumes.ts';
 import { WeightedGuideStore } from './weighted-guides.ts';
+import { SceneStore } from './scenes.ts';
 
 const dataDir = resolve(process.env.ASSETPROMPTER_DATA_DIR || 'data');
 mkdirSync(dataDir, { recursive: true });
@@ -16,6 +17,7 @@ const app = createApp(
   new CharacterStore(resolve(dataDir, 'characters.sqlite')),
   new CostumeStore(resolve(dataDir, 'costumes.sqlite')),
   new WeightedGuideStore(resolve(dataDir, 'weighted-guides.sqlite')),
+  new SceneStore(resolve(dataDir, 'scenes.sqlite')),
 );
 const port = Number(process.env.PORT || 4317);
 const dev = process.argv.includes('--dev');

@@ -145,10 +145,11 @@ export function compileScene(
     );
   const prompt = lines.join('\n');
   const characters = [...prompt].length;
-  if (maxCharacters !== undefined) {
-    if (!Number.isInteger(maxCharacters) || maxCharacters <= 0)
+  const limit = maxCharacters ?? scene.maxCharacters;
+  if (limit !== undefined) {
+    if (!Number.isInteger(limit) || limit <= 0)
       errors.push('분량 기준은 양의 정수 문자 수로 지정하세요.');
-    else if (characters > maxCharacters)
+    else if (characters > limit)
       errors.push('분량 기준을 초과했습니다. 필수 조건과 원문을 자르지 않았습니다.');
   }
   return {
