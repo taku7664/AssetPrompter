@@ -4,6 +4,7 @@ import { sceneSchema } from '../src/core/scene.ts';
 import { sceneSubmissionSchema, type SceneRun } from '../src/core/scene-runs.ts';
 import { outcomeSchema } from '../src/core/character-runs.ts';
 import { compileScene } from './scene-compiler.ts';
+import { sceneReviewSchema, type SavedSceneReview } from '../src/core/scene-review.ts';
 
 /** 조합 버전과 준비·실제 제출·결과를 보관하며 원본 자산을 수정하지 않습니다. */
 export class SceneStore {
@@ -14,7 +15,10 @@ export class SceneStore {
       CREATE TABLE IF NOT EXISTS scene_versions (
         id TEXT NOT NULL, revision INTEGER NOT NULL, name TEXT NOT NULL,
         data TEXT NOT NULL, PRIMARY KEY(id, revision));
-      CREATE TABLE IF NOT EXISTS scene_runs (id TEXT PRIMARY KEY, scene_id TEXT NOT NULL, data TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS scene_runs (id TEXT PRIMARY KEY, scene_id TEXT NOT NULL, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS scene_reviews (
+        run_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL,
+        PRIMARY KEY(run_id, revision));`);
   }
   list() {
     return this.db
@@ -100,11 +104,12 @@ export class SceneStore {
       revision,
       snapshot: saved.draft,
       preparedAt: new Date().toISOString(),
-      compilerVersion: 'scene-1',
+      compilerVersion: 'scene-2',
       prompt: output.prompt,
       promptSha256: createHash('sha256').update(output.prompt).digest('hex'),
       images: output.images,
       report: output.report,
+      reviewTargets: output.reviewTargets,
       maxCharacters: saved.draft.maxCharacters ?? null,
       submission: null,
       outcome: null,
@@ -159,6 +164,64 @@ export class SceneStore {
       basedOn: { sceneId: run.sceneId, revision: run.revision },
       retryOf: id,
     };
+  }
+  reviews(id: string): SavedSceneReview[] {
+    return this.db
+      .prepare('SELECT data FROM scene_reviews WHERE run_id=? ORDER BY revision DESC')
+      .all(id)
+      .map((row) => JSON.parse(String(row.data)));
+  }
+  /** 고정된 검수 목표에 관찰만 연결합니다. 다른 창의 검수를 덮어쓰지 않고 새 버전을 남깁니다. */
+  review(id: string, input: unknown, expectedRevision: number, files: ReadonlySet<string>) {
+    const value = sceneReviewSchema.parse(input);
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 0)
+      throw new Error('검수 기준 버전이 올바르지 않습니다.');
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const run = this.run(id);
+      if (!run?.reviewTargets?.length)
+        throw new Error(
+          '이 기록에는 고정된 항목별 검수 목표가 없습니다. 기존 기록은 유지하고 새 제출을 준비하세요.',
+        );
+      if (
+        !run.submission ||
+        run.outcome?.status !== 'images' ||
+        !run.outcome.fileIds.includes(value.candidateFileId)
+      )
+        throw new Error('해당 제출의 결과 후보만 검수할 수 있습니다.');
+      const references = new Set([...run.images.map((i) => i.fileId), ...run.submission.fileIds]);
+      if (
+        new Set(value.referenceFileIds).size !== value.referenceFileIds.length ||
+        value.referenceFileIds.some((file) => !references.has(file))
+      )
+        throw new Error('준비 당시 또는 실제 제출한 참조만 중복 없이 선택하세요.');
+      if ([value.candidateFileId, ...value.referenceFileIds].some((file) => !files.has(file)))
+        throw new Error('검수할 후보 또는 참조 파일을 찾지 못했습니다.');
+      const targets = new Set(run.reviewTargets.map((target) => target.id));
+      if (
+        new Set(value.items.map((item) => item.targetId)).size !== value.items.length ||
+        value.items.some((item) => !targets.has(item.targetId))
+      )
+        throw new Error('검수 항목이 중복되거나 제출 당시 목표에 없습니다.');
+      if (value.items.some((item) => item.verdict !== 'unreviewed' && !item.observation.trim()))
+        throw new Error('판정한 항목에는 관찰 내용 또는 확인하지 못한 이유를 적으세요.');
+      const latest = this.reviews(id)[0]?.revision ?? 0;
+      if (latest !== expectedRevision)
+        throw new Error('다른 창에서 검수를 저장했습니다. 최신 검수를 확인하세요.');
+      const review: SavedSceneReview = {
+        ...value,
+        revision: latest + 1,
+        recordedAt: new Date().toISOString(),
+      };
+      this.db
+        .prepare('INSERT INTO scene_reviews VALUES (?, ?, ?)')
+        .run(id, review.revision, JSON.stringify(review));
+      this.db.exec('COMMIT');
+      return review;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
   }
   close() {
     this.db.close();

@@ -3,6 +3,7 @@ import { compileCharacter } from '../src/core/character.ts';
 import { compileCostume } from '../src/core/costume.ts';
 import { weightMeaning } from '../src/core/weighted-guide.ts';
 import { applySceneChanges } from './scene-changes.ts';
+import type { SceneReviewTarget } from '../src/core/scene-review.ts';
 
 type Stores = Parameters<typeof resolveSceneSelection>[1];
 export type SceneReport = {
@@ -22,6 +23,7 @@ export function compileScene(
   const selected = resolveSceneSelection(input, stores, availableFiles);
   const errors = [...selected.errors];
   const report: SceneReport[] = [];
+  const reviewTargets: SceneReviewTarget[] = [];
   const images: { number: number; fileId: string; role: string; ignore: string }[] = [];
   const empty = () => ({
     ok: false,
@@ -29,11 +31,13 @@ export function compileScene(
     prompt: '',
     images: [],
     report,
+    reviewTargets: [],
     characters: 0,
     bytes: 0,
   });
   if (!selected.ok) return empty();
   const { scene, guides } = selected;
+  reviewTargets.push({ id: 'goal', label: '이번 생성 목표', target: scene.goal, required: true });
   const changed = applySceneChanges(selected.assets, scene.changes ?? []);
   errors.push(...changed.errors);
   report.push(...changed.report);
@@ -76,6 +80,13 @@ export function compileScene(
     lines.push(
       '참조의 여러 패널은 같은 대상의 설명 자료입니다. 최종 장면을 여러 시점이나 디테일 시트로 만들라는 뜻이 아닙니다.',
     );
+  for (const image of images)
+    reviewTargets.push({
+      id: JSON.stringify(['reference', image.fileId]),
+      label: `이미지 ${image.number}의 역할`,
+      target: `${image.role}. 적용하지 않을 내용: ${image.ignore}`,
+      required: true,
+    });
   for (const asset of assets) {
     lines.push(
       `[${subject(asset.subjectId)} / ${asset.kind === 'character' ? '캐릭터' : '의상'} 조건]`,
@@ -83,12 +94,28 @@ export function compileScene(
     lines.push(
       ...changed.instructions.filter((c) => c.selectionId === asset.selectionId).map((c) => c.text),
     );
+    for (const [index, instruction] of changed.instructions
+      .filter((c) => c.selectionId === asset.selectionId)
+      .entries())
+      reviewTargets.push({
+        id: JSON.stringify(['change', asset.selectionId, index]),
+        label: `${subject(asset.subjectId)}의 작업별 변경`,
+        target: instruction.text,
+        required: true,
+      });
     if (asset.kind === 'character') {
       const result = compileCharacter(asset.draft.character, availableFiles, undefined, {
         number: numbers.get(asset.selectionId)!,
       });
       errors.push(...result.errors.map((e) => `${asset.selectionId}: ${e}`));
       if (result.prompt) lines.push(result.prompt);
+      for (const condition of result.conditions)
+        reviewTargets.push({
+          id: JSON.stringify(['character', asset.selectionId, condition.id]),
+          label: `${subject(asset.subjectId)}의 캐릭터 조건`,
+          target: condition.text,
+          required: condition.required,
+        });
       report.push(
         ...result.report.map((r) => ({
           selectionId: asset.selectionId,
@@ -101,6 +128,13 @@ export function compileScene(
       const result = compileCostume(asset.draft, availableFiles);
       errors.push(...result.errors.map((e) => `${asset.selectionId}: ${e}`));
       lines.push(...result.conditions.map((c) => c.text));
+      for (const condition of result.conditions)
+        reviewTargets.push({
+          id: JSON.stringify(['costume', asset.selectionId, condition.id]),
+          label: `${subject(asset.subjectId)}의 의상 조건`,
+          target: condition.text,
+          required: asset.draft.constraints.find((c) => c.id === condition.id)?.required ?? true,
+        });
       report.push(
         ...result.conditions.map((c) => ({
           selectionId: asset.selectionId,
@@ -133,6 +167,12 @@ export function compileScene(
       draft.text,
     );
     if (draft.supplement.trim()) lines.push(`[관계·범위 보완]\n${draft.supplement}`);
+    reviewTargets.push({
+      id: JSON.stringify(['guide', selection.id]),
+      label: `${labels[draft.kind]} · ${target}`,
+      target: `${draft.text}${draft.supplement.trim() ? `\n${draft.supplement}` : ''}`,
+      required: true,
+    });
     report.push({
       selectionId: selection.id,
       conditionId: 'text',
@@ -148,10 +188,16 @@ export function compileScene(
       });
   }
   if (scene.relations.length) lines.push('[대상 간 관계]');
-  for (const r of scene.relations)
-    lines.push(
-      `${subject(r.subjectId)}${r.subjectPart ? `의 ${r.subjectPart}` : ''} → ${subject(r.targetId)}${r.targetPart ? `의 ${r.targetPart}` : ''}: ${r.action}`,
-    );
+  for (const r of scene.relations) {
+    const text = `${subject(r.subjectId)}${r.subjectPart ? `의 ${r.subjectPart}` : ''} → ${subject(r.targetId)}${r.targetPart ? `의 ${r.targetPart}` : ''}: ${r.action}`;
+    lines.push(text);
+    reviewTargets.push({
+      id: JSON.stringify(['relation', r.id]),
+      label: '대상 간 관계',
+      target: text,
+      required: true,
+    });
+  }
   const prompt = lines.join('\n');
   const characters = [...prompt].length;
   const limit = maxCharacters ?? scene.maxCharacters;
@@ -167,6 +213,7 @@ export function compileScene(
     prompt,
     images,
     report,
+    reviewTargets,
     characters,
     bytes: new TextEncoder().encode(prompt).length,
   };

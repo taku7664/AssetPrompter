@@ -1,0 +1,53 @@
+import { z } from 'zod';
+
+export type SceneReviewTarget = {
+  id: string;
+  label: string;
+  target: string;
+  required: boolean;
+};
+const fileId = z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/);
+export const sceneReviewSchema = z
+  .object({
+    candidateFileId: fileId,
+    referenceFileIds: z.array(fileId).max(500),
+    items: z
+      .array(
+        z
+          .object({
+            targetId: z.string().min(1).max(1000),
+            input: z.enum(['present', 'missing', 'unknown']),
+            verdict: z.enum(['unreviewed', 'match', 'mismatch', 'unverifiable']),
+            region: z.string().max(5000),
+            observation: z.string().max(10000),
+            nextChange: z.string().max(10000),
+          })
+          .strict(),
+      )
+      .max(10000),
+    note: z.string().max(10000),
+  })
+  .strict();
+export type SceneReview = z.infer<typeof sceneReviewSchema>;
+export type SavedSceneReview = SceneReview & { revision: number; recordedAt: string };
+
+/** 실제 제출 누락과 결과 불일치를 구분하며 누락된 검수 항목은 미검수로 남깁니다. */
+export function sceneReviewSummary(targets: SceneReviewTarget[], review: SceneReview) {
+  return targets.map((target) => {
+    const item = review.items.find((entry) => entry.targetId === target.id);
+    const status = !item
+      ? 'pending'
+      : item.input === 'missing'
+        ? 'input_missing'
+        : item.input === 'unknown'
+          ? 'input_unknown'
+          : item.verdict === 'mismatch'
+            ? 'generation_mismatch'
+            : item.verdict === 'unverifiable'
+              ? 'deferred'
+              : item.verdict === 'match'
+                ? 'match'
+                : 'pending';
+    return { ...target, status, nextChange: item?.nextChange ?? '' };
+  });
+}

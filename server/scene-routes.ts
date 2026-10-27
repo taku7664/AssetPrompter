@@ -7,6 +7,7 @@ import { outcomeSchema } from '../src/core/character-runs.ts';
 import { characterExport } from '../src/core/character-export.ts';
 import { compileScene } from './scene-compiler.ts';
 import { sceneSources } from './scene-sources.ts';
+import { sceneReviewSchema } from '../src/core/scene-review.ts';
 import type { SceneStore } from './scenes.ts';
 import type { ImageStore } from './images.ts';
 
@@ -157,6 +158,35 @@ export function sceneRoutes(
     '/scene-runs/:id/retry',
     safe((req, res) => {
       res.json(store.retry(id(req)));
+    }),
+  );
+  router.get(
+    '/scene-runs/:id/reviews',
+    safe((req, res) => {
+      if (!store.run(id(req))) {
+        res.status(404).json({ error: '조합 제출 기록이 없습니다.' });
+        return;
+      }
+      res.json(store.reviews(id(req)));
+    }),
+  );
+  router.post(
+    '/scene-runs/:id/reviews',
+    safe((req, res) => {
+      const input = z
+        .object({ review: sceneReviewSchema, revision: z.number().int().nonnegative() })
+        .strict()
+        .parse(req.body);
+      res
+        .status(201)
+        .json(
+          store.review(
+            id(req),
+            input.review,
+            input.revision,
+            files([input.review.candidateFileId, ...input.review.referenceFileIds]),
+          ),
+        );
     }),
   );
   router.get(

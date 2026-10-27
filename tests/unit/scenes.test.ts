@@ -9,6 +9,8 @@ import { WeightedGuideStore } from '../../server/weighted-guides.ts';
 import { type Scene } from '../../src/core/scene.ts';
 import { characterExport } from '../../src/core/character-export.ts';
 import { createApp } from '../../server/app.ts';
+import { sceneReviewSummary, type SceneReview } from '../../src/core/scene-review.ts';
+import { DatabaseSync } from 'node:sqlite';
 
 it('조합 API에서 저장·미리보기·제출 준비·실제 기록·HTML 내보내기를 연결한다', async () => {
   const s = setup();
@@ -54,6 +56,24 @@ it('조합 API에서 저장·미리보기·제출 준비·실제 기록·HTML �
     const preparedResponse = await post('/scenes/scene/runs', { revision: 1 });
     expect(preparedResponse.status).toBe(201);
     const run = await preparedResponse.json();
+    expect(run.reviewTargets.find((t: { id: string }) => t.id === 'goal').target).toBe(
+      '나무 한 그루',
+    );
+    expect(await (await fetch(`${base}/scene-runs/${run.id}/reviews`)).json()).toEqual([]);
+    expect((await fetch(`${base}/scene-runs/missing/reviews`)).status).toBe(404);
+    expect(
+      (
+        await post(`/scene-runs/${run.id}/reviews`, {
+          revision: 0,
+          review: {
+            candidateFileId: `${'a'.repeat(64)}.png`,
+            referenceFileIds: [],
+            items: [],
+            note: '',
+          },
+        })
+      ).status,
+    ).toBe(400);
     expect(run.prompt).toBe(preview.prompt);
     expect((await fetch(`${base}/scene-runs/${run.id}/export?mode=submitted`)).status).toBe(400);
     const preparedHtml = await fetch(`${base}/scene-runs/${run.id}/export?mode=prepared`);
@@ -140,6 +160,147 @@ function setup() {
     },
   };
 }
+
+it('고정된 목표로 검수 이력을 남기고 누락·불일치·보류·미검수를 구분한다', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'scene-review-'));
+  const path = join(dir, 'scenes.sqlite');
+  let store = new SceneStore(path);
+  const s = setup();
+  const candidate = `${'a'.repeat(64)}.png`,
+    reference = `${'b'.repeat(64)}.png`,
+    foreign = `${'c'.repeat(64)}.png`;
+  const files = new Set([candidate, reference, foreign]);
+  try {
+    store.save(s.scene, 0);
+    const run = store.prepare('scene', 1, s.stores, files);
+    expect(run.reviewTargets).toHaveLength(2);
+    expect(run.reviewTargets![1].target).toBe('{{watercolor}}');
+    store.submit(
+      run.id,
+      { prompt: run.prompt, fileIds: [reference], service: '모의 검사', model: '', note: '' },
+      files,
+    );
+    store.outcome(run.id, { status: 'images', fileIds: [candidate], note: '' }, files);
+    const item: SceneReview['items'][number] = {
+      targetId: 'goal',
+      input: 'missing',
+      verdict: 'unreviewed',
+      region: '',
+      observation: '실제 입력에서 빠짐',
+      nextChange: '목표를 다음 입력에 복원',
+    };
+    const review: SceneReview = {
+      candidateFileId: candidate,
+      referenceFileIds: [reference],
+      items: [item],
+      note: '기능 검사',
+    };
+    const first = store.review(run.id, review, 0, files);
+    expect(first.revision).toBe(1);
+    expect(sceneReviewSummary(run.reviewTargets!, first).map((r) => r.status)).toEqual([
+      'input_missing',
+      'pending',
+    ]);
+    expect(() => store.review(run.id, review, 0, files)).toThrow('다른 창');
+    expect(() => store.review(run.id, { ...review, candidateFileId: foreign }, 1, files)).toThrow(
+      '결과 후보',
+    );
+    expect(() =>
+      store.review(run.id, { ...review, referenceFileIds: [foreign] }, 1, files),
+    ).toThrow('참조');
+    expect(() => store.review(run.id, review, 1, new Set([candidate]))).toThrow('파일');
+    expect(() => store.review(run.id, { ...review, items: [item, item] }, 1, files)).toThrow(
+      '중복',
+    );
+    expect(() =>
+      store.review(run.id, { ...review, items: [{ ...item, targetId: 'invented' }] }, 1, files),
+    ).toThrow('목표');
+    expect(() =>
+      store.review(
+        run.id,
+        { ...review, items: [{ ...item, verdict: 'match', observation: ' ' }] },
+        1,
+        files,
+      ),
+    ).toThrow('관찰');
+    expect(() =>
+      store.review(run.id, { ...review, items: [{ ...item, target: '바꾼 목표' }] }, 1, files),
+    ).toThrow();
+    const second = store.review(
+      run.id,
+      {
+        ...review,
+        items: [
+          {
+            ...item,
+            input: 'present',
+            verdict: 'mismatch',
+            observation: '후보에서는 두 그루',
+            nextChange: '한 그루 조건 재강조',
+          },
+        ],
+      },
+      1,
+      files,
+    );
+    expect(sceneReviewSummary(run.reviewTargets!, second)[0].status).toBe('generation_mismatch');
+    for (const [input, verdict, expected] of [
+      ['unknown', 'match', 'input_unknown'],
+      ['present', 'unverifiable', 'deferred'],
+      ['present', 'match', 'match'],
+      ['present', 'unreviewed', 'pending'],
+    ] as const)
+      expect(
+        sceneReviewSummary(run.reviewTargets!, {
+          ...review,
+          items: [{ ...item, input, verdict }],
+        })[0].status,
+      ).toBe(expected);
+    s.stores.guides.save({ ...s.guide, text: '변경된 가이드' }, 1);
+    store.save({ ...s.scene, goal: '바뀐 목표' }, 1);
+    store.close();
+    store = new SceneStore(path);
+    expect(store.reviews(run.id)).toEqual([second, first]);
+    expect(store.run(run.id)?.reviewTargets).toEqual(run.reviewTargets);
+    expect(store.run(run.id)?.reviewTargets?.[0].target).toBe('나무 한 그루');
+    expect(store.retry(run.id).goal).toBe('나무 한 그루');
+  } finally {
+    store.close();
+    s.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('예전 제출에 없던 항목별 검수 목표를 현재 자료로 만들어 넣지 않는다', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'scene-legacy-review-'));
+  const path = join(dir, 'scenes.sqlite');
+  const store = new SceneStore(path);
+  const s = setup();
+  try {
+    store.save(s.scene, 0);
+    const run = store.prepare('scene', 1, s.stores, new Set());
+    delete run.reviewTargets;
+    run.compilerVersion = 'scene-1';
+    const db = new DatabaseSync(path);
+    db.prepare('UPDATE scene_runs SET data=? WHERE id=?').run(JSON.stringify(run), run.id);
+    db.close();
+    expect(store.run(run.id)?.reviewTargets).toBeUndefined();
+    expect(() =>
+      store.review(
+        run.id,
+        { candidateFileId: `${'a'.repeat(64)}.png`, referenceFileIds: [], items: [], note: '' },
+        0,
+        new Set(),
+      ),
+    ).toThrow('고정된 항목별');
+    expect(store.reviews(run.id)).toEqual([]);
+    expect(store.run(run.id)).toEqual(run);
+  } finally {
+    store.close();
+    s.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 it('조합 저장 충돌을 막고 과거 버전과 준비 당시 문구·옵션을 재열기 후에도 유지한다', () => {
   const dir = mkdtempSync(join(tmpdir(), 'scene-store-'));

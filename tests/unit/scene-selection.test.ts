@@ -196,6 +196,12 @@ it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제
     expect(result.images.map((i) => i.fileId)).toEqual([candidate, characterFile]);
     expect(result.prompt).toContain('이미지 2의 검수된 흉터');
     expect(result.prompt).not.toContain('제작 전용');
+    expect(result.reviewTargets.some((t) => t.target.includes('제작 전용'))).toBe(false);
+    expect(
+      result.reviewTargets.find((t) => t.id === JSON.stringify(['character', 'char', 'scar']))
+        ?.target,
+    ).toContain('이미지 2의 검수된 흉터');
+    expect(new Set(result.reviewTargets.map((t) => t.id)).size).toBe(result.reviewTargets.length);
     expect(
       result.report.some((r) => r.conditionId === 'production' && r.status === 'excluded'),
     ).toBe(true);
@@ -234,6 +240,10 @@ it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제
     expect(changed.prompt).toContain('가로 흉터');
     expect(changed.prompt).not.toContain('세로 흉터');
     expect(changed.prompt).not.toContain('이미지 2의 검수된 흉터');
+    expect(
+      changed.reviewTargets.find((t) => t.id === JSON.stringify(['character', 'char', 'scar']))
+        ?.target,
+    ).toContain('가로 흉터');
     expect(s.stores.characters.load('character', 1)?.draft).toEqual(draft);
     s.scene.changes.push({ ...s.scene.changes[0], id: 'duplicate-change' });
     expect(compileScene(s.scene, s.stores, allFiles).prompt).toBe('');
@@ -282,6 +292,12 @@ it('같은 파일의 역할을 합치고 가중치 원문·관계를 보존하�
     expect(result.ok).toBe(false);
     expect(result.errors.join()).toContain('분량 기준');
     expect(result.prompt).toContain(text);
+    expect(
+      result.reviewTargets.find((t) => t.id === JSON.stringify(['guide', 'guide']))?.target,
+    ).toBe(`${text}\n바닥에 접지`);
+    expect(
+      result.reviewTargets.find((t) => t.id === JSON.stringify(['relation', 'hands']))?.target,
+    ).toContain('오른손');
     expect(result.prompt.match(/가중치 문법:/g)).toHaveLength(1);
     expect(result.prompt).toContain('인물 A (A)의 왼손 → 인물 B (B)의 오른손: 잡는다');
     expect(result.images).toHaveLength(1);
