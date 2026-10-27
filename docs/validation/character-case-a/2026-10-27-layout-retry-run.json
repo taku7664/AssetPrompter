@@ -1,0 +1,30 @@
+{
+  "tool": "built-in image_gen",
+  "calls": 1,
+  "model": null,
+  "cost": null,
+  "prompt": "docs\\validation\\character-case-a\\2026-10-27-layout-retry-prompt.txt",
+  "promptCharacters": 1294,
+  "promptUtf8Bytes": 3119,
+  "promptSha256": "56ec47d46aef71c05b01220f6f6f2a4eee15c50aae7b1a5571036fa4b5e89bb6",
+  "references": [
+    {
+      "path": "old\\temp\\character-e2e-ceaccf8e\\reference.jpg",
+      "sha256": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e",
+      "role": "유일한 원본 참조"
+    }
+  ],
+  "result": {
+    "path": "docs\\validation\\character-case-a\\2026-10-27-layout-retry-result.png",
+    "sha256": "43d985a3b8bc3e725881b2b0fb201a784f2d23ca8307781f3fd92bd71feaca30"
+  },
+  "adopted": false,
+  "comparison": "직전 원본 전용 요청에 패널 배치·중립 자세 보완만 추가. 같은 모델·시드인지 확인하지 못함",
+  "review": {
+    "panelOrder": "match",
+    "neutralPose": "mismatch",
+    "sideContourVisibility": "mismatch",
+    "originalBodyPreservation": "unverified",
+    "unseenLowerBodyAndBack": "unverifiable"
+  }
+}
