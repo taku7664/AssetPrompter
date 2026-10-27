@@ -25,14 +25,8 @@ export const costumeSchema = z
     schemaVersion: z.literal(1),
     id,
     name: text,
-    references: z
-      .array(z.object({ id, fileId: id, useFor: text }).strict())
-      .min(1)
-      .max(100),
-    components: z
-      .array(z.object({ id, name: text }).strict())
-      .min(1)
-      .max(200),
+    references: z.array(z.object({ id, fileId: id, useFor: text }).strict()).max(100),
+    components: z.array(z.object({ id, name: text }).strict()).max(200),
     constraints: z
       .array(
         z
@@ -64,7 +58,7 @@ export const costumeSchema = z
         z
           .object({
             title: text,
-            componentIds: z.array(id).min(1).max(200),
+            componentIds: z.array(id).max(200),
             unknownIds: z.array(id).max(200),
           })
           .strict(),
@@ -105,6 +99,8 @@ export function compileCostume(
       bytes: 0,
     };
   const draft = parsed.data;
+  if (!draft.references.length) errors.push('원본 이미지를 등록하세요.');
+  if (!draft.components.length) errors.push('구성품을 등록하세요.');
   const components = new Map(draft.components.map((c) => [c.id, c.name]));
   const references = new Set(draft.references.map((r) => r.id));
   const unknowns = new Map(draft.unknowns.map((u) => [u.id, u]));
@@ -126,6 +122,8 @@ export function compileCostume(
     '같은 의상 세트의 3열×2행 디테일 시트 한 장. 각 부위를 크게 보여 주세요.',
     '작은 전신 반복·없는 부품·새 장식으로 칸을 채우지 마세요. 얼굴·체형·헤어는 적용하지 않습니다.',
     ...draft.panels.map((panel, index) => {
+      if (!panel.componentIds.length)
+        errors.push(`${positions[index]}: 보여 줄 구성품을 선택하세요.`);
       for (const unknownId of panel.unknownIds) {
         if (!unknowns.has(unknownId))
           errors.push(`패널의 미확정 항목을 찾지 못했습니다: ${unknownId}`);

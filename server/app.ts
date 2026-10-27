@@ -5,6 +5,8 @@ import { Store } from './store.ts';
 import type { ImageStore } from './images.ts';
 import { presetPayloadSchema } from '../src/core/presets.ts';
 import { CharacterStore } from './characters.ts';
+import { CostumeStore } from './costumes.ts';
+import { costumeSchema, compileCostume } from '../src/core/costume.ts';
 import { outcomeSchema, submissionSchema } from '../src/core/character-runs.ts';
 import { characterReviewSchema } from '../src/core/character-review.ts';
 import { decisionSchema } from '../src/core/character-decision.ts';
@@ -18,10 +20,12 @@ export function createApp(
   store = new Store(':memory:'),
   images?: ImageStore,
   characters = new CharacterStore(':memory:'),
+  costumes = new CostumeStore(':memory:'),
 ) {
   const app = express();
   app.locals.store = store;
   app.locals.characters = characters;
+  app.locals.costumes = costumes;
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -33,6 +37,39 @@ export function createApp(
   });
   app.use(express.json({ limit: '8mb' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  app.get('/api/costumes', (_req, res) => res.json(costumes.list()));
+  app.get('/api/costumes/:id', (req, res) => {
+    const revision =
+      req.query.revision === undefined
+        ? undefined
+        : z.coerce.number().int().positive().parse(req.query.revision);
+    const saved = costumes.load(req.params.id, revision);
+    res.status(saved ? 200 : 404).json(saved ?? { error: '저장한 의상을 찾지 못했습니다.' });
+  });
+  app.post('/api/costumes', (req, res) => {
+    const { draft, revision } = z
+      .object({ draft: costumeSchema, revision: z.number().int().nonnegative() })
+      .strict()
+      .parse(req.body);
+    const saved = costumes.save(draft, revision);
+    res
+      .status(saved ? 201 : 409)
+      .json(
+        saved ?? {
+          error: '다른 창에서 저장했습니다. 사본으로 저장하거나 최신 작업을 다시 여세요.',
+        },
+      );
+  });
+  app.post('/api/costume-preview', (req, res) => {
+    const { draft, maxCharacters } = z
+      .object({ draft: costumeSchema, maxCharacters: z.number().int().positive().optional() })
+      .strict()
+      .parse(req.body);
+    const available = new Set(
+      draft.references.filter((r) => images?.path(r.fileId)).map((r) => r.fileId),
+    );
+    res.json(compileCostume(draft, available, maxCharacters));
+  });
   app.get('/api/characters', (_req, res) => res.json(characters.list()));
   app.get('/api/character-runs/:id/decisions', (req, res) =>
     res.json(characters.decisions(req.params.id)),

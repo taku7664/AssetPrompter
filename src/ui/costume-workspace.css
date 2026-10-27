@@ -1,0 +1,147 @@
+.costume-app {
+  max-width: 1800px;
+  margin: auto;
+  padding: 24px;
+}
+.costume-header,
+.costume-header > div,
+.costume-toolbar,
+.costume-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.costume-header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.costume-header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.costume-header span,
+.costume-hint {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.costume-toolbar {
+  margin-bottom: 20px;
+}
+.costume-body {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: 20px;
+  min-width: 0;
+}
+.costume-body main {
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+}
+.costume-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  min-width: 0;
+}
+.costume-card h2 {
+  font-size: 17px;
+  margin: 0 0 18px;
+}
+.costume-card label {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.costume-card input:not([type='checkbox']),
+.costume-card select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+}
+.costume-card fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+}
+.costume-panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.costume-panels fieldset {
+  margin: 0;
+}
+.costume-panels label {
+  align-items: flex-start;
+}
+.costume-references {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.costume-references img {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.costume-preview {
+  align-self: start;
+  position: sticky;
+  top: 16px;
+}
+.costume-preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.7;
+  max-height: 50vh;
+  overflow: auto;
+}
+.costume-error {
+  color: #ffb6a6;
+  overflow-wrap: anywhere;
+}
+.costume-app button {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+  white-space: normal;
+}
+@media (max-width: 1000px) {
+  .costume-body {
+    grid-template-columns: 1fr;
+  }
+  .costume-preview {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .costume-app {
+    padding: 12px;
+  }
+  .costume-panels {
+    grid-template-columns: 1fr;
+  }
+  .costume-card {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .costume-app button {
+    transition: none;
+  }
+}

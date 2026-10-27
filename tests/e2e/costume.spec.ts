@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
+
+test('의상 원본·여섯 패널을 저장하고 재열어 제출문과 충돌을 확인한다', async ({ page }) => {
+  await page.goto('/costume');
+  const name = `의상 흐름 ${Date.now()}`;
+  await page.getByLabel('의상 이름', { exact: true }).fill(name);
+  await page.getByLabel('의상 원본 이미지').setInputFiles({
+    name: 'source.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  });
+  await expect(page.getByAltText('1번째 의상 참조')).toBeVisible();
+  await page.getByRole('button', { name: '구성품 추가', exact: true }).click();
+  await page.getByLabel('구성품 1', { exact: true }).fill('외투');
+  for (const checkbox of await page
+    .locator('.costume-panels')
+    .getByRole('checkbox', { name: '외투', exact: true })
+    .all())
+    await checkbox.check();
+  await page.getByRole('button', { name: '조건 추가', exact: true }).click();
+  await page.getByLabel('총개수').fill('2');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByRole('status').first()).toContainText('버전 1 저장됨');
+  await page.reload();
+  await page.getByLabel('저장한 의상 열기').selectOption({ label: `${name} · v1` });
+  await expect(page.getByLabel('의상 이름', { exact: true })).toHaveValue(name);
+  await expect(page.getByLabel('총개수')).toHaveValue('2');
+  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
+  await expect(page.getByLabel('의상 제출문')).toContainText('외투: 총 2개');
+  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeEnabled();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '요청문 내려받기' }).click();
+  expect((await download).suggestedFilename()).toBe('의상-제작-요청.txt');
+  await page.getByLabel('총개수').fill('3');
+  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeDisabled();
+  await page.getByRole('button', { name: '의상 되돌리기' }).click();
+  await expect(page.getByLabel('총개수')).toHaveValue('2');
+  const selected = await page.getByLabel('저장한 의상 열기').locator('option').allTextContents();
+  expect(selected.join()).toContain(name);
+  await mkdir('docs/validation/costume-workflow', { recursive: true });
+  await page.screenshot({ path: 'docs/validation/costume-workflow/desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'docs/validation/costume-workflow/mobile.png', fullPage: true });
+  const works = await (await page.request.get('/api/costumes')).json();
+  const work = works.find((entry: { name: string }) => entry.name === name);
+  const saved = await (await page.request.get(`/api/costumes/${work.id}`)).json();
+  const concurrent = await page.request.post('/api/costumes', {
+    data: { ...saved, draft: { ...saved.draft, name: `${name} 다른 창` } },
+  });
+  expect(concurrent.status()).toBe(201);
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('다른 창에서 저장');
+  await expect(page.getByLabel('총개수')).toHaveValue('2');
+});
