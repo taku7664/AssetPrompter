@@ -597,6 +597,35 @@
     transform: none;
   }
 }
+/* 원본과 제출문을 보면서 긴 조건을 편집할 수 있도록 넓은 화면의 열을 따로 스크롤합니다. */
+@media (min-width: 1101px) and (min-height: 700px) {
+  .character-app {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .character-app > :not(.character-layout) {
+    flex-shrink: 0;
+  }
+  .character-layout {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .character-layout > .character-panel {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scroll-padding-top: 100px;
+  }
+  .character-layout .character-panel-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel);
+    padding: 12px;
+  }
+}
 @media (max-width: 1100px) {
   .character-layout {
     grid-template-columns: minmax(250px, 0.85fr) minmax(340px, 1.15fr);

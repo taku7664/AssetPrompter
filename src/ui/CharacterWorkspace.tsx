@@ -340,7 +340,11 @@ export function CharacterWorkspace() {
         </div>
       )}
       <div className="character-layout">
-        <section className="character-panel references-column">
+        <section
+          className="character-panel references-column"
+          aria-label="기준 이미지 패널"
+          tabIndex={0}
+        >
           <div className="character-panel-head">
             <div>
               <small>01 · REFERENCE</small>
@@ -434,7 +438,11 @@ export function CharacterWorkspace() {
             </article>
           ))}
         </section>
-        <section className="character-panel settings-column">
+        <section
+          className="character-panel settings-column"
+          aria-label="제작 설정 패널"
+          tabIndex={0}
+        >
           <div className="character-panel-head">
             <div>
               <small>02 · SETUP</small>
@@ -726,7 +734,11 @@ export function CharacterWorkspace() {
             </fieldset>
           </details>
         </section>
-        <section className="character-panel preview-column">
+        <section
+          className="character-panel preview-column"
+          aria-label="제출문 미리보기 패널"
+          tabIndex={0}
+        >
           <div className="character-panel-head">
             <div>
               <small>03 · PREVIEW</small>
