@@ -195,7 +195,7 @@ export function CharacterWorkspace() {
     setDraft(saved.draft);
     setRevision(saved.revision);
     setLatestRevision(saved.latestRevision ?? saved.revision);
-    setSavedText(JSON.stringify(saved.draft));
+    setSavedText(saved.revision > 0 ? JSON.stringify(saved.draft) : '');
     setPast([]);
     setFuture([]);
     setOpening(false);
@@ -597,6 +597,7 @@ export function CharacterWorkspace() {
               <label>
                 가이드 이미지
                 <select
+                  aria-label="가이드 이미지"
                   value={draft.guide.imageId ?? ''}
                   onChange={(e) =>
                     change((n) => {
@@ -637,7 +638,7 @@ export function CharacterWorkspace() {
                 완성된 4면도와 가이드 조립
               </label>
               <p className="muted">
-                현재는 조립 설정을 보관합니다. 이미지 조립 기능은 연결 중입니다.
+                제출·결과 기록에서 선택한 후보와 가이드를 조립해 PNG로 내려받을 수 있습니다.
               </p>
             </fieldset>
           </details>
@@ -841,6 +842,10 @@ export function CharacterWorkspace() {
           canPrepare={!dirty && !hasPendingCandidate && previewCurrent && !!preview?.ok}
           maxCharacters={limit ? Number(limit) : undefined}
           onClose={() => setShowRuns(false)}
+          onRetry={(next) => {
+            setShowRuns(false);
+            replace({ draft: next, revision: 0, latestRevision: 0 });
+          }}
         />
       )}
       {opening && (

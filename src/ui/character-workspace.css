@@ -121,6 +121,28 @@
 .run-details textarea {
   min-height: 140px;
 }
+.character-runs > *,
+.run-details > *,
+.character-review > *,
+.character-decision > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.character-runs button {
+  white-space: normal;
+}
+.character-runs select {
+  min-width: 0;
+  max-width: 100%;
+}
+.character-decision {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+}
 .run-images {
   display: flex;
   flex-wrap: wrap;

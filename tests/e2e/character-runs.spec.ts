@@ -60,7 +60,9 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
     .getByLabel('결과 메모', { exact: true })
     .fill('보관된 이미지를 사용한 화면 검사. 이 입력에서 생성한 이미지가 아님.');
   await dialog.getByRole('button', { name: '결과 기록', exact: true }).click();
-  await expect(dialog.getByRole('status')).toHaveText('결과 이미지 등록됨 · 검수·채택 전 후보');
+  await expect(dialog.getByRole('status')).toHaveText(
+    '결과 이미지 등록됨 · 아래 검수와 판정을 확인하세요',
+  );
   await dialog.getByRole('button', { name: '검수 항목 추가', exact: true }).click();
   await dialog.getByLabel('검수 1 항목 이름').fill('시점 순서');
   await dialog.getByLabel('검수 1 목표 조건').fill('정면·후면·측면·사선');
@@ -146,7 +148,9 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
     .getByRole('button', { name: new RegExp(name) })
     .click();
   await page.getByRole('button', { name: '제출·결과 기록', exact: true }).click();
-  await expect(dialog.getByRole('status')).toHaveText('결과 이미지 등록됨 · 검수·채택 전 후보');
+  await expect(dialog.getByRole('status')).toHaveText(
+    '결과 이미지 등록됨 · 아래 검수와 판정을 확인하세요',
+  );
   await expect(dialog.getByLabel('검수 1 판정')).toHaveValue('unverifiable');
   await expect(dialog.getByLabel('검수 1 관찰')).toHaveValue(
     '정확한 사선 각도는 이미지에서 측정하지 않음',

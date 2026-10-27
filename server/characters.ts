@@ -1,5 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
+import {
+  acceptanceIssues,
+  decisionSchema,
+  type DecisionInput,
+  type CharacterDecision,
+} from '../src/core/character-decision.ts';
 import { characterReviewTargets } from '../src/core/character-review-targets.ts';
 import {
   characterReviewSchema,
@@ -39,6 +45,9 @@ export class CharacterStore {
         run_id TEXT PRIMARY KEY REFERENCES character_submissions(run_id), data TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS character_reviews (
+        run_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id, revision)
+      );
+      CREATE TABLE IF NOT EXISTS character_decisions (
         run_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id, revision)
       );`);
   }
@@ -128,6 +137,11 @@ export class CharacterStore {
     if (!saved) return { error: '지정한 저장 버전을 찾지 못했습니다.' };
     const output = compileCharacterProduction(saved.draft, availableFileIds, maxCharacters);
     if (!output.ok) return { error: output.errors.join('\n') };
+    if (this.rejectedReferences(output.images.map((i) => i.fileId)).length)
+      return {
+        error:
+          '반려한 후보가 참조에 포함돼 있습니다. 원본 또는 사용하기로 검수한 자료를 선택하세요.',
+      };
     const run: CharacterRun = {
       id: randomUUID(),
       characterId,
@@ -205,6 +219,70 @@ export class CharacterStore {
       .prepare('SELECT data FROM character_reviews WHERE run_id=? ORDER BY revision DESC')
       .all(runId)
       .map((row) => JSON.parse(String(row.data)));
+  }
+  decisions(runId: string): CharacterDecision[] {
+    return this.db
+      .prepare('SELECT data FROM character_decisions WHERE run_id=? ORDER BY revision DESC')
+      .all(runId)
+      .map((row) => JSON.parse(String(row.data)));
+  }
+  private rejectedReferences(fileIds: string[]) {
+    const latest = new Map<string, CharacterDecision>();
+    for (const row of this.db
+      .prepare('SELECT data FROM character_decisions ORDER BY rowid DESC')
+      .all()) {
+      const decision: CharacterDecision = JSON.parse(String(row.data));
+      if (!latest.has(decision.candidateFileId)) latest.set(decision.candidateFileId, decision);
+    }
+    return fileIds.filter((id) => latest.get(id)?.status === 'rejected');
+  }
+  runDraft(runId: string) {
+    const row = this.db
+      .prepare('SELECT character_id, revision FROM character_runs WHERE id=?')
+      .get(runId);
+    return row ? this.load(String(row.character_id), Number(row.revision)) : null;
+  }
+  /** 제출 당시 버전을 새 편집 작업으로 복사하며 결과 후보는 자동 첨부하지 않습니다. */
+  retryDraft(runId: string) {
+    const saved = this.runDraft(runId);
+    if (!saved) return null;
+    const draft = structuredClone(saved.draft);
+    draft.basedOn = { characterId: draft.character.id, revision: saved.revision };
+    draft.retryOf = runId;
+    draft.character.id = randomUUID();
+    draft.character.name += ' · 재시도';
+    return draft;
+  }
+  saveDecision(runId: string, input: DecisionInput, expectedRevision: number) {
+    const value = decisionSchema.parse(input);
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const latest = this.decisions(runId)[0];
+      if ((latest?.revision ?? 0) !== expectedRevision)
+        throw new Error('다른 창에서 판정을 저장했습니다. 다시 열어 확인하세요.');
+      const review = this.reviews(runId)[0];
+      const saved = this.runDraft(runId);
+      if (!review || !saved || review.revision !== value.reviewRevision)
+        throw new Error('최신 검수를 먼저 저장하고 다시 확인하세요.');
+      if (value.status === 'accepted') {
+        const issues = acceptanceIssues(saved.draft, review);
+        if (issues.length) throw new Error(`채택할 수 없습니다. ${issues.join(' / ')}`);
+      }
+      const decision: CharacterDecision = {
+        ...value,
+        revision: (latest?.revision ?? 0) + 1,
+        candidateFileId: review.candidateFileId,
+        recordedAt: new Date().toISOString(),
+      };
+      this.db
+        .prepare('INSERT INTO character_decisions VALUES (?, ?, ?)')
+        .run(runId, decision.revision, JSON.stringify(decision));
+      this.db.exec('COMMIT');
+      return { decision };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      return { error: (error as Error).message };
+    }
   }
   reviewTargets(runId: string) {
     const row = this.db

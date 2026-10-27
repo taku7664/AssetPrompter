@@ -8,6 +8,7 @@ import type { CharacterRun } from '../core/character-runs.ts';
 import { request } from './api.ts';
 import { reviewCoverage, type ReviewTarget } from '../core/character-review-targets.ts';
 import { CharacterMeasurement, MeasurementEvidence } from './CharacterMeasurement.tsx';
+import { CharacterDecision } from './CharacterDecision.tsx';
 
 const verdictNames = { match: '일치', mismatch: '불일치', unverifiable: '확인 불가' };
 function CompareImage({ fileId, label }: { fileId: string; label: string }) {
@@ -59,6 +60,8 @@ export function CharacterReview({
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(true);
   const [dirty, setDirty] = useState(false);
+  const [decisionDirty, setDecisionDirty] = useState(false);
+  const [decisionBusy, setDecisionBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [measuring, setMeasuring] = useState<number | null>(null);
@@ -137,7 +140,7 @@ export function CharacterReview({
         확인 불가로 남기세요. 항목의 일치는 전체 검수 통과나 기준 자료 채택을 뜻하지 않습니다.
       </p>
       {error && <p role="alert">{error}</p>}
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || decisionDirty || decisionBusy}>
         <details className="review-targets">
           <summary>제출 당시 제작·필수·핵심 조건 확인</summary>
           <p>
@@ -446,6 +449,20 @@ export function CharacterReview({
         </button>
       </fieldset>
       {message && <p role="status">{message}</p>}
+      <CharacterDecision
+        key={`${run.id}:${revision}`}
+        runId={run.id}
+        review={history[0]}
+        disabled={busy || dirty || measuring !== null}
+        onBusy={(value) => {
+          setDecisionBusy(value);
+          onBusy(value);
+        }}
+        onDirty={(value) => {
+          setDecisionDirty(value);
+          onDirty(dirty || value);
+        }}
+      />
       <details>
         <summary>이전 검수 기록 · {history.length}개</summary>
         {history.map((review) => (

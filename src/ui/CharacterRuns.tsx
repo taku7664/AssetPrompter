@@ -4,6 +4,8 @@ import { api, request } from './api.ts';
 import { Dialog } from './Dialog.tsx';
 import { CharacterReview } from './CharacterReview.tsx';
 import { downloadCharacterExport } from './character-export.ts';
+import type { CharacterProduction } from '../core/character-production.ts';
+import { CharacterAssembly } from './CharacterAssembly.tsx';
 
 function ImageList({ files, change }: { files: string[]; change?: (files: string[]) => void }) {
   return (
@@ -224,7 +226,7 @@ function RunDetails({
               <p role="status">결과 이미지 없음 · {run.outcome.reason}</p>
             ) : (
               <>
-                <p role="status">결과 이미지 등록됨 · 검수·채택 전 후보</p>
+                <p role="status">결과 이미지 등록됨 · 아래 검수와 판정을 확인하세요</p>
                 <details>
                   <summary>후보 이미지 전체 보기</summary>
                   <div className="run-result-images">
@@ -232,6 +234,7 @@ function RunDetails({
                   </div>
                 </details>
                 <p>{run.outcome.note}</p>
+                <CharacterAssembly run={run} onBusy={onBusy} />
                 <CharacterReview run={run} onDirty={onDirty} onBusy={onBusy} />
               </>
             )
@@ -319,12 +322,14 @@ export function CharacterRuns({
   canPrepare,
   maxCharacters,
   onClose,
+  onRetry,
 }: {
   characterId: string;
   revision: number;
   canPrepare: boolean;
   maxCharacters?: number;
   onClose: () => void;
+  onRetry: (draft: CharacterProduction) => void;
 }) {
   const [runs, setRuns] = useState<CharacterRun[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -371,6 +376,30 @@ export function CharacterRuns({
     >
       <div className="character-runs">
         <p>준비한 입력과 실제 제출한 내용을 따로 보관합니다.</p>
+        <button
+          disabled={busy || working || !selectedRun}
+          onClick={async () => {
+            if (!selectedRun || !leave()) return;
+            setBusy(true);
+            setError('');
+            try {
+              const { draft } = await request<{ draft: CharacterProduction }>(
+                `/character-runs/${selectedRun.id}/retry`,
+              );
+              onRetry(draft);
+            } catch (e) {
+              setError((e as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          이 제출 설정으로 수정·재시도
+        </button>
+        <p>
+          제출 당시 원본·설정으로 새 작업을 엽니다. 결과 후보나 외부에서 바꾼 입력은 자동으로
+          가져오지 않습니다.
+        </p>
         <button
           disabled={busy || working || !canPrepare}
           onClick={async () => {

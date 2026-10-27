@@ -12,6 +12,7 @@ const commonCondition = z.object({ enabled: z.boolean(), alternative: text }).st
 export const characterProductionSchema = z
   .object({
     schemaVersion: z.literal(1),
+    retryOf: z.string().min(1).max(100).optional(),
     basedOn: z
       .object({ characterId: z.string().min(1).max(100), revision: z.number().int().positive() })
       .strict()

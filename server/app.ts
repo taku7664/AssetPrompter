@@ -7,6 +7,7 @@ import { presetPayloadSchema } from '../src/core/presets.ts';
 import { CharacterStore } from './characters.ts';
 import { outcomeSchema, submissionSchema } from '../src/core/character-runs.ts';
 import { characterReviewSchema } from '../src/core/character-review.ts';
+import { decisionSchema } from '../src/core/character-decision.ts';
 import {
   characterProductionSchema,
   compileCharacterProduction,
@@ -33,6 +34,30 @@ export function createApp(
   app.use(express.json({ limit: '8mb' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/characters', (_req, res) => res.json(characters.list()));
+  app.get('/api/character-runs/:id/decisions', (req, res) =>
+    res.json(characters.decisions(req.params.id)),
+  );
+  app.post('/api/character-runs/:id/decisions', (req, res) => {
+    const { decision, revision } = z
+      .object({ decision: decisionSchema, revision: z.number().int().nonnegative() })
+      .strict()
+      .parse(req.body);
+    const latest = characters.reviews(req.params.id)[0];
+    if (!latest || !images?.path(latest.candidateFileId)) {
+      res.status(400).json({ error: '검수한 후보 파일이 없습니다.' });
+      return;
+    }
+    const result = characters.saveDecision(req.params.id, decision, revision);
+    res.status(result.error ? 409 : 201).json(result);
+  });
+  app.get('/api/character-runs/:id/retry', (req, res) => {
+    const draft = characters.retryDraft(req.params.id);
+    if (!draft) {
+      res.status(404).json({ error: '제작 기록을 찾지 못했습니다.' });
+      return;
+    }
+    res.json({ draft });
+  });
   app.get('/api/characters/:id/runs', (req, res) => res.json(characters.runs(req.params.id)));
   app.get('/api/character-runs/:id/review-targets', (req, res) => {
     const targets = characters.reviewTargets(req.params.id);
