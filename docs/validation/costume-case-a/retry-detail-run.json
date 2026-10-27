@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-10-27T21:56:51.177041+09:00",
+  "tool": "built-in image_gen",
+  "calls": 1,
+  "model": null,
+  "seed": null,
+  "cost": null,
+  "references": [
+    {
+      "path": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+      "sha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d"
+    }
+  ],
+  "prompt": {
+    "path": "docs/validation/costume-case-a/retry-detail-prompt.txt",
+    "sha256": "fa720ac812e3d53e39643c926dafc22b9a7bd8b2f797ab030605d9644fe97110"
+  },
+  "characters": 1041,
+  "utf8Bytes": 2408,
+  "result": {
+    "path": "docs/validation/costume-case-a/retry-detail-result.png",
+    "sha256": "4ef7bc1c167b0d28b571c96d1ee5ff71d3b46350d1399862e490ce39e0bd8d58"
+  },
+  "previousPrompt": {
+    "path": "docs/validation/costume-case-a/prompt.txt",
+    "sha256": "308c152ccd5f230f32787976ed5b582a29a85c912e7d2cff9a2f9b7c3dce84e6"
+  },
+  "change": "기존 요청문 유지, 상완 띠 장식과 무늬 보존 지시 추가",
+  "adopted": false,
+  "failedCandidateUsedAsReference": false,
+  "userDatabaseChanged": false
+}
