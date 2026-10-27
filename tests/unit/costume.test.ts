@@ -47,6 +47,14 @@ function example(): Costume {
 }
 const files = new Set(['source.jpg', 'back.png']);
 
+it('최종 장면에 전달할 보완 조건은 패널 제작 지시와 별도로 반환한다', () => {
+  const result = compileCostume(example(), files);
+  expect(result.ok).toBe(true);
+  expect(result.conditions.map((c) => c.id)).toEqual(['count', 'layer']);
+  expect(result.conditions.map((c) => c.text).join('\n')).toContain('총 1개');
+  expect(result.conditions.map((c) => c.text).join('\n')).not.toContain('3열×2행');
+});
+
 it('배타 변형의 존재하지 않는 버전은 저장해도 제출 준비를 통과하지 못한다', () => {
   const store = new CostumeStore(':memory:');
   try {

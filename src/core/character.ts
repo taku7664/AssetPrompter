@@ -150,6 +150,7 @@ export function compileCharacter(
   input: unknown,
   availableFileIds: ReadonlySet<string>,
   maxCharacters?: number,
+  sceneReference?: { number: number },
 ) {
   const parsed = characterSchema.safeParse(input);
   if (!parsed.success)
@@ -168,13 +169,21 @@ export function compileCharacter(
   const report: CharacterReport[] = [];
   const images = doc.images.map((i, index) => ({ ...i, number: index + 1 }));
   const imageMap = new Map(images.map((i) => [i.id, i]));
-  for (const i of images)
+  for (const i of sceneReference ? [] : images)
     if (!availableFileIds.has(i.fileId)) errors.push(`${i.role}: 이미지 파일 없음`);
   const resolved = new Map<
     string,
     { field: CharacterField; value: Value; line: string; source: string }
   >();
   for (const f of doc.fields) {
+    if (sceneReference && (f.section === '출력' || f.section === '참조')) {
+      report.push({
+        id: f.id,
+        status: 'excluded',
+        reason: '최종 장면에서 제작용 출력·참조 설명 제외',
+      });
+      continue;
+    }
     if (!f.included || !doc.sections.includes(f.section)) {
       report.push({ id: f.id, status: 'excluded', reason: '직접 제외' });
       if (f.required) errors.push(`${f.label}: 필수 항목 제외`);
@@ -209,7 +218,11 @@ export function compileCharacter(
     const refs = evidence.map((e) => {
       const img = imageMap.get(e.imageId);
       if (!img) errors.push(`${f.label}: 참조 이미지 연결 없음`);
-      return img ? `이미지 ${img.number} ${e.region}` : '참조 누락';
+      return img
+        ? sceneReference
+          ? `이미지 ${sceneReference.number}의 검수된 ${f.label}`
+          : `이미지 ${img.number} ${e.region}`
+        : '참조 누락';
     });
     if (f.delivery !== 'text' && !evidence.length) errors.push(`${f.label}: 이미지 전달 근거 없음`);
     if (
@@ -283,6 +296,7 @@ export function compileCharacter(
   }
   const blocks: string[] = [];
   for (const section of CHARACTER_SECTIONS) {
+    if (sceneReference && (section === '출력' || section === '참조')) continue;
     if (!doc.sections.includes(section)) continue;
     const lines = [...resolved.values()]
       .filter((e) => e.field.section === section)
@@ -300,7 +314,7 @@ export function compileCharacter(
       report.push({ id: `section:${section}`, status: 'excluded', reason: '빈 구역 생략' });
     else blocks.push(`[${section}]\n${lines.length ? lines.join('\n') : '출력할 항목 없음'}`);
   }
-  if (images.length && !doc.sections.includes('참조'))
+  if (!sceneReference && images.length && !doc.sections.includes('참조'))
     errors.push('첨부 이미지의 역할을 전달할 참조 구역이 제외되었습니다.');
   if (doc.options.repeatCritical) {
     const critical = [...resolved.values()].filter((e) => e.field.critical);

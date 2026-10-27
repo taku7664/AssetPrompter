@@ -5,6 +5,199 @@ import { WeightedGuideStore } from '../../server/weighted-guides.ts';
 import { resolveSceneSelection } from '../../server/scene-selection.ts';
 import { sceneSchema, type Scene } from '../../src/core/scene.ts';
 import type { Costume } from '../../src/core/costume.ts';
+import { compileScene } from '../../server/scene-compiler.ts';
+import { newCharacterProduction } from '../../src/core/character-production.ts';
+import {
+  CHARACTER_OUTPUT_DEFAULTS,
+  CHARACTER_SECTIONS,
+  type CharacterField,
+} from '../../src/core/character.ts';
+import { characterExport } from '../../src/core/character-export.ts';
+
+it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제외하며 이미지 번호를 다시 매긴다', () => {
+  const s = setup();
+  const characterFile = `${'c'.repeat(64)}.png`;
+  const allFiles = new Set([...files, characterFile]);
+  try {
+    const costume = s.add('coat');
+    s.scene.assets.push(costume.pick);
+    const field: CharacterField = {
+      id: 'scar',
+      section: '고유 특징',
+      label: '흉터',
+      scope: '왼쪽 볼',
+      unit: '',
+      original: { state: 'value', value: '세로 흉터' },
+      evidence: [{ imageId: 'source', region: '왼쪽 볼' }],
+      candidates: [],
+      acceptedId: null,
+      included: true,
+      required: true,
+      critical: true,
+      delivery: 'both',
+      rangeMode: 'range',
+      chosenValue: null,
+      unresolvedAction: '',
+      derived: null,
+    };
+    const draft = newCharacterProduction({
+      schemaVersion: 1,
+      id: 'character',
+      name: '인물',
+      sections: [...CHARACTER_SECTIONS],
+      fields: [
+        field,
+        {
+          ...field,
+          id: 'production',
+          label: '제작 지시',
+          scope: '제작',
+          section: '출력',
+          original: { state: 'value', value: '제작 전용 4면도 문구' },
+          delivery: 'text',
+        },
+      ],
+      images: [{ id: 'source', fileId: source, role: '원본', ignore: '' }],
+      options: { ...CHARACTER_OUTPUT_DEFAULTS },
+    });
+    draft.garment = '제작 전용 기준복';
+    s.stores.characters.save(draft, 0);
+    const prepared = s.stores.characters.prepareRun('character', 1, allFiles);
+    expect(prepared.error).toBeUndefined();
+    const run = prepared.run!;
+    s.stores.characters.recordSubmission(
+      run.id,
+      { prompt: run.prompt, fileIds: [source], service: '모의 검사', model: '', note: '' },
+      allFiles,
+    );
+    s.stores.characters.recordOutcome(
+      run.id,
+      { status: 'images', fileIds: [characterFile], note: '' },
+      allFiles,
+    );
+    expect(
+      s.stores.characters.saveReview(
+        run.id,
+        {
+          candidateFileId: characterFile,
+          referenceFileIds: [source],
+          items: s.stores.characters.reviewTargets(run.id)!.map((t) => ({
+            id: t.id,
+            requirementId: t.id,
+            label: t.label,
+            target: t.target,
+            region: '기능 검사',
+            observation: '이미지 품질 근거가 아닌 모의 일치',
+            verdict: 'match',
+            inputConfirmed: true,
+          })),
+          note: '모의 검수',
+        },
+        0,
+      ).error,
+    ).toBeUndefined();
+    expect(
+      s.stores.characters.saveDecision(
+        run.id,
+        { status: 'accepted', reviewRevision: 1, reason: '모의 채택' },
+        0,
+      ).error,
+    ).toBeUndefined();
+    s.scene.assets.push({
+      id: 'char',
+      kind: 'character',
+      subjectId: 'A',
+      assetId: 'character',
+      revision: 1,
+      runId: run.id,
+      decisionRevision: 1,
+    });
+    s.scene.imageOrder = [costume.pick.id, 'char'];
+    const result = compileScene(s.scene, s.stores, allFiles);
+    expect(result.errors).toEqual([]);
+    expect(result.images.map((i) => i.fileId)).toEqual([candidate, characterFile]);
+    expect(result.prompt).toContain('이미지 2의 검수된 흉터');
+    expect(result.prompt).not.toContain('제작 전용');
+    expect(
+      result.report.some((r) => r.conditionId === 'production' && r.status === 'excluded'),
+    ).toBe(true);
+    expect(s.stores.characters.load('character', 1)?.draft).toEqual(draft);
+    expect(compileScene(s.scene, s.stores, allFiles)).toEqual(result);
+    const data = 'data:image/png;base64,AAAA';
+    const exported = {
+      id: 'scene-run',
+      revision: 1,
+      prompt: result.prompt,
+      images: result.images,
+      submission: null,
+    };
+    const html = characterExport(
+      exported,
+      'prepared',
+      new Map([
+        [candidate, data],
+        [characterFile, data],
+      ]),
+    );
+    expect(html.indexOf(`01-${candidate}`)).toBeLessThan(html.indexOf(`02-${characterFile}`));
+    expect(() => characterExport(exported, 'prepared', new Map())).toThrow('내보내기를 취소');
+  } finally {
+    s.close();
+  }
+});
+
+it('같은 파일의 역할을 합치고 가중치 원문·관계를 보존하며 분량 초과를 숨기지 않는다', () => {
+  const s = setup();
+  try {
+    const a = s.add('coat-a'),
+      b = s.add('coat-b');
+    s.scene.assets.push(a.pick, { ...b.pick, subjectId: 'B' });
+    const text = '  {{standing}}, [from above]\n1.3::holding hands::  ';
+    s.stores.guides.save(
+      {
+        schemaVersion: 1,
+        id: 'g',
+        name: '동작',
+        kind: 'pose_composition',
+        text,
+        target: '인물 A와 인물 B',
+        supplement: '바닥에 접지',
+        references: [{ id: 'evidence', fileId: source, region: '동작만' }],
+      },
+      0,
+    );
+    s.scene.guides.push({
+      id: 'guide',
+      guideId: 'g',
+      revision: 1,
+      subjectIds: ['A', 'B'],
+      sceneWide: false,
+      reviewed: true,
+    });
+    s.scene.relations.push({
+      id: 'hands',
+      subjectId: 'A',
+      targetId: 'B',
+      action: '잡는다',
+      subjectPart: '왼손',
+      targetPart: '오른손',
+    });
+    const result = compileScene(s.scene, s.stores, files, 10);
+    expect(result.ok).toBe(false);
+    expect(result.errors.join()).toContain('분량 기준');
+    expect(result.prompt).toContain(text);
+    expect(result.prompt.match(/가중치 문법:/g)).toHaveLength(1);
+    expect(result.prompt).toContain('인물 A (A)의 왼손 → 인물 B (B)의 오른손: 잡는다');
+    expect(result.images).toHaveLength(1);
+    expect(result.images[0].role).toContain('인물 A');
+    expect(result.images[0].role).toContain('인물 B');
+    expect(result.images.some((i) => i.fileId === source)).toBe(false);
+    s.scene.imageOrder = [a.pick.id];
+    expect(compileScene(s.scene, s.stores, files).prompt).toBe('');
+  } finally {
+    s.close();
+  }
+});
 
 const source = `${'a'.repeat(64)}.png`;
 const candidate = `${'b'.repeat(64)}.png`;

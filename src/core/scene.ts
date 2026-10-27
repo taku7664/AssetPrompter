@@ -10,6 +10,7 @@ export const sceneSchema = z
     id,
     name: text,
     goal: z.string().max(20000),
+    imageOrder: z.array(id).max(200).optional(),
     subjects: z.array(z.object({ id, name: text }).strict()).max(100),
     assets: z
       .array(

@@ -103,6 +103,7 @@ export function compileCostume(
   const parsed = costumeSchema.safeParse(input);
   const errors: string[] = [];
   const excluded: { id: string; reason: string }[] = [];
+  const conditions: { id: string; text: string }[] = [];
   if (!parsed.success)
     return {
       ok: false,
@@ -110,6 +111,7 @@ export function compileCostume(
       prompt: '',
       images: [],
       excluded,
+      conditions,
       characters: 0,
       bytes: 0,
     };
@@ -207,7 +209,9 @@ export function compileCostume(
                 : `${v.kind === 'color' ? '색' : '재질'}: ${v.value}`;
     const source =
       c.source === 'observed' ? '관찰' : c.source === 'specified' ? '사용자 지정' : '채택한 추정';
-    lines.push(`${name}: ${body} (${source}${c.required ? ', 필수' : ''})`);
+    const condition = `${name}: ${body} (${source}${c.required ? ', 필수' : ''})`;
+    lines.push(condition);
+    conditions.push({ id: c.id, text: condition });
   }
   const visit = (node: string, path: Set<string>): boolean => {
     if (path.has(node)) return true;
@@ -225,7 +229,9 @@ export function compileCostume(
   for (const unknown of draft.unknowns) {
     const name = target(unknown.targetId);
     if (unknown.action === 'block') errors.push(`${name}: 미확정 항목을 먼저 결정하세요.`);
-    lines.push(`${name}: ${unknown.reason}. 해당 구조를 추정해 만들지 마세요.`);
+    const condition = `${name}: ${unknown.reason}. 해당 구조를 추정해 만들지 마세요.`;
+    lines.push(condition);
+    conditions.push({ id: `unknown:${unknown.id}`, text: condition });
   }
   const prompt = lines.join('\n');
   const characters = [...prompt].length;
@@ -239,6 +245,7 @@ export function compileCostume(
     prompt,
     images: draft.references.map((r, index) => ({ ...r, number: index + 1 })),
     excluded,
+    conditions,
     characters,
     bytes: new TextEncoder().encode(prompt).length,
   };
