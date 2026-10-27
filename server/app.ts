@@ -55,6 +55,19 @@ export function createApp(
       res.status(400).json({ error: '검수할 이미지 파일을 찾지 못했습니다.' });
       return;
     }
+    for (const item of review.items)
+      for (const measurement of item.measurements ?? []) {
+        const dimensions = images?.dimensions(measurement.fileId);
+        if (
+          !fileIds.includes(measurement.fileId) ||
+          !dimensions ||
+          dimensions.width !== measurement.width ||
+          dimensions.height !== measurement.height
+        ) {
+          res.status(400).json({ error: '측정 이미지와 실제 파일 크기가 일치하지 않습니다.' });
+          return;
+        }
+      }
     const result = characters.saveReview(req.params.id, review, revision);
     res.status(result.error ? 409 : 201).json(result);
   });

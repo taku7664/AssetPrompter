@@ -7,6 +7,7 @@ import {
 import type { CharacterRun } from '../core/character-runs.ts';
 import { request } from './api.ts';
 import { reviewCoverage, type ReviewTarget } from '../core/character-review-targets.ts';
+import { CharacterMeasurement, MeasurementEvidence } from './CharacterMeasurement.tsx';
 
 const verdictNames = { match: '일치', mismatch: '불일치', unverifiable: '확인 불가' };
 function CompareImage({ fileId, label }: { fileId: string; label: string }) {
@@ -60,6 +61,7 @@ export function CharacterReview({
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [measuring, setMeasuring] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
     Promise.all([
@@ -180,6 +182,7 @@ export function CharacterReview({
             비교할 참조
             <select
               aria-label="비교할 참조"
+              disabled={measuring !== null}
               value={draft.referenceFileIds[0]}
               onChange={(e) => {
                 if (
@@ -207,6 +210,7 @@ export function CharacterReview({
             검수할 후보
             <select
               aria-label="검수할 후보"
+              disabled={measuring !== null}
               value={draft.candidateFileId}
               onChange={(e) => {
                 if (
@@ -350,6 +354,55 @@ export function CharacterReview({
               />
             </label>
             <button
+              disabled={measuring !== null}
+              onClick={() => {
+                setMeasuring(i);
+                onDirty(true);
+              }}
+            >
+              항목 {i + 1} 수치 측정
+            </button>
+            {measuring === i && (
+              <CharacterMeasurement
+                files={[
+                  { fileId: draft.candidateFileId, label: '검수 후보' },
+                  ...draft.referenceFileIds.map((fileId, j) => ({
+                    fileId,
+                    label: `비교 참조 ${j + 1}`,
+                  })),
+                ]}
+                onSave={(measurement) => {
+                  edit((n) => {
+                    n.items[i].measurements = [...(n.items[i].measurements ?? []), measurement];
+                  });
+                  setMeasuring(null);
+                }}
+                onCancel={() => {
+                  setMeasuring(null);
+                  onDirty(dirty);
+                }}
+              />
+            )}
+            {item.measurements?.map((m) => (
+              <div key={m.id}>
+                <MeasurementEvidence measurement={m} />
+                {m.fileId === draft.candidateFileId ? '후보' : '참조'}{' '}
+                <button
+                  disabled={measuring !== null}
+                  onClick={() =>
+                    edit((n) => {
+                      n.items[i].measurements = n.items[i].measurements?.filter(
+                        (x) => x.id !== m.id,
+                      );
+                    })
+                  }
+                >
+                  측정 삭제
+                </button>
+              </div>
+            ))}
+            <button
+              disabled={measuring !== null}
               onClick={() =>
                 edit((n) => {
                   n.items.splice(i, 1);
@@ -388,7 +441,7 @@ export function CharacterReview({
             }
           />
         </label>
-        <button disabled={!dirty} onClick={() => void save()}>
+        <button disabled={!dirty || measuring !== null} onClick={() => void save()}>
           검수 기록 저장
         </button>
       </fieldset>
@@ -404,7 +457,7 @@ export function CharacterReview({
               이 기록의 후보 보기
             </a>
             {review.items.map((item) => (
-              <p key={item.id}>
+              <div key={item.id}>
                 <strong>
                   {item.label} · {verdictNames[item.verdict]}
                 </strong>
@@ -414,7 +467,10 @@ export function CharacterReview({
                 위치: {item.region}
                 <br />
                 관찰: {item.observation}
-              </p>
+                {item.measurements?.map((m) => (
+                  <MeasurementEvidence key={m.id} measurement={m} />
+                ))}
+              </div>
             ))}
             <p>{review.note}</p>
           </article>

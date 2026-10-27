@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { imageSize } from 'image-size';
 import type { ReferenceImage } from '../src/core/model.ts';
@@ -42,5 +42,16 @@ export class ImageStore {
     if (!/^[a-f0-9]{64}\.(png|jpg|webp)$/.test(fileId)) return null;
     const path = join(this.directory, fileId);
     return existsSync(path) ? path : null;
+  }
+  dimensions(fileId: string) {
+    const path = this.path(fileId);
+    if (!path) return null;
+    const size = imageSize(readFileSync(path));
+    const swapped =
+      size.orientation !== undefined && size.orientation >= 5 && size.orientation <= 8;
+    return {
+      width: swapped ? size.height : size.width,
+      height: swapped ? size.width : size.height,
+    };
   }
 }

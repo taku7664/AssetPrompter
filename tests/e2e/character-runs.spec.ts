@@ -77,6 +77,36 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await expect(
     dialog.getByText('검수 버전 3 저장됨 · 기준 자료 채택 아님', { exact: true }),
   ).toBeVisible();
+  await dialog.getByRole('button', { name: '항목 2 수치 측정', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: '검수 기록 저장', exact: true })).toBeDisabled();
+  await dialog
+    .getByLabel('측정 이름', { exact: true })
+    .fill('계산 검사 좌표 · 실제 체형 측정 아님');
+  await dialog.getByAltText('기준점을 찍을 측정 이미지').click({ position: { x: 100, y: 40 } });
+  await expect(dialog.locator('.measurement-point')).toHaveCount(1);
+  await dialog
+    .getByText('좌표 직접 입력 · 이미지 왼쪽 위 0, 오른쪽 아래 1', { exact: true })
+    .click();
+  for (const [index, y] of [0.1, 0.2, 0.9].entries()) {
+    await dialog.getByLabel(`측정점 ${index + 1} x`, { exact: true }).fill('0.5');
+    await dialog.getByLabel(`측정점 ${index + 1} y`, { exact: true }).fill(String(y));
+  }
+  await expect(dialog.getByText('측정값: 8.0000', { exact: true })).toBeVisible();
+  await dialog
+    .locator('.measurement-viewport')
+    .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await page.screenshot({ path: 'test-results/character-measurement.png' });
+  await expect(
+    dialog.getByRole('button', { name: '측정값을 검수에 추가', exact: true }),
+  ).toBeDisabled();
+  await dialog
+    .getByLabel('기준점이 실제로 보이고 같은 시점의 신체를 측정했음을 확인했습니다')
+    .check();
+  await dialog.getByRole('button', { name: '측정값을 검수에 추가', exact: true }).click();
+  await dialog.getByRole('button', { name: '검수 기록 저장', exact: true }).click();
+  await expect(
+    dialog.getByText('검수 버전 4 저장됨 · 기준 자료 채택 아님', { exact: true }),
+  ).toBeVisible();
   await dialog.getByText('제출 당시 제작·필수·핵심 조건 확인', { exact: true }).click();
   await dialog
     .getByRole('heading', { name: '원본·후보 비교', exact: true })
@@ -100,6 +130,11 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await expect(dialog.getByLabel('검수 1 관찰')).toHaveValue(
     '정확한 사선 각도는 이미지에서 측정하지 않음',
   );
+  await expect(
+    dialog
+      .getByText('계산 검사 좌표 · 실제 체형 측정 아님 · 등신: 8.0000 · 근거 보기', { exact: true })
+      .first(),
+  ).toBeVisible();
   await dialog.getByLabel('제출 기록 선택').selectOption({ label: '#1 · 버전 1 · 이미지 없음' });
   await expect(dialog.getByRole('status')).toContainText('검사용 실패 응답');
   await dialog.getByText('실제 제출한 입력·이미지 확인', { exact: true }).click();

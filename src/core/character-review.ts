@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { measurementSchema } from './character-measurements.ts';
 
 const fileId = z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/);
 export const characterReviewSchema = z
@@ -18,6 +19,7 @@ export const characterReviewSchema = z
             region: z.string().trim().min(1).max(1000),
             verdict: z.enum(['match', 'mismatch', 'unverifiable']),
             observation: z.string().trim().min(1).max(5000),
+            measurements: z.array(measurementSchema).max(50).optional(),
           })
           .strict(),
       )

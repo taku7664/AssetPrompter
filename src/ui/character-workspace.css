@@ -4,6 +4,42 @@
   margin: auto;
   padding: 0 20px 28px;
 }
+.measurement-editor {
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  display: grid;
+  gap: 10px;
+}
+.measurement-viewport {
+  max-height: 480px;
+  overflow: auto;
+  background: #131e20;
+}
+.measurement-surface {
+  position: relative;
+}
+.measurement-surface img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  cursor: crosshair;
+}
+.measurement-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: #071a14;
+  background: #9cffe0;
+  border: 1px solid #072c21;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: bold;
+}
 .dialog:has(.character-review) {
   width: min(1200px, calc(100vw - 32px));
 }
