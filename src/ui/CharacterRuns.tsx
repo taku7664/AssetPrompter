@@ -3,6 +3,7 @@ import type { CharacterRun, CharacterSubmission } from '../core/character-runs.t
 import { api, request } from './api.ts';
 import { Dialog } from './Dialog.tsx';
 import { CharacterReview } from './CharacterReview.tsx';
+import { downloadCharacterExport } from './character-export.ts';
 
 function ImageList({ files, change }: { files: string[]; change?: (files: string[]) => void }) {
   return (
@@ -100,6 +101,24 @@ function RunDetails({
       <h3>
         버전 {run.revision} · {new Date(run.preparedAt).toLocaleString('ko-KR')}
       </h3>
+      <button
+        disabled={busy}
+        onClick={() => void execute(() => downloadCharacterExport(run, 'prepared'))}
+      >
+        준비한 제출 자료 내려받기
+      </button>
+      {run.submission && (
+        <button
+          disabled={busy}
+          onClick={() => void execute(() => downloadCharacterExport(run, 'submitted'))}
+        >
+          기록한 실제 제출 자료 내려받기
+        </button>
+      )}
+      <p>
+        요청문과 참조 원본이 들어 있는 HTML 파일입니다. 열어서 요청문과 이미지를 각각 내려받으세요.
+        작성 중인 미기록 변경은 포함하지 않습니다.
+      </p>
       <details>
         <summary>준비 당시 입력·첨부 역할</summary>
         <pre>{run.prompt}</pre>

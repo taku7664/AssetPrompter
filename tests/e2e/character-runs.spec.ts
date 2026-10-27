@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 다시 연다', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -16,6 +18,25 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   const actual = dialog.getByLabel('실제 제출한 입력', { exact: true });
   await expect(actual).toHaveValue(/검사용 기준복/);
   const prepared = await actual.inputValue();
+  const downloadReady = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: '준비한 제출 자료 내려받기', exact: true }).click();
+  const downloaded = await downloadReady;
+  const html = readFileSync((await downloaded.path())!, 'utf8');
+  expect(html).toContain('data:image/png;base64,');
+  expect(html).toContain('검사용 기준복');
+  expect(html).toContain('실제 제출 전');
+  const offline = await page.context().newPage();
+  const offlinePath = test.info().outputPath('submission.html');
+  await downloaded.saveAs(offlinePath);
+  await offline.goto(pathToFileURL(offlinePath).href);
+  await expect(offline.getByLabel('제출문')).toHaveValue(prepared);
+  const imageDownload = offline.waitForEvent('download');
+  await offline.getByRole('link', { name: '이미지 1 내려받기' }).click();
+  const exportedImage = await imageDownload;
+  expect(readFileSync((await exportedImage.path())!)).toEqual(
+    readFileSync('public/ui/panel-border-001.png'),
+  );
+  await offline.close();
   await actual.fill(prepared + '\n화면 검사에서 추가한 문구');
   await dialog
     .getByLabel('사용한 서비스', { exact: true })
