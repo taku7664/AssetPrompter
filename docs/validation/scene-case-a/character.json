@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "character": {
+    "schemaVersion": 1,
+    "id": "case-a-character",
+    "name": "원본 캐릭터 A",
+    "sections": [
+      "출력",
+      "참조",
+      "체형",
+      "고유 특징",
+      "핵심 유지",
+      "미확정"
+    ],
+    "fields": [],
+    "images": [
+      {
+        "id": "original",
+        "fileId": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e.jpg",
+        "role": "얼굴·흰 머리·피부와 원본에서 보이는 상체 비례",
+        "ignore": "갑옷·무기·복장·포즈"
+      }
+    ],
+    "options": {
+      "omitEmptySections": true,
+      "omitEmptyFields": true,
+      "omitDerivedRatios": true,
+      "repeatCritical": false,
+      "proposeEstimates": true,
+      "includeAcceptedEstimates": true
+    }
+  },
+  "views": [
+    "front",
+    "back",
+    "side",
+    "quarter"
+  ],
+  "side": "unspecified",
+  "quarterSide": "unspecified",
+  "quarterDegrees": 45,
+  "garment": "",
+  "conditions": {
+    "sameScale": {
+      "enabled": true,
+      "alternative": ""
+    },
+    "sameCameraHeight": {
+      "enabled": true,
+      "alternative": ""
+    },
+    "sameFloor": {
+      "enabled": true,
+      "alternative": ""
+    },
+    "fullBody": {
+      "enabled": true,
+      "alternative": ""
+    },
+    "neutralPose": {
+      "enabled": true,
+      "alternative": ""
+    },
+    "neutralExpression": {
+      "enabled": true,
+      "alternative": ""
+    },
+    "plainLighting": {
+      "enabled": true,
+      "alternative": ""
+    }
+  },
+  "guide": {
+    "imageId": null,
+    "attachToRequest": false,
+    "assembleWithResult": false
+  }
+}

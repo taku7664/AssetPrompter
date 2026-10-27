@@ -1,0 +1,12 @@
+{
+  "result": "result.png",
+  "body": "acceptable_for_this_result",
+  "userStatement": "정면 자세 실패는 이미 별도 불일치로 기록했다면 체형은 이정도면 허용",
+  "scope": "이번 단일 조합 결과의 체형",
+  "remainingMismatches": [
+    "정면 자세",
+    "상의 목선·여밈·매듭·무늬 변경",
+    "의상 원본의 머리 장식 혼입"
+  ],
+  "adoptedAsReference": false
+}
