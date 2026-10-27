@@ -26,9 +26,10 @@ import { Dialog } from './Dialog.tsx';
 import { CHARACTER_OPTION_LABELS } from './character-options.ts';
 import './character-workspace.css';
 import { CharacterFieldEditor } from './CharacterFieldEditor.tsx';
+import { CharacterWorkPicker, type SavedCharacter } from './CharacterWorkPicker.tsx';
 
 type Preview = ReturnType<typeof compileCharacterProduction>;
-type Saved = { revision: number; draft: CharacterProduction };
+type Saved = SavedCharacter;
 const viewLabels = { front: '정면', back: '후면', side: '측면', quarter: '사선' };
 const conditionLabels = {
   sameScale: '동일 배율',
@@ -58,6 +59,8 @@ export function CharacterWorkspace() {
   const [past, setPast] = useState<CharacterProduction[]>([]);
   const [future, setFuture] = useState<CharacterProduction[]>([]);
   const [revision, setRevision] = useState(0);
+  const [latestRevision, setLatestRevision] = useState(0);
+  const historical = revision > 0 && revision < latestRevision;
   const [savedText, setSavedText] = useState(() => JSON.stringify(draft));
   const dirty = JSON.stringify(draft) !== savedText;
   const [pendingCandidates, setPendingCandidates] = useState<string[]>([]);
@@ -148,6 +151,10 @@ export function CharacterWorkspace() {
   // 편집 직후 이전 미리보기를 복사하지 못하게 입력 스냅숏을 함께 확인합니다.
   const previewCurrent = previewInput === JSON.stringify({ draft, limit }) && !previewPending;
   async function save(copy = false) {
+    if (historical && !copy) {
+      setFailure('과거 버전은 사본으로 저장하세요. 최신 작업은 그대로 유지합니다.');
+      return;
+    }
     if (hasPendingCandidate) {
       setFailure('작성 중인 후보를 먼저 보관하거나 취소하세요.');
       return;
@@ -156,6 +163,7 @@ export function CharacterWorkspace() {
     setFailure('');
     const snapshot = structuredClone(current.current);
     if (copy) {
+      if (revision > 0) snapshot.basedOn = { characterId: snapshot.character.id, revision };
       snapshot.character.id = crypto.randomUUID();
       snapshot.character.name += ' 사본';
     }
@@ -164,13 +172,14 @@ export function CharacterWorkspace() {
         method: 'POST',
         body: JSON.stringify({ draft: snapshot, revision: copy ? 0 : revision }),
       });
+      setDraft(result.draft);
       if (copy) {
-        setDraft(result.draft);
         setPast([]);
         setFuture([]);
       }
       setRevision(result.revision);
-      setSavedText(JSON.stringify(snapshot));
+      setLatestRevision(result.revision);
+      setSavedText(JSON.stringify(result.draft));
       setMessage(`버전 ${result.revision} 저장됨`);
     } catch (error) {
       setFailure((error as Error).message);
@@ -181,6 +190,7 @@ export function CharacterWorkspace() {
   const applySaved = (saved: Saved) => {
     setDraft(saved.draft);
     setRevision(saved.revision);
+    setLatestRevision(saved.latestRevision ?? saved.revision);
     setSavedText(JSON.stringify(saved.draft));
     setPast([]);
     setFuture([]);
@@ -285,7 +295,11 @@ export function CharacterWorkspace() {
           <FolderOpen size={16} />
           열기
         </button>
-        <button className="primary" disabled={busy || !dirty} onClick={() => void save()}>
+        <button
+          className="primary"
+          disabled={busy || !dirty || historical}
+          onClick={() => void save()}
+        >
           <Save size={16} />
           저장
         </button>
@@ -316,6 +330,12 @@ export function CharacterWorkspace() {
                 : '새 작업'}
         </span>
       </section>
+      {historical && (
+        <div className="character-history-notice">
+          과거 버전 {revision}을 열었습니다. 최신 버전은 {latestRevision}입니다. 변경 내용은
+          사본으로 저장하세요.
+        </div>
+      )}
       {failure && (
         <div className="character-error" role="alert">
           {failure}
@@ -777,26 +797,7 @@ export function CharacterWorkspace() {
       )}
       {opening && (
         <Dialog title="캐릭터 작업 열기" onClose={() => setOpening(false)}>
-          <div className="character-work-list">
-            {works.length ? (
-              works.map((w) => (
-                <button
-                  key={w.id}
-                  disabled={busy}
-                  onClick={() =>
-                    request<Saved>(`/characters/${encodeURIComponent(w.id)}`)
-                      .then(replace)
-                      .catch((e) => setFailure(e.message))
-                  }
-                >
-                  {w.name}
-                  <span>버전 {w.revision}</span>
-                </button>
-              ))
-            ) : (
-              <p>저장한 캐릭터 작업이 없습니다.</p>
-            )}
-          </div>
+          <CharacterWorkPicker works={works} busy={busy} onLoad={replace} onError={setFailure} />
         </Dialog>
       )}
       {replacement && (

@@ -10,6 +10,10 @@ const commonCondition = z.object({ enabled: z.boolean(), alternative: text }).st
 export const characterProductionSchema = z
   .object({
     schemaVersion: z.literal(1),
+    basedOn: z
+      .object({ characterId: z.string().min(1).max(100), revision: z.number().int().positive() })
+      .strict()
+      .optional(),
     character: characterSchema,
     views: z.array(view).length(4),
     side: z.enum(['left', 'right', 'unspecified']).nullable(),

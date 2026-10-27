@@ -52,6 +52,32 @@ function document(fields: CharacterField[]): CharacterDocument {
 const files = new Set<string>();
 
 describe('캐릭터 출력 조립', () => {
+  it('후보의 외부 원문은 정확히 보존하고 제출문에 넣지 않는다', () => {
+    const f = field('조건');
+    const raw = '  외부 응답 원문\n[근거]\n끝 공백  ';
+    f.candidates = [
+      {
+        id: 'candidate',
+        kind: 'specified',
+        value: { state: 'value', value: '채택값' },
+        reason: '사용자 지정',
+        evidence: [],
+        source: {
+          raw,
+          request: '외부 요청 전체',
+          service: '수동 서비스',
+          recordedAt: '2026-10-27T00:00:00Z',
+        },
+      },
+    ];
+    f.acceptedId = 'candidate';
+    const doc = characterSchema.parse(document([f]));
+    expect(doc.fields[0].candidates[0].source?.raw).toBe(raw);
+    const out = compileCharacter(doc, files);
+    expect(out.prompt).toContain('채택값');
+    expect(out.prompt).not.toContain('외부 응답');
+    expect(out.prompt).not.toContain('외부 요청');
+  });
   it('같은 조건의 다른 값과 이미지로만 전달하는 미확정 값을 차단한다', () => {
     const a = field('a'),
       b = field('b', { state: 'value', value: 2 });

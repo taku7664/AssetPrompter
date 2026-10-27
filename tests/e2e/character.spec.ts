@@ -100,6 +100,11 @@ test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한
   await page.getByRole('button', { name: '후보 작성', exact: true }).click();
   await page.getByLabel('후보 값', { exact: true }).fill('뒤통수 아래에서 연결');
   await page.getByLabel('후보 근거·지정 이유').fill('측면에 보이는 연결점의 방향');
+  await page.getByText('외부 응답 원문 보관', { exact: true }).click();
+  const rawResponse = '  응답 원문\n추정: 뒤통수 아래에서 연결\n확실하지 않음  ';
+  await page.getByLabel('외부 서비스·모델').fill('검사 서비스');
+  await page.getByLabel('외부 응답 원문', { exact: true }).fill(rawResponse);
+  await page.getByLabel('실제로 보낸 요청문').fill('머리 연결을 추정해 주세요');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('후보를 먼저 보관');
   await page.getByRole('button', { name: '후보 근거 추가', exact: true }).click();
@@ -124,11 +129,43 @@ test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한
   });
   expect(saved.draft.character.fields[0].candidates).toHaveLength(1);
   expect(saved.draft.character.fields[0].acceptedId).toBeTruthy();
+  expect(saved.draft.character.fields[0].candidates[0].source.raw).toBe(rawResponse);
+  await expect(page.getByLabel('캐릭터 제출문')).not.toContainText('응답 원문');
   await page
     .locator('.character-fields')
     .screenshot({ path: 'test-results/character-candidates.png' });
   await page.getByRole('button', { name: '채택 해제', exact: true }).click();
   await expect(page.getByLabel('캐릭터 제출문')).toContainText('미확정: 뒤쪽이 보이지 않음');
+});
+
+test('과거 저장 버전을 사본으로 이어가며 최신 버전은 유지한다', async ({ page, request }) => {
+  await page.goto('/');
+  const name = `버전 확인 ${Date.now()}`;
+  await page.getByLabel('작업 이름', { exact: true }).fill(name);
+  await page.getByLabel('이번 제작의 기준복').fill('첫 복장');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.locator('.character-save-state')).toContainText('버전 1 저장됨');
+  await page.getByLabel('이번 제작의 기준복').fill('둘째 복장');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.locator('.character-save-state')).toContainText('버전 2 저장됨');
+  await page.getByRole('button', { name: '열기', exact: true }).click();
+  const card = page.locator('.character-version-card').filter({ hasText: name });
+  await card.getByRole('button', { name: '저장 버전 보기', exact: true }).click();
+  await card.getByRole('button', { name: '버전 1 열기', exact: true }).click();
+  await expect(page.getByLabel('이번 제작의 기준복')).toHaveValue('첫 복장');
+  await expect(page.locator('.character-history-notice')).toContainText('최신 버전은 2');
+  await page.getByLabel('이번 제작의 기준복').fill('분기 복장');
+  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: '사본 저장', exact: true }).click();
+  await expect(page.locator('.character-save-state')).toContainText('버전 1 저장됨');
+  const works = await (await request.get('/api/characters')).json();
+  const original = works.find((w: { name: string }) => w.name === name);
+  const branch = works.find((w: { name: string }) => w.name === name + ' 사본');
+  const latest = await (await request.get(`/api/characters/${original.id}`)).json();
+  const savedBranch = await (await request.get(`/api/characters/${branch.id}`)).json();
+  expect(latest.revision).toBe(2);
+  expect(latest.draft.garment).toBe('둘째 복장');
+  expect(savedBranch.draft.basedOn).toEqual({ characterId: original.id, revision: 1 });
 });
 
 test('숫자 0·false·범위 선택과 구역 제외를 화면에서 조립한다', async ({ page }) => {

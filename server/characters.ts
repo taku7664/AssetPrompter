@@ -38,9 +38,21 @@ export class CharacterStore {
     return row
       ? {
           revision: Number(row.revision),
+          latestRevision: Number(
+            this.db
+              .prepare('SELECT MAX(revision) AS revision FROM character_versions WHERE id=?')
+              .get(id)?.revision,
+          ),
           draft: characterProductionSchema.parse(JSON.parse(String(row.data))),
         }
       : null;
+  }
+  versions(id: string) {
+    return this.db
+      .prepare(
+        'SELECT revision, name, saved_at AS savedAt FROM character_versions WHERE id=? ORDER BY revision DESC',
+      )
+      .all(id);
   }
   /** expectedRevision이 최신과 다르면 null을 반환해 다른 창의 저장을 덮어쓰지 않습니다. */
   save(input: CharacterProduction, expectedRevision: number) {

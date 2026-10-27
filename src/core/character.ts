@@ -28,6 +28,15 @@ const candidate = z
     value,
     reason: text,
     evidence: z.array(reference),
+    source: z
+      .object({
+        raw: z.string().max(100000),
+        request: z.string().max(30000),
+        service: z.string().max(300),
+        recordedAt: z.string(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 const field = z

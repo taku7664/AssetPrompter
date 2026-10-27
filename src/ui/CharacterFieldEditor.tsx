@@ -254,6 +254,8 @@ function CandidateEditor({
       return;
     }
     const candidate = { ...editing, id: crypto.randomUUID() };
+    if (candidate.source)
+      candidate.source = { ...candidate.source, recordedAt: new Date().toISOString() };
     update((f) => {
       f.candidates.push(candidate);
     });
@@ -293,6 +295,19 @@ function CandidateEditor({
               {kindLabels[c.kind]} · {valueText(c.value)}
             </strong>
             <p>{c.reason}</p>
+            {c.source && (
+              <details className="candidate-source">
+                <summary>보관한 외부 응답 원문</summary>
+                <p>
+                  {c.source.service || '서비스 미기록'} · {c.source.recordedAt}
+                </p>
+                <pre>{c.source.raw}</pre>
+                <details>
+                  <summary>보관한 요청문</summary>
+                  <pre>{c.source.request || '요청문 미기록'}</pre>
+                </details>
+              </details>
+            )}
             <small>
               {c.evidence
                 .map(
@@ -372,6 +387,60 @@ function CandidateEditor({
             images={images}
             onChange={(evidence) => setEditing({ ...editing, evidence })}
           />
+          <details className="character-subdetails">
+            <summary>외부 응답 원문 보관</summary>
+            <p className="muted">
+              응답을 그대로 붙여 넣으세요. 위 후보 값과 별도로 저장하며 생성 입력에는 보내지
+              않습니다.
+            </p>
+            <label>
+              외부 서비스·모델
+              <input
+                value={editing.source?.service ?? ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    source: {
+                      ...(editing.source ?? { raw: '', request: '', service: '', recordedAt: '' }),
+                      service: e.target.value,
+                    },
+                  })
+                }
+              />
+            </label>
+            <label>
+              외부 응답 원문
+              <textarea
+                rows={8}
+                value={editing.source?.raw ?? ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    source: {
+                      ...(editing.source ?? { raw: '', request: '', service: '', recordedAt: '' }),
+                      raw: e.target.value,
+                    },
+                  })
+                }
+              />
+            </label>
+            <label>
+              실제로 보낸 요청문
+              <textarea
+                rows={5}
+                value={editing.source?.request ?? ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    source: {
+                      ...(editing.source ?? { raw: '', request: '', service: '', recordedAt: '' }),
+                      request: e.target.value,
+                    },
+                  })
+                }
+              />
+            </label>
+          </details>
           {error && (
             <p role="alert" className="warning-text">
               {error}

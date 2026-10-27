@@ -31,6 +31,9 @@ export function createApp(
   app.use(express.json({ limit: '8mb' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/characters', (_req, res) => res.json(characters.list()));
+  app.get('/api/characters/:id/versions', (req, res) =>
+    res.json(characters.versions(req.params.id)),
+  );
   app.get('/api/characters/:id', (req, res) => {
     const revision =
       req.query.revision === undefined
@@ -49,12 +52,10 @@ export function createApp(
       .parse(req.body);
     const result = characters.save(draft, revision);
     if (!result) {
-      res
-        .status(409)
-        .json({
-          error:
-            '다른 창에서 먼저 저장했습니다. 현재 내용을 다른 작업으로 저장하거나 최신 버전을 확인하세요.',
-        });
+      res.status(409).json({
+        error:
+          '다른 창에서 먼저 저장했습니다. 현재 내용을 다른 작업으로 저장하거나 최신 버전을 확인하세요.',
+      });
       return;
     }
     res.json(result);

@@ -173,6 +173,45 @@
 .candidate-card.accepted {
   border-color: var(--accent);
 }
+.candidate-source {
+  margin: 12px 0;
+}
+.candidate-source pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+}
+.character-version-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.character-version-card ol {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+}
+.character-version-card li > span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.character-history-notice {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
 .candidate-card .character-inline {
   margin-top: 12px;
 }
