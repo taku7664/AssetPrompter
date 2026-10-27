@@ -4,11 +4,21 @@ import { workSchema } from '../src/core/model.ts';
 import { Store } from './store.ts';
 import type { ImageStore } from './images.ts';
 import { presetPayloadSchema } from '../src/core/presets.ts';
+import { CharacterStore } from './characters.ts';
+import {
+  characterProductionSchema,
+  compileCharacterProduction,
+} from '../src/core/character-production.ts';
 
 /** 다른 웹사이트가 로컬 저장 API를 호출하지 못하게 동일 출처만 허용합니다. */
-export function createApp(store = new Store(':memory:'), images?: ImageStore) {
+export function createApp(
+  store = new Store(':memory:'),
+  images?: ImageStore,
+  characters = new CharacterStore(':memory:'),
+) {
   const app = express();
   app.locals.store = store;
+  app.locals.characters = characters;
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -20,6 +30,47 @@ export function createApp(store = new Store(':memory:'), images?: ImageStore) {
   });
   app.use(express.json({ limit: '8mb' }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  app.get('/api/characters', (_req, res) => res.json(characters.list()));
+  app.get('/api/characters/:id', (req, res) => {
+    const revision =
+      req.query.revision === undefined
+        ? undefined
+        : z.coerce.number().int().positive().parse(req.query.revision);
+    const saved = characters.load(req.params.id, revision);
+    if (!saved) {
+      res.status(404).json({ error: '저장한 캐릭터 작업을 찾지 못했습니다.' });
+      return;
+    }
+    res.json(saved);
+  });
+  app.post('/api/characters', (req, res) => {
+    const { draft, revision } = z
+      .object({ draft: characterProductionSchema, revision: z.number().int().nonnegative() })
+      .parse(req.body);
+    const result = characters.save(draft, revision);
+    if (!result) {
+      res
+        .status(409)
+        .json({
+          error:
+            '다른 창에서 먼저 저장했습니다. 현재 내용을 다른 작업으로 저장하거나 최신 버전을 확인하세요.',
+        });
+      return;
+    }
+    res.json(result);
+  });
+  app.post('/api/characters/preview', (req, res) => {
+    const { draft, maxCharacters } = z
+      .object({
+        draft: characterProductionSchema,
+        maxCharacters: z.number().int().positive().optional(),
+      })
+      .parse(req.body);
+    const available = new Set(
+      draft.character.images.filter((i) => images?.path(i.fileId)).map((i) => i.fileId),
+    );
+    res.json(compileCharacterProduction(draft, available, maxCharacters));
+  });
   app.post(
     '/api/images',
     express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '20mb' }),
