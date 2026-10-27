@@ -5,6 +5,7 @@ const id = z.string().trim().min(1).max(100);
 export const weightedGuideSchema = z
   .object({
     schemaVersion: z.literal(1),
+    basedOn: z.object({ guideId: id, revision: z.number().int().positive() }).strict().optional(),
     id,
     name: z.string().trim().min(1).max(500),
     kind: z.enum(['pose_composition', 'style', 'expression']),

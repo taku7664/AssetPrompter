@@ -164,7 +164,9 @@ export function CostumeWorkspace() {
           <h1>의상 작업실</h1>
           <span>원본에서 디테일 시트까지</span>
         </div>
-        <a href="/">캐릭터 작업실</a>
+        <nav>
+          <a href="/">캐릭터 작업실</a> · <a href="/guides">가중치 가이드</a>
+        </nav>
       </header>
       <nav className="costume-toolbar" aria-label="의상 작업">
         <button disabled={busy || dirty || !revision} onClick={() => setShowRuns(true)}>
