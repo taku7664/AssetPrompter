@@ -29,6 +29,7 @@ import { CharacterFieldEditor } from './CharacterFieldEditor.tsx';
 import { CharacterWorkPicker, type SavedCharacter } from './CharacterWorkPicker.tsx';
 import { CharacterRuns } from './CharacterRuns.tsx';
 import { CharacterGuide } from './CharacterGuide.tsx';
+import { MEASUREMENT_GARMENT } from '../core/character-garment.ts';
 
 type Preview = ReturnType<typeof compileCharacterProduction>;
 type Saved = SavedCharacter;
@@ -518,15 +519,37 @@ export function CharacterWorkspace() {
             <label>
               이번 제작의 기준복
               <textarea
+                aria-label="이번 제작의 기준복"
                 placeholder="이번 작업에서 입힐 복장을 직접 지정하세요"
                 value={draft.garment}
                 onChange={(e) =>
                   change((n) => {
                     n.garment = e.target.value;
+                    delete n.garmentProfile;
                   })
                 }
               />
             </label>
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  draft.garment.trim() &&
+                  !window.confirm('작성한 기준복을 기존 크롭 상의·쇼츠 규칙으로 교체할까요?')
+                )
+                  return;
+                change((n) => {
+                  n.garment = MEASUREMENT_GARMENT.text;
+                  n.garmentProfile = MEASUREMENT_GARMENT.id;
+                });
+              }}
+            >
+              기존 크롭 상의·쇼츠 규칙 넣기
+            </button>
+            <p>
+              직접 문구를 수정하면 사용자 지정으로 전환되어 규칙 전용 검수 항목은 연결되지 않습니다.
+            </p>
+            {draft.garmentProfile && <p role="status">{MEASUREMENT_GARMENT.limitation}</p>}
           </fieldset>
           <details className="character-details">
             <summary>공통 촬영·자세 조건</summary>

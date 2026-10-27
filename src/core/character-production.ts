@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { characterSchema, compileCharacter } from './character.ts';
 import { drawCharacterGuide, guideDrawingSchema } from './character-guide.ts';
+import { MEASUREMENT_GARMENT } from './character-garment.ts';
 
 export const CHARACTER_VIEWS = ['front', 'back', 'side', 'quarter'] as const;
 const view = z.enum(CHARACTER_VIEWS);
@@ -21,6 +22,7 @@ export const characterProductionSchema = z
     quarterSide: z.enum(['left', 'right', 'unspecified']).nullable(),
     quarterDegrees: z.number().finite().gt(0).lt(90).nullable(),
     garment: text,
+    garmentProfile: z.literal('crop-shorts-v1').optional(),
     conditions: z
       .object({
         sameScale: commonCondition,
@@ -114,6 +116,13 @@ export function compileCharacterProduction(
   if (!draft.quarterSide || draft.quarterDegrees === null)
     errors.push('사선 방향과 각도를 선택하세요.');
   if (!draft.garment.trim()) errors.push('이번 제작의 기준복을 지정하세요.');
+  if (draft.garmentProfile) {
+    if (draft.garment !== MEASUREMENT_GARMENT.text)
+      errors.push(
+        '선택한 기준복 규칙과 문구가 다릅니다. 규칙을 다시 넣거나 직접 지정으로 전환하세요.',
+      );
+    warnings.push(MEASUREMENT_GARMENT.limitation);
+  }
   const guide = character.images.find((i) => i.id === draft.guide.imageId);
   if (
     draft.guide.generated &&

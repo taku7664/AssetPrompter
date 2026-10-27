@@ -1,5 +1,6 @@
 import type { CharacterProduction } from './character-production.ts';
 import type { CharacterReviewInput } from './character-review.ts';
+import { MEASUREMENT_GARMENT } from './character-garment.ts';
 
 export type ReviewTarget = { id: string; label: string; target: string; source: string };
 
@@ -32,6 +33,16 @@ export function characterReviewTargets(draft: CharacterProduction): ReviewTarget
       source: '제작 설정',
     },
   ];
+  if (draft.garmentProfile === MEASUREMENT_GARMENT.id) {
+    for (const view of draft.views)
+      for (const [id, label, target] of MEASUREMENT_GARMENT.checks)
+        targets.push({
+          id: `garment:${view}:${id}`,
+          label: `${views[view]} · ${label}`,
+          target,
+          source: '선택한 기준복 규칙',
+        });
+  }
   const labels = {
     sameScale: '동일 배율',
     sameCameraHeight: '동일 카메라 높이',

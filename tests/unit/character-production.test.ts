@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { MEASUREMENT_GARMENT } from '../../src/core/character-garment.ts';
+import { characterReviewTargets } from '../../src/core/character-review-targets.ts';
 import {
   CHARACTER_OUTPUT_DEFAULTS,
   CHARACTER_SECTIONS,
@@ -35,6 +37,28 @@ function ready() {
   return draft;
 }
 const files = new Set(['source.png', 'guide.png']);
+
+it('측정복은 명시적으로 선택하며 패널별 변형 검수와 출력 제한을 보존한다', () => {
+  const draft = ready();
+  expect(draft.garmentProfile).toBeUndefined();
+  draft.garmentProfile = MEASUREMENT_GARMENT.id;
+  draft.garment = MEASUREMENT_GARMENT.text;
+  const restored = JSON.parse(JSON.stringify(draft));
+  const result = compileCharacterProduction(restored, files);
+  expect(result.ok).toBe(true);
+  expect(result.prompt).toContain('자연 허리선보다 위');
+  expect(result.prompt).toContain('대퇴 시작점 바로 아래');
+  expect(result.prompt).toContain('새 돌출·접힘·단차');
+  expect(result.warnings).toContain(MEASUREMENT_GARMENT.limitation);
+  const targets = characterReviewTargets(restored).filter((t) => t.id.startsWith('garment:'));
+  expect(targets).toHaveLength(16);
+  expect(new Set(targets.map((t) => t.id)).size).toBe(16);
+  draft.garment = '허리까지 오는 긴 상의';
+  expect(compileCharacterProduction(draft, files).ok).toBe(false);
+  delete draft.garmentProfile;
+  expect(compileCharacterProduction(draft, files).ok).toBe(true);
+  expect(characterReviewTargets(draft).some((t) => t.id.startsWith('garment:'))).toBe(false);
+});
 
 it('미정인 제작 설정을 자동 결정하지 않는다', () => {
   const draft = newCharacterProduction(ready().character);
