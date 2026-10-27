@@ -156,13 +156,27 @@ test('채택 기준 선택·첨부 순서·새 검수 차단을 실제 저장소
       id,
       name,
       references: [{ id: 'r', fileId, useFor: '의상' }],
-      components: [{ id: 'coat', name: '외투' }],
-      constraints: [],
+      components: [
+        { id: 'coat', name: '외투' },
+        { id: 'hat', name: '모자' },
+      ],
+      constraints: [
+        {
+          id: 'color',
+          targetId: 'coat',
+          value: { kind: 'color', value: '빨강' },
+          source: 'specified',
+          evidence: [],
+          included: true,
+          required: true,
+          accepted: false,
+        },
+      ],
       exclusions: [],
       unknowns: [],
       panels: ['앞', '뒤', '허리', '팔', '다리', '상세'].map((title) => ({
         title,
-        componentIds: ['coat'],
+        componentIds: ['coat', 'hat'],
         unknownIds: [],
       })),
     };
@@ -227,12 +241,53 @@ test('채택 기준 선택·첨부 순서·새 검수 차단을 실제 저장소
   await page.getByRole('button', { name: '대상에 추가', exact: true }).first().click();
   await page.getByRole('button', { name: '대상에 추가', exact: true }).click();
   await page.getByRole('button', { name: `${created[0].name} 앞으로`, exact: true }).click();
+  const label = `${created[0].name} · v1 · 인물 1`;
+  await page.getByText(`${label}의 변경 추가`, { exact: true }).click();
+  await page.getByLabel(`${label} 변경할 의상 조건`, { exact: true }).selectOption('color');
+  await page.getByLabel('이번 값', { exact: true }).fill('파랑');
+  await page.getByLabel('변경 1 이유').fill('장면의 파란 조명에 맞춤');
+  await expect(
+    page.getByLabel(`${label} 제외할 구성품`).locator('option[value="coat"]'),
+  ).toHaveJSProperty('disabled', true);
+  await page.getByLabel(`${label} 제외할 구성품`).selectOption('hat');
+  await page.getByLabel('변경 2 이유').fill('이번 장면은 모자를 벗음');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 1 저장됨');
   await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('button', { name: '제출 준비 기록 만들기' })).toBeEnabled();
   await expect(page.getByAltText('이미지 1', { exact: true })).toBeVisible();
   await expect(page.getByAltText('이미지 2', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('조합 제출문')).toContainText('파랑');
+  await expect(page.getByLabel('조합 제출문')).toContainText(
+    '‘모자’ 구성품은 참조 이미지에 있어도',
+  );
+  expect(
+    (await (await request.get(`/api/costumes/${created[0].run.costumeId}`)).json()).draft
+      .constraints[0].value.value,
+  ).toBe('빨강');
+  const saved = (await (await request.get('/api/scenes')).json()).find(
+    (s: { name: string }) => s.name === '새 장면',
+  );
+  await page.reload();
+  await page.getByLabel('저장한 장면 열기').selectOption(saved.id);
+  await expect(page.getByLabel('이번 값', { exact: true })).toHaveValue('파랑');
+  await expect(page.getByLabel('변경 2 이유')).toHaveValue('이번 장면은 모자를 벗음');
+  await page.getByRole('button', { name: '변경 2 취소', exact: true }).click();
+  await expect(page.getByLabel('변경 2 이유')).toHaveCount(0);
+  await page.getByRole('button', { name: '되돌리기', exact: true }).click();
+  await expect(page.getByLabel('변경 2 이유')).toHaveValue('이번 장면은 모자를 벗음');
+  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
+  await mkdir('docs/validation/scene-changes', { recursive: true });
+  await page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: '이번 작업에서 바꿀 조건' }) })
+    .screenshot({ path: 'docs/validation/scene-changes/costume.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: '이번 작업에서 바꿀 조건' }) })
+    .screenshot({ path: 'docs/validation/scene-changes/costume-mobile.png' });
   expect(
     (
       await request.post(`/api/costume-runs/${created[0].run.id}/reviews`, {

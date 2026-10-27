@@ -6,6 +6,7 @@ import type { SceneRun } from '../core/scene-runs.ts';
 import type { compileScene } from '../../server/scene-compiler.ts';
 import { request } from './api.ts';
 import { SceneSelection } from './SceneSelection.tsx';
+import { SceneChanges } from './SceneChanges.tsx';
 import './costume-workspace.css';
 import './scene-workspace.css';
 
@@ -42,6 +43,11 @@ export function SceneWorkspace() {
   const dirty = savedText !== JSON.stringify(draft);
   const historical = revision > 0 && revision < latest;
   const current = previewKey === JSON.stringify(draft);
+  const readableError = (text: string) => {
+    for (const [index, item] of (draft.changes ?? []).entries())
+      text = text.replaceAll(item.id, `변경 ${index + 1}`);
+    return text;
+  };
   useEffect(() => {
     let cancelled = false;
     void Promise.all([request<SceneSources>('/scene-sources'), request<Work[]>('/scenes')])
@@ -430,16 +436,7 @@ export function SceneWorkspace() {
                 관계 추가
               </button>
             </section>
-            {!!draft.changes?.length && (
-              <section className="costume-card">
-                <h2>저장된 작업별 변경</h2>
-                <p>
-                  이 버전의 변경 {draft.changes.length}개를 유지합니다. 변경 편집 화면은 아직
-                  연결하지 않았습니다.
-                </p>
-                <pre>{JSON.stringify(draft.changes, null, 2)}</pre>
-              </section>
-            )}
+            <SceneChanges draft={draft} sources={sources} change={change} />
           </main>
           <aside>
             <section className="costume-card">
@@ -477,7 +474,7 @@ export function SceneWorkspace() {
                   )}
                   {preview.errors.map((e, i) => (
                     <p role="alert" key={i}>
-                      {e}
+                      {readableError(e)}
                     </p>
                   ))}
                   <p>
