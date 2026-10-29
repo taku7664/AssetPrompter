@@ -1,0 +1,33 @@
+{
+  "tool": "built-in image_gen",
+  "calls": 1,
+  "model": null,
+  "seed": null,
+  "cost": null,
+  "references": [
+    {
+      "path": "old/temp/character-e2e-ceaccf8e/reference.jpg",
+      "sha256": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e",
+      "fileId": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e.jpg"
+    },
+    {
+      "path": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+      "sha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d",
+      "fileId": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d.png"
+    }
+  ],
+  "prompt": {
+    "path": "docs/validation/guide-matrix-20261029/pose/prompt.txt",
+    "sha256": "104a3a37e9ee07268aabd1646c7ac99f95557e4b6d49b305ad83381bbb6f16a6"
+  },
+  "result": {
+    "path": "docs/validation/guide-matrix-20261029/pose/result.png",
+    "sha256": "98f6a374473de4fed7ccab1fc3dc0ac5f341f8963a4a0096ecaddff852006dc0",
+    "generatedPath": "C:/Users/박주형/.codex/generated_images/01a17ba1-e79a-7693-880e-8fec3ed881c3/exec-1c5d5a7a-632a-4f7b-8f27-d65f9fbd8d5e.png"
+  },
+  "characters": 1697,
+  "utf8Bytes": 3627,
+  "adopted": false,
+  "failedCandidatesReferenced": false,
+  "userDatabaseChanged": false
+}

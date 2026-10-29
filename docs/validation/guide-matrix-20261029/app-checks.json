@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-29",
+  "checks": [
+    { "command": "npm run check", "exitCode": 0, "lint": "passed", "build": "passed", "unitTests": { "passed": 104, "files": 24 } },
+    { "command": "npm run test:e2e", "exitCode": 0, "passed": 37, "failed": 0, "duration": "2.3m" }
+  ],
+  "database": "브라우저 테스트는 .cache/e2e, 입력 조립 시험은 메모리 저장소",
+  "screenshots": "기존 브라우저 검증 캡처 갱신; 가이드·장면 검수 PC 캡처 직접 확인",
+  "imageQualityProvenByAppTests": false,
+  "warnings": ["번들 크기 경고", "의존성 PURE 주석 경고", "SQLite 실험 기능 안내"],
+  "productionCodeChanged": false
+}

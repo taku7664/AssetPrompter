@@ -1,0 +1,29 @@
+{
+  "tool": "built-in image_gen",
+  "calls": 1,
+  "model": null,
+  "seed": null,
+  "cost": null,
+  "inputMethod": "직접 작성한 편집 요청; 앱 조립 출력 아님",
+  "references": [
+    {
+      "path": "docs/validation/guide-matrix-20261029/baseline/result.png",
+      "sha256": "35d9947b97453c5544705bb00a62e437946305bbec460a79866d3b0cd6a2797c",
+      "role": "사용자가 선택한 편집 출발 이미지"
+    }
+  ],
+  "prompt": {
+    "path": "docs/validation/guide-matrix-20261029/edit-pose/prompt.txt",
+    "sha256": "68369aed865fd381f621575203d8d1edf3f7d36ac42dfbf458463a44c5d09633"
+  },
+  "result": {
+    "path": "docs/validation/guide-matrix-20261029/edit-pose/result.png",
+    "sha256": "1e6977dcede00203d138f89379a43158df8ed5cb6012848e326192338c7d2aba",
+    "generatedPath": "C:/Users/박주형/.codex/generated_images/01a17ba1-e79a-7693-880e-8fec3ed881c3/exec-44efc49c-c210-4aae-b694-9a8a3b0e98eb.png"
+  },
+  "characters": 468,
+  "utf8Bytes": 1104,
+  "adopted": false,
+  "userDatabaseChanged": false,
+  "previousBranchResultReferenced": false
+}

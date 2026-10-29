@@ -1,0 +1,364 @@
+{
+  "scene": {
+    "schemaVersion": 1,
+    "mode": "original_trial",
+    "originalAssets": [
+      {
+        "id": "character",
+        "kind": "character",
+        "subjectId": "A",
+        "assetId": "case-a-character",
+        "revision": 1,
+        "confirmedOriginals": true,
+        "references": [
+          {
+            "imageId": "original",
+            "role": "얼굴·흰 머리·피부와 원본에서 보이는 상체 비례",
+            "ignore": "갑옷·무기·복장·포즈"
+          }
+        ]
+      },
+      {
+        "id": "costume",
+        "kind": "costume",
+        "subjectId": "A",
+        "assetId": "costume-case-a-20261027",
+        "revision": 1,
+        "confirmedOriginals": true,
+        "references": [
+          {
+            "imageId": "source",
+            "role": "복장·모자·장갑·신발·두 검·양쪽 홀스터. 원본의 색·문양·레이어·착용 관계",
+            "ignore": "얼굴·머리·피부·체형·포즈·비녀·머리 뒤 은색 장식. 모자는 사용하되 머리 장식은 가져오지 않음"
+          }
+        ]
+      }
+    ],
+    "id": "guide-matrix",
+    "name": "가이드 독립 비교",
+    "goal": "이미지 1의 인물 A에게 이미지 2의 의상 세트를 입힌 정면 전신 한 장. 이미지 1에서 보이는 얼굴과 흰 머리, 상체의 풍부한 볼륨과 허리 대비를 유지하고 이미지 2 인물의 얼굴·머리·체형으로 바꾸지 않는다. 원본에서 가려진 하체와 후면은 정확한 원형 보존을 검증할 수 없는 영역이다.",
+    "imageOrder": [
+      "character",
+      "costume"
+    ],
+    "subjects": [
+      {
+        "id": "A",
+        "name": "인물 A"
+      }
+    ],
+    "assets": [],
+    "guides": [
+      {
+        "id": "pose",
+        "guideId": "pose",
+        "revision": 1,
+        "subjectIds": [
+          "A"
+        ],
+        "sceneWide": false,
+        "reviewed": true
+      },
+      {
+        "id": "style",
+        "guideId": "style",
+        "revision": 1,
+        "subjectIds": [
+          "A"
+        ],
+        "sceneWide": false,
+        "reviewed": true
+      },
+      {
+        "id": "expression",
+        "guideId": "expression",
+        "revision": 1,
+        "subjectIds": [
+          "A"
+        ],
+        "sceneWide": false,
+        "reviewed": true
+      }
+    ],
+    "relations": []
+  },
+  "guides": [
+    {
+      "schemaVersion": 1,
+      "id": "pose",
+      "name": "원본 조합 시험 pose",
+      "kind": "pose_composition",
+      "text": "{{full body}}, {{front view}}, standing, arms at sides, simple background",
+      "target": "인물 A",
+      "supplement": "머리부터 신발 끝까지 한 인물을 한 화면에 표시. 양팔은 몸통에서 약간 벌려 의상을 가리지 않음. 패널이나 여러 시점으로 나누지 않음. 얼굴·코·가슴·골반·두 무릎을 카메라 정면으로 향하게 하고 어깨와 골반의 좌우 높이를 맞춘다. 이미지 1의 턱을 든 사선 자세를 따르지 않는다.",
+      "references": []
+    },
+    {
+      "schemaVersion": 1,
+      "id": "style",
+      "name": "원본 조합 시험 style",
+      "kind": "style",
+      "text": "illustration, detailed clothing, plain lighting",
+      "target": "인물 A",
+      "supplement": "색과 장식·문양을 판독할 수 있는 고른 조명.",
+      "references": []
+    },
+    {
+      "schemaVersion": 1,
+      "id": "expression",
+      "name": "원본 조합 시험 expression",
+      "kind": "expression",
+      "text": "{{smile}}, closed mouth",
+      "target": "인물 A",
+      "supplement": "입은 다문 채 양쪽 입꼬리가 올라간 분명한 미소. 눈을 뜨고 이미지 1의 얼굴 정체성과 머리 각도를 유지한다.",
+      "references": []
+    }
+  ],
+  "sources": [
+    {
+      "path": "old/temp/character-e2e-ceaccf8e/reference.jpg",
+      "sha256": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e",
+      "fileId": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e.jpg"
+    },
+    {
+      "path": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+      "sha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d",
+      "fileId": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d.png"
+    }
+  ],
+  "compiled": {
+    "ok": true,
+    "errors": [],
+    "prompt": "[원본 시험: 기준 제작·검수 완료를 뜻하지 않음]\n[이번 생성 목표]\n이미지 1의 인물 A에게 이미지 2의 의상 세트를 입힌 정면 전신 한 장. 이미지 1에서 보이는 얼굴과 흰 머리, 상체의 풍부한 볼륨과 허리 대비를 유지하고 이미지 2 인물의 얼굴·머리·체형으로 바꾸지 않는다. 원본에서 가려진 하체와 후면은 정확한 원형 보존을 검증할 수 없는 영역이다.\n[참조 역할]\n이미지 1: 인물 A (A)의 캐릭터 원본: 얼굴·흰 머리·피부와 원본에서 보이는 상체 비례. 적용하지 않을 내용: 인물 A (A)의 원본 역할에서 갑옷·무기·복장·포즈.\n이미지 2: 인물 A (A)의 의상 원본: 복장·모자·장갑·신발·두 검·양쪽 홀스터. 원본의 색·문양·레이어·착용 관계. 적용하지 않을 내용: 인물 A (A)의 원본 역할에서 얼굴·머리·피부·체형·포즈·비녀·머리 뒤 은색 장식. 모자는 사용하되 머리 장식은 가져오지 않음.\n참조의 여러 패널은 같은 대상의 설명 자료입니다. 최종 장면을 여러 시점이나 디테일 시트로 만들라는 뜻이 아닙니다.\n[인물 A (A) / 캐릭터 조건]\n[인물 A (A) / 의상 조건]\n허리의 검: 총 2개 (관찰, 필수)\n허리의 검: 인물의 양쪽 (관찰, 필수)\n허벅지 홀스터: 총 2개 (관찰, 필수)\n허벅지 홀스터: 인물의 양쪽 (관찰, 필수)\n검정 코르셋과 붉은 끈: 흰색·회색 무늬 상의 밖에 배치 (관찰, 필수)\n흰색·회색 무늬 상의: 구조·디자인 유지: 앞섶의 붉은 가장자리 선이 대각선으로 이어지는 겹쳐 여밈을 유지 (관찰, 필수)\n흰색·회색 무늬 상의: 구조·디자인 유지: 목선 아래의 가슴 좌우와 중앙은 흰색·회색 무늬 천으로 덮여 있음. 원래 없는 구멍이나 트임을 추가하지 않음 (관찰, 필수)\n흰색·회색 무늬 상의: 구조·디자인 유지: 목선 양쪽의 붉은 매듭 한 쌍과 그 사이 연결 끈을 유지. 가슴 위에 새 매듭을 추가하지 않음 (관찰, 필수)\n허리의 검: 옷에 가려진 검의 고정 장치 내부는 확인되지 않음. 보이는 착용 관계만 표현. 해당 구조를 추정해 만들지 마세요.\n흰색·회색 무늬 상의: 상의의 안쪽 봉제와 벗겨 펼친 형상은 확인되지 않음. 착용 상태 외형만 표현. 해당 구조를 추정해 만들지 마세요.\n가중치 문법: {내용}은 강조, [내용]은 약화이며 중첩할 수 있습니다. 수치::내용::은 해당 구간의 가중치 표기입니다. 약화는 제외가 아니며, 0·음수도 삭제 명령으로 치환하지 마세요. 이 수치가 GPT에서 같은 강도로 작동한다고 보장하지 않습니다.\n[포즈·구도 / 이번 적용 대상: 인물 A (A)]\n원문에 적힌 대상: 인물 A\n{{full body}}, {{front view}}, standing, arms at sides, simple background\n[관계·범위 보완]\n머리부터 신발 끝까지 한 인물을 한 화면에 표시. 양팔은 몸통에서 약간 벌려 의상을 가리지 않음. 패널이나 여러 시점으로 나누지 않음. 얼굴·코·가슴·골반·두 무릎을 카메라 정면으로 향하게 하고 어깨와 골반의 좌우 높이를 맞춘다. 이미지 1의 턱을 든 사선 자세를 따르지 않는다.\n[스타일 / 이번 적용 대상: 인물 A (A)]\n원문에 적힌 대상: 인물 A\nillustration, detailed clothing, plain lighting\n[관계·범위 보완]\n색과 장식·문양을 판독할 수 있는 고른 조명.\n[표정 / 이번 적용 대상: 인물 A (A)]\n원문에 적힌 대상: 인물 A\n{{smile}}, closed mouth\n[관계·범위 보완]\n입은 다문 채 양쪽 입꼬리가 올라간 분명한 미소. 눈을 뜨고 이미지 1의 얼굴 정체성과 머리 각도를 유지한다.",
+    "images": [
+      {
+        "number": 1,
+        "fileId": "b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e.jpg",
+        "role": "인물 A (A)의 캐릭터 원본: 얼굴·흰 머리·피부와 원본에서 보이는 상체 비례",
+        "ignore": "인물 A (A)의 원본 역할에서 갑옷·무기·복장·포즈"
+      },
+      {
+        "number": 2,
+        "fileId": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d.png",
+        "role": "인물 A (A)의 의상 원본: 복장·모자·장갑·신발·두 검·양쪽 홀스터. 원본의 색·문양·레이어·착용 관계",
+        "ignore": "인물 A (A)의 원본 역할에서 얼굴·머리·피부·체형·포즈·비녀·머리 뒤 은색 장식. 모자는 사용하되 머리 장식은 가져오지 않음"
+      }
+    ],
+    "report": [
+      {
+        "selectionId": "character",
+        "conditionId": "section:체형",
+        "status": "excluded",
+        "reason": "빈 구역 생략"
+      },
+      {
+        "selectionId": "character",
+        "conditionId": "section:고유 특징",
+        "status": "excluded",
+        "reason": "빈 구역 생략"
+      },
+      {
+        "selectionId": "character",
+        "conditionId": "section:핵심 유지",
+        "status": "excluded",
+        "reason": "빈 구역 생략"
+      },
+      {
+        "selectionId": "character",
+        "conditionId": "section:미확정",
+        "status": "excluded",
+        "reason": "빈 구역 생략"
+      },
+      {
+        "selectionId": "character",
+        "conditionId": "production",
+        "status": "excluded",
+        "reason": "제작 시점·기준복·패널 제작 지시 제외"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "sword-count",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "sword-side",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "holster-count",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "holster-side",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "corset-layer",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "top-closure",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "top-coverage",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "neck-knots",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "unknown:hidden-mount",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "unknown:hidden-inside",
+        "status": "included",
+        "reason": "의상 보완 조건·미확정 제한"
+      },
+      {
+        "selectionId": "costume",
+        "conditionId": "production",
+        "status": "excluded",
+        "reason": "제작 시점·기준복·패널 제작 지시 제외"
+      },
+      {
+        "selectionId": "pose",
+        "conditionId": "text",
+        "status": "included",
+        "reason": "확인한 버전의 원문·보완문 유지"
+      },
+      {
+        "selectionId": "style",
+        "conditionId": "text",
+        "status": "included",
+        "reason": "확인한 버전의 원문·보완문 유지"
+      },
+      {
+        "selectionId": "expression",
+        "conditionId": "text",
+        "status": "included",
+        "reason": "확인한 버전의 원문·보완문 유지"
+      }
+    ],
+    "reviewTargets": [
+      {
+        "id": "goal",
+        "label": "이번 생성 목표",
+        "target": "이미지 1의 인물 A에게 이미지 2의 의상 세트를 입힌 정면 전신 한 장. 이미지 1에서 보이는 얼굴과 흰 머리, 상체의 풍부한 볼륨과 허리 대비를 유지하고 이미지 2 인물의 얼굴·머리·체형으로 바꾸지 않는다. 원본에서 가려진 하체와 후면은 정확한 원형 보존을 검증할 수 없는 영역이다.",
+        "required": true
+      },
+      {
+        "id": "[\"reference\",\"b5952036f7367b64e1807515bc3d184bedfc0c0551105a91a9cfeb5640797f2e.jpg\"]",
+        "label": "이미지 1의 역할",
+        "target": "인물 A (A)의 캐릭터 원본: 얼굴·흰 머리·피부와 원본에서 보이는 상체 비례. 적용하지 않을 내용: 인물 A (A)의 원본 역할에서 갑옷·무기·복장·포즈",
+        "required": true
+      },
+      {
+        "id": "[\"reference\",\"eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d.png\"]",
+        "label": "이미지 2의 역할",
+        "target": "인물 A (A)의 의상 원본: 복장·모자·장갑·신발·두 검·양쪽 홀스터. 원본의 색·문양·레이어·착용 관계. 적용하지 않을 내용: 인물 A (A)의 원본 역할에서 얼굴·머리·피부·체형·포즈·비녀·머리 뒤 은색 장식. 모자는 사용하되 머리 장식은 가져오지 않음",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"sword-count\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "허리의 검: 총 2개 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"sword-side\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "허리의 검: 인물의 양쪽 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"holster-count\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "허벅지 홀스터: 총 2개 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"holster-side\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "허벅지 홀스터: 인물의 양쪽 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"corset-layer\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "검정 코르셋과 붉은 끈: 흰색·회색 무늬 상의 밖에 배치 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"top-closure\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "흰색·회색 무늬 상의: 구조·디자인 유지: 앞섶의 붉은 가장자리 선이 대각선으로 이어지는 겹쳐 여밈을 유지 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"top-coverage\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "흰색·회색 무늬 상의: 구조·디자인 유지: 목선 아래의 가슴 좌우와 중앙은 흰색·회색 무늬 천으로 덮여 있음. 원래 없는 구멍이나 트임을 추가하지 않음 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"neck-knots\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "흰색·회색 무늬 상의: 구조·디자인 유지: 목선 양쪽의 붉은 매듭 한 쌍과 그 사이 연결 끈을 유지. 가슴 위에 새 매듭을 추가하지 않음 (관찰, 필수)",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"unknown:hidden-mount\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "허리의 검: 옷에 가려진 검의 고정 장치 내부는 확인되지 않음. 보이는 착용 관계만 표현. 해당 구조를 추정해 만들지 마세요.",
+        "required": true
+      },
+      {
+        "id": "[\"costume\",\"costume\",\"unknown:hidden-inside\"]",
+        "label": "인물 A (A)의 의상 조건",
+        "target": "흰색·회색 무늬 상의: 상의의 안쪽 봉제와 벗겨 펼친 형상은 확인되지 않음. 착용 상태 외형만 표현. 해당 구조를 추정해 만들지 마세요.",
+        "required": true
+      },
+      {
+        "id": "[\"guide\",\"pose\"]",
+        "label": "포즈·구도 · 인물 A (A)",
+        "target": "{{full body}}, {{front view}}, standing, arms at sides, simple background\n머리부터 신발 끝까지 한 인물을 한 화면에 표시. 양팔은 몸통에서 약간 벌려 의상을 가리지 않음. 패널이나 여러 시점으로 나누지 않음. 얼굴·코·가슴·골반·두 무릎을 카메라 정면으로 향하게 하고 어깨와 골반의 좌우 높이를 맞춘다. 이미지 1의 턱을 든 사선 자세를 따르지 않는다.",
+        "required": true
+      },
+      {
+        "id": "[\"guide\",\"style\"]",
+        "label": "스타일 · 인물 A (A)",
+        "target": "illustration, detailed clothing, plain lighting\n색과 장식·문양을 판독할 수 있는 고른 조명.",
+        "required": true
+      },
+      {
+        "id": "[\"guide\",\"expression\"]",
+        "label": "표정 · 인물 A (A)",
+        "target": "{{smile}}, closed mouth\n입은 다문 채 양쪽 입꼬리가 올라간 분명한 미소. 눈을 뜨고 이미지 1의 얼굴 정체성과 머리 각도를 유지한다.",
+        "required": true
+      }
+    ],
+    "characters": 1787,
+    "bytes": 3862
+  }
+}

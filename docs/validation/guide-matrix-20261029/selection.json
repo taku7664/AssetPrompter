@@ -1,0 +1,10 @@
+{
+  "userReply": "이번 첫 이미지를 출발점으로 사용",
+  "selected": {
+    "path": "docs/validation/guide-matrix-20261029/baseline/result.png",
+    "sha256": "35d9947b97453c5544705bb00a62e437946305bbec460a79866d3b0cd6a2797c"
+  },
+  "purpose": "편집 출발점",
+  "allConditionsAccepted": false,
+  "branchesStartFromSameSelection": true
+}
