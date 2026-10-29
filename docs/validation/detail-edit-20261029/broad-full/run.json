@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-29",
+  "tool": "image_gen.imagegen",
+  "compilerVersion": "scene-edit-2",
+  "model": null,
+  "seed": null,
+  "cost": null,
+  "calls": 1,
+  "prompt": "[선택한 결과 편집 — 전체 조건 합격이나 기준 자산 채택을 뜻하지 않음]\n이미지 1을 출발점으로 편집하세요. 지정한 변경에 필요한 부분만 바꾸고 유지 조건을 지키세요.\n[이번에 바꿀 내용]\n상의의 구조와 세부만 보정합니다. 흰색·회색 무늬 천으로 가슴을 덮고 붉은 대각선 겹쳐 여밈, 목선 양쪽의 붉은 매듭 한 쌍과 연결 끈, 양쪽 상완의 단순 갈색 띠를 표현합니다. 보조 참조가 있으면 정면·측면 상의의 여밈·매듭·무늬·소매를 따릅니다. 새 트임이나 추가 매듭을 만들지 않습니다.\n[유지할 내용]\n가슴의 폭과 아래쪽 외곽, 허리 대비와 전신 비례를 유지합니다.\n얼굴·표정·흰 머리·모자·자세·화풍을 유지합니다.\n요청한 변경 이외의 상의 무늬·붉은 여밈·목선 매듭·천 덮임·소매 외곽을 유지합니다.\n코르셋·허리끈·장갑·청색 하의·검·홀스터·부츠는 바꾸지 않습니다.\n[첨부 역할]\n이미지 1: 사용자가 선택한 편집 출발 이미지. 적용하지 않을 내용: 없음.\n이미지 2: 정면·측면 상의의 여밈·매듭·무늬·소매·상완 띠. 적용하지 않을 내용: 참조 인물의 체형·얼굴·머리·포즈와 요청하지 않은 의상 세부·배경.\n가중치 문법: {내용}은 강조, [내용]은 약화이며 중첩할 수 있습니다. 수치::내용::은 해당 구간의 가중치 표기입니다. 약화는 제외가 아니며, 0·음수도 삭제 명령으로 치환하지 마세요. 이 수치가 GPT에서 같은 강도로 작동한다고 보장하지 않습니다.",
+  "promptSha256": "b83ad94fddc65eb4e7e0f90a8c4868fcb7ab5f6b54457e0c4057e2d29d31e429",
+  "references": [
+    {
+      "path": "docs/validation/guide-matrix-20261029/baseline/result.png",
+      "sha256": "35d9947b97453c5544705bb00a62e437946305bbec460a79866d3b0cd6a2797c"
+    },
+    {
+      "path": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+      "sha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d"
+    }
+  ],
+  "generatedFile": "C:/Users/박주형/.codex/generated_images/01a17ba1-e79a-7693-880e-8fec3ed881c3/exec-722e8251-eab8-483f-88e5-69643e6365d0.png",
+  "result": "result.png",
+  "resultSha256": "74bdd3f69e5f9c4b093ecb9f744c740972fd28b41f2061406bdccaf1a60c7ac0",
+  "adopted": false,
+  "userStoreModified": false
+}

@@ -1,0 +1,23 @@
+{
+  "source": "old/temp/helper/costume-props/cowgirl-samurai-20260927/source/reference-01.png",
+  "sourceSha256": "eed88f7ca4d31bf16246a8e2c15344ed6b334b239eaf4a5914b7d6d147b5845d",
+  "boxXYXY": [
+    1400,
+    820,
+    1600,
+    1250
+  ],
+  "sourceSize": [
+    3968,
+    2267
+  ],
+  "result": "sleeve-detail.png",
+  "resultSize": [
+    200,
+    430
+  ],
+  "resultSha256": "fba4c9b0736a3bf27451585ca521b96eaf3855a2f5da4e2329c9562c04d55db7",
+  "pixelEquality": true,
+  "resized": false,
+  "authorization": "검증용이면 ㅇㅋ"
+}
