@@ -81,7 +81,7 @@
   background: transparent;
 }
 .character-fields > div {
-  margin: 8px 12px;
+  margin: 3px 12px;
 }
 .character-fields .item-actions > .character-details {
   margin: 0;
@@ -110,13 +110,20 @@
 }
 .character-fields .item-action-bar {
   position: absolute;
-  top: 4px;
-  left: 6px;
-  right: 6px;
+  top: 2px;
+  left: 3px;
+  right: 3px;
+  padding: 0;
   pointer-events: none;
 }
 .character-fields .item-action-bar button {
   pointer-events: auto;
+  flex-basis: 28px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 5px;
 }
 .character-fields .item-action-label {
   display: none;
@@ -125,8 +132,9 @@
   margin-left: auto;
 }
 .character-fields .item-actions > details > summary {
-  padding: 13px 44px;
-  min-height: 48px;
+  padding: 6px 35px;
+  min-height: 32px;
+  line-height: 20px;
 }
 .character-fields .item-actions > details {
   padding: 0;
@@ -596,6 +604,10 @@
 .character-details {
   border-top: 1px solid var(--line);
   padding: 14px 18px;
+}
+.character-details:not([open]) {
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 .character-details summary {
   cursor: pointer;
