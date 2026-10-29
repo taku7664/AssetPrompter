@@ -1,4 +1,5 @@
 import { Layers3 } from 'lucide-react';
+import { useEffect } from 'react';
 
 const workspaces = [
   { href: '/', label: '캐릭터 작업실' },
@@ -18,6 +19,9 @@ export function WorkspaceHeader({
   title: string;
   description: string;
 }) {
+  useEffect(() => {
+    document.title = `AssetPrompter · ${workspaces.find((w) => w.href === path)?.label ?? description}`;
+  }, [path, description]);
   return (
     <header className="workspace-header">
       <div className="workspace-heading">

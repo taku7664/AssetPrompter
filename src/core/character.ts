@@ -39,7 +39,7 @@ const candidate = z
       .optional(),
   })
   .strict();
-const field = z
+export const characterFieldSchema = z
   .object({
     id,
     section: z.enum(CHARACTER_SECTIONS),
@@ -68,7 +68,7 @@ export const characterSchema = z
     id,
     name: text,
     sections: z.array(z.enum(CHARACTER_SECTIONS)),
-    fields: z.array(field),
+    fields: z.array(characterFieldSchema),
     images: z.array(
       z.object({ id, fileId: id, role: text, ignore: z.string().max(5000) }).strict(),
     ),

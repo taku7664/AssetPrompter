@@ -1,4 +1,6 @@
+import { CopyPromptButton } from './CopyPromptButton.tsx';
 import { WorkspaceHeader } from './WorkspaceHeader.tsx';
+import { useSaveShortcut } from './useSaveShortcut.ts';
 import { useEffect, useState } from 'react';
 import { Save, Undo2 } from 'lucide-react';
 import type { Scene } from '../core/scene.ts';
@@ -180,6 +182,7 @@ export function SceneWorkspace() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage('준비한 문구와 첨부 이미지를 HTML로 내보냈습니다.');
     });
+  useSaveShortcut(() => void save(false), !busy && dirty && !historical);
   return (
     <div className="costume-app scene-app">
       <WorkspaceHeader
@@ -507,6 +510,10 @@ export function SceneWorkspace() {
           <aside className="workspace-preview" aria-label="장면 제출 확인과 이력" tabIndex={0}>
             <section className="costume-card">
               <h2>5. 최종 입력 확인</h2>
+              <CopyPromptButton
+                text={preview?.prompt ?? ''}
+                disabled={busy || !current || !preview?.ok}
+              />
               <label>
                 최대 문자 수 (선택)
                 <input

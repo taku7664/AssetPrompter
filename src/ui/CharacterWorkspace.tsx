@@ -2,7 +2,6 @@ import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   FilePlus2,
   FolderOpen,
   HelpCircle,
@@ -15,6 +14,7 @@ import {
 import {
   CHARACTER_OUTPUT_DEFAULTS,
   CHARACTER_SECTIONS,
+  characterFieldSchema,
   type CharacterField,
 } from '../core/character.ts';
 import {
@@ -31,6 +31,9 @@ import { CharacterWorkPicker, type SavedCharacter } from './CharacterWorkPicker.
 import { CharacterRuns } from './CharacterRuns.tsx';
 import { CharacterGuide } from './CharacterGuide.tsx';
 import { MEASUREMENT_GARMENT } from '../core/character-garment.ts';
+import { ItemActions } from './ItemActions.tsx';
+import { isTextEditing } from './clipboard.ts';
+import { useSaveShortcut } from './useSaveShortcut.ts';
 
 type Preview = ReturnType<typeof compileCharacterProduction>;
 type Saved = SavedCharacter;
@@ -82,6 +85,8 @@ export function CharacterWorkspace() {
   const [works, setWorks] = useState<{ id: string; name: string; revision: number }[]>([]);
   const [replacement, setReplacement] = useState<Saved | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [activeField, setActiveField] = useState<string | null>(null);
   const change = (edit: (next: CharacterProduction) => void) => {
     const previous = current.current;
     const next = structuredClone(previous);
@@ -212,12 +217,14 @@ export function CharacterWorkspace() {
     if (dirty) setReplacement(saved);
     else applySaved(saved);
   };
-  async function upload(files: FileList | null) {
+  async function upload(files: FileList | File[] | null) {
     if (!files?.length) return;
     setBusy(true);
     setFailure('');
     try {
       for (const file of Array.from(files)) {
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
+          throw new Error('PNG·JPEG·WebP 이미지를 넣으세요.');
         const image = await api.upload(file);
         change((next) => {
           next.character.images.push({
@@ -262,8 +269,91 @@ export function CharacterWorkspace() {
         derived: null,
       });
     });
+  const moveField = (id: string, target: number) =>
+    change((n) => {
+      const index = n.character.fields.findIndex((f) => f.id === id);
+      if (index < 0 || target < 0 || target >= n.character.fields.length) return;
+      n.character.fields.splice(target, 0, n.character.fields.splice(index, 1)[0]);
+    });
+  const duplicateField = (field: CharacterField) =>
+    change((n) => {
+      const copy = structuredClone(field);
+      copy.id = crypto.randomUUID();
+      copy.label += ' 사본';
+      n.character.fields.splice(
+        n.character.fields.findIndex((f) => f.id === field.id) + 1,
+        0,
+        copy,
+      );
+      setActiveField(copy.id);
+    });
+  const fieldText = (field: CharacterField) =>
+    JSON.stringify({
+      format: 'assetprompter-character-field-v1',
+      owner: draft.character.id,
+      field,
+    });
+  const pasteField = (text: string) => {
+    try {
+      const data = JSON.parse(text);
+      if (data.format !== 'assetprompter-character-field-v1')
+        throw new Error('캐릭터 조건을 먼저 복사하세요.');
+      if (data.owner !== current.current.character.id)
+        throw new Error(
+          '근거 이미지와 계산 연결을 보존하기 위해 같은 캐릭터 작업 안에서 붙여넣으세요.',
+        );
+      const parsed = characterFieldSchema.safeParse(data.field);
+      if (!parsed.success)
+        throw new Error(
+          '복사한 조건의 형식이 올바르지 않습니다. 미완성 값을 확인한 뒤 다시 복사하세요.',
+        );
+      duplicateField(parsed.data);
+      setFailure('');
+      setMessage('조건을 붙여넣었습니다.');
+    } catch (error) {
+      setFailure(
+        error instanceof SyntaxError ? '캐릭터 조건을 먼저 복사하세요.' : (error as Error).message,
+      );
+    }
+  };
+  const copyField = async (field: CharacterField) => {
+    try {
+      await navigator.clipboard.writeText(fieldText(field));
+      setMessage('조건을 복사했습니다.');
+    } catch {
+      setFailure('클립보드에 접근하지 못했습니다. 항목 손잡이를 선택하고 Ctrl+C를 누르세요.');
+    }
+  };
+  const pasteFromClipboard = async () => {
+    try {
+      pasteField(await navigator.clipboard.readText());
+    } catch {
+      setFailure('클립보드에 접근하지 못했습니다. 조건 영역에서 Ctrl+V를 누르세요.');
+    }
+  };
+  useSaveShortcut(() => void save(), !busy && dirty && !historical && !hasPendingCandidate);
   return (
-    <main className="character-app">
+    <main
+      className="character-app"
+      onKeyDown={(e) => {
+        if (
+          busy ||
+          hasPendingCandidate ||
+          isTextEditing(e.target) ||
+          document.querySelector('dialog[open]')
+        )
+          return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        }
+      }}
+    >
       <WorkspaceHeader path="/" title="AssetPrompter" description="캐릭터 작업실" />
       <section className="character-toolbar" aria-label="캐릭터 작업 관리">
         <label className="work-title">
@@ -344,6 +434,21 @@ export function CharacterWorkspace() {
           className="character-panel references-column"
           aria-label="기준 이미지 패널"
           tabIndex={0}
+          onDragOver={(e) => {
+            if (!busy && e.dataTransfer.types.includes('Files')) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            if (e.dataTransfer.files.length) {
+              e.preventDefault();
+              if (!busy) void upload(e.dataTransfer.files);
+            }
+          }}
+          onPaste={(e) => {
+            if (!busy && !isTextEditing(e.target) && e.clipboardData.files.length) {
+              e.preventDefault();
+              void upload(e.clipboardData.files);
+            }
+          }}
         >
           <div className="character-panel-head">
             <div>
@@ -372,6 +477,8 @@ export function CharacterWorkspace() {
                 원본과 체형 가이드의 역할을 나누어
                 <br />
                 같은 인물을 네 시점으로 제작합니다.
+                <br />
+                이미지를 끌어 놓거나 이 영역에서 Ctrl+V로 붙여넣으세요.
               </p>
               <button disabled={busy} onClick={() => fileInput.current?.click()}>
                 이미지 선택
@@ -380,6 +487,50 @@ export function CharacterWorkspace() {
           )}
           {draft.character.images.map((img, index) => (
             <article className="character-reference" key={img.id}>
+              <ItemActions
+                id={img.id}
+                group="references"
+                label={`참조 ${index + 1}`}
+                disabled={busy}
+                move={(direction) =>
+                  change((n) => {
+                    const target = index + direction;
+                    if (target >= 0 && target < n.character.images.length)
+                      n.character.images.splice(target, 0, n.character.images.splice(index, 1)[0]);
+                  })
+                }
+                drop={(source) =>
+                  change((n) => {
+                    const from = n.character.images.findIndex((image) => image.id === source);
+                    if (from >= 0)
+                      n.character.images.splice(index, 0, n.character.images.splice(from, 1)[0]);
+                  })
+                }
+                actions={[
+                  {
+                    label: '위로 이동',
+                    disabled: index === 0,
+                    run: () =>
+                      change((n) => {
+                        [n.character.images[index - 1], n.character.images[index]] = [
+                          n.character.images[index],
+                          n.character.images[index - 1],
+                        ];
+                      }),
+                  },
+                  {
+                    label: '아래로 이동',
+                    disabled: index === draft.character.images.length - 1,
+                    run: () =>
+                      change((n) => {
+                        [n.character.images[index + 1], n.character.images[index]] = [
+                          n.character.images[index],
+                          n.character.images[index + 1],
+                        ];
+                      }),
+                  },
+                ]}
+              />
               <img src={`/api/images/${img.fileId}`} alt={img.role} />
               <div className="reference-fields">
                 <strong>참조 {index + 1}</strong>
@@ -447,6 +598,28 @@ export function CharacterWorkspace() {
             <div>
               <small>02 · SETUP</small>
               <h2>제작 설정</h2>
+              <div className="settings-jumps">
+                <button
+                  onClick={(e) =>
+                    e.currentTarget
+                      .closest('section')
+                      ?.querySelector('.character-settings')
+                      ?.scrollIntoView({ block: 'start' })
+                  }
+                >
+                  시점·기준복
+                </button>
+                <button
+                  onClick={(e) =>
+                    e.currentTarget
+                      .closest('section')
+                      ?.querySelector('.character-section-title')
+                      ?.scrollIntoView({ block: 'start' })
+                  }
+                >
+                  캐릭터 조건
+                </button>
+              </div>
             </div>
             <span className="character-count">4 views</span>
           </div>
@@ -454,7 +627,44 @@ export function CharacterWorkspace() {
             <legend>시점과 기준복</legend>
             <div className="view-order">
               {draft.views.map((v, i) => (
-                <div key={v}>
+                <ItemActions
+                  key={v}
+                  id={v}
+                  group="views"
+                  label={viewLabels[v]}
+                  disabled={busy}
+                  move={(direction) =>
+                    change((n) => {
+                      const target = i + direction;
+                      if (target >= 0 && target < n.views.length)
+                        [n.views[i], n.views[target]] = [n.views[target], n.views[i]];
+                    })
+                  }
+                  drop={(source) =>
+                    change((n) => {
+                      const from = n.views.indexOf(source as typeof v);
+                      if (from >= 0) n.views.splice(i, 0, n.views.splice(from, 1)[0]);
+                    })
+                  }
+                  actions={[
+                    {
+                      label: '앞으로 이동',
+                      disabled: i === 0,
+                      run: () =>
+                        change((n) => {
+                          [n.views[i - 1], n.views[i]] = [n.views[i], n.views[i - 1]];
+                        }),
+                    },
+                    {
+                      label: '뒤로 이동',
+                      disabled: i === draft.views.length - 1,
+                      run: () =>
+                        change((n) => {
+                          [n.views[i + 1], n.views[i]] = [n.views[i], n.views[i + 1]];
+                        }),
+                    },
+                  ]}
+                >
                   <span>
                     {i + 1} · {viewLabels[v]}
                   </span>
@@ -469,7 +679,7 @@ export function CharacterWorkspace() {
                   >
                     <ArrowLeft size={12} />
                   </button>
-                </div>
+                </ItemActions>
               ))}
             </div>
             <div className="character-two">
@@ -646,6 +856,13 @@ export function CharacterWorkspace() {
           </details>
           <div className="character-section-title">
             <h3>캐릭터 조건</h3>
+            <button disabled={busy} onClick={() => void pasteFromClipboard()}>
+              조건 붙여넣기
+            </button>
+            <button onClick={() => setCollapsed(draft.character.fields.map((f) => f.id))}>
+              모두 접기
+            </button>
+            <button onClick={() => setCollapsed([])}>모두 펼치기</button>
             <button disabled={busy} onClick={addField}>
               항목 추가
             </button>
@@ -676,28 +893,92 @@ export function CharacterWorkspace() {
           {!draft.character.fields.length && (
             <p className="muted">수치·고유 특징·유지 조건을 필요한 만큼 추가하세요.</p>
           )}
-          <fieldset disabled={busy} className="character-fields">
-            {draft.character.fields.map((f) => (
-              <CharacterFieldEditor
-                key={f.id}
-                field={f}
-                document={draft.character}
-                update={(edit) => updateField(f.id, edit)}
-                onPending={(value) =>
-                  setPendingCandidates((ids) =>
-                    value
-                      ? ids.includes(f.id)
-                        ? ids
-                        : [...ids, f.id]
-                      : ids.filter((id) => id !== f.id),
-                  )
+          <fieldset
+            disabled={busy}
+            className="character-fields"
+            tabIndex={0}
+            aria-label="캐릭터 조건 목록"
+            onCopy={(e) => {
+              const field = draft.character.fields.find((f) => f.id === activeField);
+              if (field && !isTextEditing(e.target) && !window.getSelection()?.toString()) {
+                e.preventDefault();
+                e.clipboardData.setData('text/plain', fieldText(field));
+                setMessage('조건을 복사했습니다.');
+              }
+            }}
+            onPaste={(e) => {
+              if (!busy && !isTextEditing(e.target)) {
+                const text = e.clipboardData.getData('text/plain');
+                if (text.includes('assetprompter-character-field-v1')) {
+                  e.preventDefault();
+                  pasteField(text);
                 }
-                remove={() =>
-                  change((n) => {
-                    n.character.fields = n.character.fields.filter((x) => x.id !== f.id);
-                  })
-                }
-              />
+              }
+            }}
+          >
+            {draft.character.fields.map((f, index) => (
+              <div key={f.id} onFocus={() => setActiveField(f.id)}>
+                <ItemActions
+                  id={f.id}
+                  group="fields"
+                  label={f.label}
+                  disabled={busy || hasPendingCandidate}
+                  move={(direction) => moveField(f.id, index + direction)}
+                  drop={(source) => moveField(source, index)}
+                  actions={[
+                    { label: '복사', run: () => void copyField(f) },
+                    { label: '붙여넣기', run: () => void pasteFromClipboard() },
+                    { label: '복제', run: () => duplicateField(f) },
+                    {
+                      label: '위로 이동',
+                      disabled: index === 0,
+                      run: () => moveField(f.id, index - 1),
+                    },
+                    {
+                      label: '아래로 이동',
+                      disabled: index === draft.character.fields.length - 1,
+                      run: () => moveField(f.id, index + 1),
+                    },
+                    {
+                      label: '삭제',
+                      run: () =>
+                        change((n) => {
+                          n.character.fields = n.character.fields.filter((x) => x.id !== f.id);
+                        }),
+                    },
+                  ]}
+                >
+                  <CharacterFieldEditor
+                    expanded={!collapsed.includes(f.id)}
+                    onExpanded={(open) =>
+                      setCollapsed((ids) =>
+                        open
+                          ? ids.filter((id) => id !== f.id)
+                          : ids.includes(f.id)
+                            ? ids
+                            : [...ids, f.id],
+                      )
+                    }
+                    field={f}
+                    document={draft.character}
+                    update={(edit) => updateField(f.id, edit)}
+                    onPending={(value) =>
+                      setPendingCandidates((ids) =>
+                        value
+                          ? ids.includes(f.id)
+                            ? ids
+                            : [...ids, f.id]
+                          : ids.filter((id) => id !== f.id),
+                      )
+                    }
+                    remove={() =>
+                      change((n) => {
+                        n.character.fields = n.character.fields.filter((x) => x.id !== f.id);
+                      })
+                    }
+                  />
+                </ItemActions>
+              </div>
             ))}
           </fieldset>
           <details className="character-details" open>
@@ -744,7 +1025,22 @@ export function CharacterWorkspace() {
               <small>03 · PREVIEW</small>
               <h2>제출 미리보기</h2>
             </div>
-            <ArrowRight size={20} />
+            <button
+              className="primary"
+              disabled={!previewCurrent || !preview?.ok}
+              onClick={() => {
+                navigator.clipboard
+                  .writeText(preview!.prompt)
+                  .then(() =>
+                    setMessage('제출문을 복사했습니다. 아래 순서대로 이미지를 첨부하세요.'),
+                  )
+                  .catch(() =>
+                    setFailure('클립보드에 접근하지 못했습니다. 제출문을 직접 선택해 복사하세요.'),
+                  );
+              }}
+            >
+              제출문 복사
+            </button>
           </div>
           <div className="character-preview-content">
             <label>
@@ -780,22 +1076,7 @@ export function CharacterWorkspace() {
             <pre aria-label="캐릭터 제출문" aria-busy={!previewCurrent}>
               {preview?.prompt || '이미지와 제작 조건을 선택하면 제출문을 보여 줍니다.'}
             </pre>
-            <button
-              className="primary"
-              disabled={!previewCurrent || !preview?.ok}
-              onClick={() => {
-                navigator.clipboard
-                  .writeText(preview!.prompt)
-                  .then(() =>
-                    setMessage('제출문을 복사했습니다. 아래 순서대로 이미지를 첨부하세요.'),
-                  )
-                  .catch(() =>
-                    setFailure('클립보드에 접근하지 못했습니다. 제출문을 직접 선택해 복사하세요.'),
-                  );
-              }}
-            >
-              제출문 복사
-            </button>
+
             <h3>실제 첨부 순서</h3>
             <button
               disabled={busy || revision === 0 || hasPendingCandidate}

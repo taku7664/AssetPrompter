@@ -1,4 +1,6 @@
+import { CopyPromptButton } from './CopyPromptButton.tsx';
 import { WorkspaceHeader } from './WorkspaceHeader.tsx';
+import { useSaveShortcut } from './useSaveShortcut.ts';
 import { useEffect, useState } from 'react';
 import { Plus, Save, Upload, Undo2 } from 'lucide-react';
 import { type Costume, compileCostume } from '../core/costume.ts';
@@ -158,6 +160,7 @@ export function CostumeWorkspace() {
       {c.name}
     </option>
   ));
+  useSaveShortcut(() => void save(false), !busy && dirty && !historical);
   return (
     <div className="costume-app">
       <WorkspaceHeader path="/costume" title="의상 작업실" description="원본에서 디테일 시트까지" />
@@ -839,6 +842,10 @@ export function CostumeWorkspace() {
           tabIndex={0}
         >
           <h2>제출 전 확인</h2>
+          <CopyPromptButton
+            text={preview?.prompt ?? ''}
+            disabled={busy || !currentPreview || !preview?.ok}
+          />
           <label>
             문자 수 상한 (선택)
             <input type="number" min="1" value={limit} onChange={(e) => setLimit(e.target.value)} />

@@ -1,3 +1,118 @@
+.item-actions {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.item-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+}
+.item-action-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.item-action-bar button {
+  padding: 5px !important;
+  min-height: 30px;
+}
+.item-grip {
+  cursor: grab;
+  touch-action: none;
+}
+.item-grip:active {
+  cursor: grabbing;
+}
+.item-actions.drop-over {
+  outline: 2px solid var(--accent);
+  background: #34534c;
+}
+.item-menu {
+  position: absolute;
+  right: 4px;
+  top: 36px;
+  z-index: 12;
+  padding: 6px;
+  min-width: 150px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 24px #0008;
+  display: grid;
+  gap: 4px;
+}
+.item-menu button {
+  justify-content: flex-start;
+}
+.character-fields > div {
+  margin: 8px 12px;
+}
+.character-fields .item-actions > .character-details {
+  margin: 0;
+  border: 0;
+}
+.character-section-title {
+  flex-wrap: wrap;
+}
+.character-section-title h3 {
+  flex-basis: 100%;
+}
+.view-order > .item-actions {
+  display: block;
+  padding: 2px;
+}
+.view-order .item-action-label {
+  display: none;
+}
+.view-order .item-actions > span {
+  display: block;
+  font-size: 12px;
+  text-align: center;
+}
+.character-panel:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.character-fields .item-action-bar {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  pointer-events: none;
+}
+.character-fields .item-action-bar button {
+  pointer-events: auto;
+}
+.character-fields .item-action-label {
+  display: none;
+}
+.character-fields .item-action-bar button:last-child {
+  margin-left: auto;
+}
+.character-fields .item-actions > details > summary {
+  padding: 8px 42px;
+  min-height: 38px;
+}
+.character-empty {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+.settings-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.settings-jumps button {
+  padding: 4px 8px !important;
+  font-size: 11px;
+}
+.character-settings,
+.character-section-title {
+  scroll-margin-top: 130px;
+}
 .character-app {
   min-height: 100vh;
   max-width: 1920px;

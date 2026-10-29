@@ -1,4 +1,6 @@
+import { CopyPromptButton } from './CopyPromptButton.tsx';
 import { WorkspaceHeader } from './WorkspaceHeader.tsx';
+import { useSaveShortcut } from './useSaveShortcut.ts';
 import { useEffect, useRef, useState } from 'react';
 import { Save, Undo2 } from 'lucide-react';
 import {
@@ -149,6 +151,7 @@ export function WeightedGuideWorkspace() {
     link.click();
     URL.revokeObjectURL(url);
   };
+  useSaveShortcut(() => void save(false), !busy && dirty && !historical);
   return (
     <div className="costume-app guide-app">
       <WorkspaceHeader
@@ -402,6 +405,10 @@ export function WeightedGuideWorkspace() {
             tabIndex={0}
           >
             <h2>3. 제출 전 확인</h2>
+            <CopyPromptButton
+              text={preview?.prompt ?? ''}
+              disabled={busy || !current || !preview?.ok}
+            />
             <p>작성 원문과 문법 설명을 함께 전달합니다. GPT의 수치 해석은 검증되지 않았습니다.</p>
             <label>
               문자 수 상한 (선택)

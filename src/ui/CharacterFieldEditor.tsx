@@ -462,16 +462,24 @@ export function CharacterFieldEditor({
   update,
   remove,
   onPending,
+  expanded,
+  onExpanded,
 }: {
   field: CharacterField;
   document: CharacterDocument;
   update: (edit: (f: CharacterField) => void) => void;
   remove: () => void;
   onPending: (pending: boolean) => void;
+  expanded?: boolean;
+  onExpanded?: (open: boolean) => void;
 }) {
   const [pending, setPending] = useState(false);
   return (
-    <details className="character-details" open>
+    <details
+      className="character-details"
+      open={expanded ?? true}
+      onToggle={(e) => onExpanded?.(e.currentTarget.open)}
+    >
       <summary>
         {f.label || '이름 없는 항목'}
         <span>
