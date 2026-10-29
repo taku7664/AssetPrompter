@@ -1,0 +1,29 @@
+{
+  "tool": "built-in image_gen",
+  "calls": 1,
+  "model": null,
+  "seed": null,
+  "cost": null,
+  "inputMethod": "직접 작성한 요청; 앱 조립기나 ControlNet 실행 아님",
+  "references": [
+    {
+      "path": "docs/validation/guide-matrix-20261029/baseline/result.png",
+      "sha256": "35d9947b97453c5544705bb00a62e437946305bbec460a79866d3b0cd6a2797c",
+      "role": "사용자 선택 출발 이미지"
+    }
+  ],
+  "prompt": {
+    "path": "docs/validation/pose-guide-20261029/guide-prompt.txt",
+    "sha256": "181f102963effb39e456284e7a7101f8e18107abc89ee7a6ea83ef7ab670c1e8",
+    "characters": 1265,
+    "bytes": 1265
+  },
+  "result": {
+    "path": "docs/validation/pose-guide-20261029/guide.png",
+    "sha256": "98f6932dc2d946afd877383aabd8ab6fef3c0ce27c9913d6167ddc458fdef828",
+    "generatedPath": "C:/Users/박주형/.codex/generated_images/01a17ba1-e79a-7693-880e-8fec3ed881c3/exec-a27d0b2d-3e5c-4ce1-8ec7-987a0105574e.png"
+  },
+  "previousAttemptUsed": false,
+  "adoptedAsFinal": false,
+  "userDatabaseChanged": false
+}
