@@ -6,6 +6,7 @@ import {
   type SavedSceneReview,
 } from '../core/scene-review.ts';
 import { request } from './api.ts';
+import { SceneComparison } from './SceneComparison.tsx';
 
 const statusLabels = {
   pending: '미검수',
@@ -105,12 +106,12 @@ export function SceneReviewPanel({
     setError('');
     try {
       // 저장한 버전과 시각을 다시 보내지 않고 관찰 내용만 새 이력으로 전달합니다.
-      const { candidateFileId, referenceFileIds, items, note } = review;
+      const { candidateFileId, referenceFileIds, comparisonFrames, items, note } = review;
       const saved = await request<SavedSceneReview>(path, {
         method: 'POST',
         body: JSON.stringify({
           revision: history[0]?.revision ?? 0,
-          review: { candidateFileId, referenceFileIds, items, note },
+          review: { candidateFileId, referenceFileIds, comparisonFrames, items, note },
         }),
       });
       setHistory([saved, ...history]);
@@ -207,22 +208,17 @@ export function SceneReviewPanel({
                 </label>
               ))}
             </fieldset>
-            <div className="scene-run-images">
-              {[
+            <SceneComparison
+              frames={review.comparisonFrames}
+              onChange={(comparisonFrames) => change({ ...review, comparisonFrames })}
+              images={[
                 ...review.referenceFileIds.map((id) => ({
                   id,
                   label: `비교 참조 ${references.indexOf(id) + 1}`,
                 })),
                 { id: review.candidateFileId, label: '검수 후보' },
-              ].map(({ id, label }) => (
-                <figure key={`${label}-${id}`}>
-                  <a href={`/api/images/${id}`} target="_blank" rel="noreferrer">
-                    <img src={`/api/images/${id}`} alt={label} />
-                  </a>
-                  <figcaption>{label}</figcaption>
-                </figure>
-              ))}
-            </div>
+              ]}
+            />
             <p aria-label="검수 집계">
               {Object.entries(statusLabels)
                 .map(

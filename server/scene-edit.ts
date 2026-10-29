@@ -86,12 +86,16 @@ export function compileSceneEdit(
   ].join('\n');
   reviewTargets.push(
     { id: 'edit-change', label: '이번 변경', target: scene.goal, required: true },
-    {
-      id: 'edit-preserve',
-      label: '출발 이미지의 유지 조건',
-      target: edit.preserve,
-      required: true,
-    },
+    ...edit.preserve
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((target, i, lines) => ({
+        id: lines.length === 1 ? 'edit-preserve' : `edit-preserve-${i + 1}`,
+        label: `출발 이미지의 유지 조건${lines.length === 1 ? '' : ` ${i + 1}`}`,
+        target,
+        required: true,
+      })),
     ...(parent?.reviewTargets ?? []).map((t, i) => ({
       ...t,
       id: `origin-${i}`,

@@ -1,0 +1,29 @@
+.scene-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.scene-comparison-grid figure {
+  margin: 0;
+  min-width: 0;
+}
+.scene-comparison-frame {
+  height: 420px;
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: #17272d;
+  border-block: 2px solid #9ed6c7;
+}
+.scene-review .scene-comparison-frame img {
+  position: relative;
+  display: block;
+  margin-inline: auto;
+  width: auto;
+  max-width: none;
+  max-height: none;
+}
+.scene-comparison-grid label {
+  display: block;
+  margin-block: 8px;
+}

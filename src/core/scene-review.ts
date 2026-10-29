@@ -11,6 +11,22 @@ export const sceneReviewSchema = z
   .object({
     candidateFileId: fileId,
     referenceFileIds: z.array(fileId).max(500),
+    comparisonFrames: z
+      .array(
+        z
+          .object({
+            fileId,
+            top: z.number().min(0).max(99),
+            bottom: z.number().min(1).max(100),
+          })
+          .strict()
+          .refine(
+            (frame) => frame.bottom - frame.top >= 10,
+            '비교 범위는 이미지 높이의 10% 이상이어야 합니다.',
+          ),
+      )
+      .max(501)
+      .optional(),
     items: z
       .array(
         z

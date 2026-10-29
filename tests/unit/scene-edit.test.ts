@@ -49,13 +49,20 @@ test('선택 결과 분기는 출발점·원래 목표를 유지하고 새 후�
     expect(output.reviewTargets.some((t) => t.target === '원래 목표')).toBe(true);
     expect(output.prompt).not.toContain('원래 목표');
     expect(output.prompt).toContain('체형·의상·얼굴 유지');
+    branch.editBranch!.preserve = '체형 유지\n\n얼굴 유지\n의상 유지';
+    const separated = compileScene(branch, stores, files);
+    expect(
+      separated.reviewTargets.filter((t) => t.id.startsWith('edit-preserve-')).map((t) => t.target),
+    ).toEqual(['체형 유지', '얼굴 유지', '의상 유지']);
+    expect(separated.prompt).toContain(branch.editBranch!.preserve);
+    branch.editBranch!.preserve = '체형·의상·얼굴 유지';
     expect(compileScene(branch, stores, new Set([selected])).ok).toBe(false);
     const excessive = compileScene(branch, stores, files, 1);
     expect(excessive.ok).toBe(false);
     expect(excessive.prompt).toBe(output.prompt);
     stores.scenes.save(branch, 0);
     const child = stores.scenes.prepare(branch.id, 1, stores, files);
-    expect(child.compilerVersion).toBe('scene-edit-1');
+    expect(child.compilerVersion).toBe('scene-edit-2');
     stores.scenes.submit(
       child.id,
       {
@@ -68,6 +75,33 @@ test('선택 결과 분기는 출발점·원래 목표를 유지하고 새 후�
       files,
     );
     stores.scenes.outcome(child.id, { status: 'images', fileIds: [next], note: '' }, files);
+    const review = {
+      candidateFileId: next,
+      referenceFileIds: [selected],
+      items: [],
+      note: '',
+      comparisonFrames: [{ fileId: selected, top: 5, bottom: 95 }],
+    };
+    expect(stores.scenes.review(child.id, review, 0, files).comparisonFrames).toEqual(
+      review.comparisonFrames,
+    );
+    expect(stores.scenes.reviews(child.id)[0].comparisonFrames).toEqual(review.comparisonFrames);
+    expect(() =>
+      stores.scenes.review(
+        child.id,
+        { ...review, comparisonFrames: [{ fileId: auxiliary, top: 0, bottom: 100 }] },
+        1,
+        files,
+      ),
+    ).toThrow('표시 높이');
+    expect(() =>
+      stores.scenes.review(
+        child.id,
+        { ...review, comparisonFrames: [{ fileId: selected, top: 99, bottom: 100 }] },
+        1,
+        files,
+      ),
+    ).toThrow();
     const retry = stores.scenes.retry(child.id);
     expect(retry.editBranch!.candidateFileId).toBe(selected);
     expect(compileScene(retry, stores, files).images.map((i) => i.fileId)).not.toContain(next);

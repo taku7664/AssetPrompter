@@ -104,7 +104,7 @@ export class SceneStore {
       revision,
       snapshot: saved.draft,
       preparedAt: new Date().toISOString(),
-      compilerVersion: saved.draft.editBranch ? 'scene-edit-1' : 'scene-4',
+      compilerVersion: saved.draft.editBranch ? 'scene-edit-2' : 'scene-4',
       prompt: output.prompt,
       promptSha256: createHash('sha256').update(output.prompt).digest('hex'),
       images: output.images,
@@ -240,6 +240,13 @@ export class SceneStore {
         throw new Error('준비 당시 또는 실제 제출한 참조만 중복 없이 선택하세요.');
       if ([value.candidateFileId, ...value.referenceFileIds].some((file) => !files.has(file)))
         throw new Error('검수할 후보 또는 참조 파일을 찾지 못했습니다.');
+      const comparisonFiles = new Set([value.candidateFileId, ...value.referenceFileIds]);
+      if (
+        new Set(value.comparisonFrames?.map((f) => f.fileId)).size !==
+          (value.comparisonFrames?.length ?? 0) ||
+        value.comparisonFrames?.some((f) => !comparisonFiles.has(f.fileId))
+      )
+        throw new Error('표시 높이 설정은 선택한 비교 이미지마다 하나씩만 저장하세요.');
       const targets = new Set(run.reviewTargets.map((target) => target.id));
       if (
         new Set(value.items.map((item) => item.targetId)).size !== value.items.length ||

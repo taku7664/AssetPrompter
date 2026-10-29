@@ -79,6 +79,8 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   await dialog.getByRole('button', { name: '결과 기록', exact: true }).click();
   await expect(dialog.getByAltText('결과 후보 1', { exact: true })).toBeVisible();
   const reviewPanel = dialog.locator('section[aria-label="장면 항목별 검수"]');
+  await reviewPanel.getByLabel('검수 후보 위 기준점').fill('5');
+  await reviewPanel.getByLabel('검수 후보 아래 기준점').fill('95');
   await expect(reviewPanel.getByLabel('검수 집계')).toContainText('미검수 1');
   await reviewPanel.getByLabel('실제 입력 전달').selectOption('present');
   await reviewPanel.getByLabel('이미지 판정').selectOption('mismatch');
@@ -99,6 +101,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   const savedReviews = await (await request.get(`/api/scene-runs/${prepared.id}/reviews`)).json();
   expect(savedReviews.map((r: { revision: number }) => r.revision)).toEqual([2, 1]);
   expect(savedReviews[1].items[0].nextChange).toBe('목표 조건 다시 전달');
+  expect(savedReviews[1].comparisonFrames[0]).toMatchObject({ top: 5, bottom: 95 });
   await reviewPanel.getByLabel('검수 메모', { exact: true }).fill('미저장 메모');
   page.once('dialog', (d) => d.dismiss());
   await dialog.getByRole('button', { name: '닫기', exact: true }).click();
@@ -127,7 +130,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   await reviewPanel.getByRole('button', { name: '최신 검수 다시 읽기' }).click();
   await expect(reviewPanel.getByLabel('검수 이력', { exact: true })).toHaveValue('3');
   await mkdir('docs/validation/scene-review', { recursive: true });
-  await reviewPanel.getByRole('heading').scrollIntoViewIfNeeded();
+  await reviewPanel.getByRole('heading', { level: 3 }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'docs/validation/scene-review/desktop.png' });
   await reviewPanel.getByLabel('검수 집계').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'docs/validation/scene-review/desktop-items.png' });
@@ -137,7 +140,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   });
   await dialog.screenshot({ path: 'docs/validation/scene-runs/desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await reviewPanel.getByRole('heading').scrollIntoViewIfNeeded();
+  await reviewPanel.getByRole('heading', { level: 3 }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'docs/validation/scene-review/mobile.png' });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.screenshot({ path: 'docs/validation/scene-runs/mobile.png' });
