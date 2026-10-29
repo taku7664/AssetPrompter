@@ -57,7 +57,7 @@ test('캐릭터 이미지·설정·도움말·저장·다시 열기와 이전 �
   );
   await expect(page.getByLabel('값', { exact: true })).toHaveValue('작은 점 하나');
   await expect(page.getByRole('button', { name: '제출문 복사', exact: true })).toBeEnabled();
-  await page.screenshot({ path: 'test-results/character-workspace.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/character-workspace.png', fullPage: true });
   await page.getByRole('link', { name: '기존 태그 작업실' }).click();
   await expect(page.getByRole('heading', { name: '태그 편집', exact: true })).toBeVisible();
 });
@@ -76,7 +76,7 @@ test('좁은 화면·모션 줄이기·필수 참조 누락 안내', async ({ pa
   await page.getByLabel('이번 제작의 기준복').fill('임시 기준복');
   await expect(page.getByRole('button', { name: '제출문 복사', exact: true })).toBeDisabled();
   await expect(page.locator('.character-issues')).toContainText('참조 이미지');
-  await page.screenshot({ path: 'test-results/character-mobile.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/character-mobile.png', fullPage: true });
 });
 
 test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한다', async ({ page, request }) => {
@@ -133,7 +133,7 @@ test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한
   await expect(page.getByLabel('캐릭터 제출문')).not.toContainText('응답 원문');
   await page
     .locator('.character-fields')
-    .screenshot({ path: 'test-results/character-candidates.png' });
+    .screenshot({ path: '.cache/playwright/results/character-candidates.png' });
   await page.getByRole('button', { name: '채택 해제', exact: true }).click();
   await expect(page.getByLabel('캐릭터 제출문')).toContainText('미확정: 뒤쪽이 보이지 않음');
 });

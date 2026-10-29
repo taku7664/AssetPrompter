@@ -165,4 +165,4 @@ standing, full body, {{from above}}, crossed legs
 | 같은 옵션: 끔 | 빈 구역 제목과 ‘출력할 항목 없음’을 남김 |
 | 선택한 핵심 유지 조건을 입력 끝에 한 번 더 표시: 켬 | 본문을 유지하고 끝에 ‘얼굴 유지’를 한 번 더 출력 |
 
-저장값·필수 검사·미확정 상태는 옵션으로 바뀌지 않습니다. 전체 툴팁·상호작용·처리 순서는 [캐릭터 출력 설정](09-character-guide-and-output-options.md)을 따릅니다.
+저장값·필수 검사·미확정 상태는 옵션으로 바뀌지 않습니다. 전체 툴팁·상호작용·처리 순서는 [캐릭터 출력 설정](../design/character-guide-and-output-options.md)을 따릅니다.

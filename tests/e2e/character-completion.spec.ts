@@ -65,11 +65,11 @@ test('캐릭터 등록부터 조립·판정·재시도·재열기까지 이어�
   await expect(dialog.getByText(/현재 기록: 반려/)).toBeVisible();
   await expect(dialog.getByRole('link', { name: '채택한 기준 이미지 내려받기' })).toHaveCount(0);
   await dialog.getByRole('heading', { name: '검수 후 처리' }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'test-results/character-final-flow.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/character-final-flow.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.getByRole('heading', { name: '검수 후 처리' }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'test-results/character-final-mobile.png' });
+  await page.screenshot({ path: '.cache/playwright/results/character-final-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await dialog.getByRole('button', { name: '이 제출 설정으로 수정·재시도' }).click();
   await expect(page.getByLabel('작업 이름', { exact: true })).toHaveValue(`${name} · 재시도`);

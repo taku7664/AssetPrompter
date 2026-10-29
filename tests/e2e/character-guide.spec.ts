@@ -77,7 +77,7 @@ test('수치 가이드를 등록하고 값 변경 후 재작도를 안내한다'
     (i: { id: string }) => i.id === saved.draft.guide.imageId,
   );
   writeFileSync(
-    'test-results/character-guide.png',
+    '.cache/playwright/results/character-guide.png',
     await (await request.get(`/api/images/${guide.fileId}`)).body(),
   );
   await page.getByLabel('값', { exact: true }).nth(2).fill('3');

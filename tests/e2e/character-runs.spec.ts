@@ -118,7 +118,7 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await dialog
     .locator('.measurement-viewport')
     .evaluate((el) => el.scrollIntoView({ block: 'start' }));
-  await page.screenshot({ path: 'test-results/character-measurement.png' });
+  await page.screenshot({ path: '.cache/playwright/results/character-measurement.png' });
   await expect(
     dialog.getByRole('button', { name: '측정값을 검수에 추가', exact: true }),
   ).toBeDisabled();
@@ -134,11 +134,11 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await dialog
     .getByRole('heading', { name: '원본·후보 비교', exact: true })
     .scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'test-results/character-comparison.png', fullPage: true });
-  await page.screenshot({ path: 'test-results/character-run-record.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/character-comparison.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/character-run-record.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.screenshot({ path: 'test-results/character-run-mobile.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/character-run-mobile.png', fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await dialog.getByRole('button', { name: '닫기', exact: true }).click();
   await page.reload();

@@ -5,11 +5,11 @@
 ## 확인한 근거
 
 - old/templates/character의 기준 제작 규칙: 4면도, 체형 가이드, 패널별 측정과 정체성 비교.
-- [의상 기준 제작 규칙](../old/templates/costume-props/costume-props-ri-generation-template.md)과 같은 폴더의 작업 규칙: 3×2 디테일 시트, 구조·세부·추정 영역 검수.
-- [포즈·구도 기준 제작 규칙](../old/templates/pose/pose-ri-generation-template.md)과 같은 폴더의 작업 규칙: 입체 마네킹, 카메라·자세 우선, 좌표계와 접지.
+- [의상 기준 제작 규칙](../../old/templates/costume-props/costume-props-ri-generation-template.md)과 같은 폴더의 작업 규칙: 3×2 디테일 시트, 구조·세부·추정 영역 검수.
+- [포즈·구도 기준 제작 규칙](../../old/templates/pose/pose-ri-generation-template.md)과 같은 폴더의 작업 규칙: 입체 마네킹, 카메라·자세 우선, 좌표계와 접지.
 - old/templates/composition/README.md: 구도를 포즈와 통합했고 별도 구도 산출 경로를 폐기했다는 기록.
 - old/templates/expression과 old/templates/style의 제작 규칙: 원본·자르기·배열과 전이 시험 분리.
-- [유형별 검증과 정정 기록](../old/docs/planning/07-all-template-validation-findings.md): 과거 성공 주장을 정정한 내용과 실제 실패 항목.
+- [유형별 검증과 정정 기록](../../old/docs/planning/07-all-template-validation-findings.md): 과거 성공 주장을 정정한 내용과 실제 실패 항목.
 
 과거의 모든 실행 규칙을 그대로 복원하지 않습니다. 수동 파일 형식과 도구 동작은 새 구조로 바꾸되, 일관성에 필요한 기능은 아래처럼 이어갑니다.
 
@@ -80,4 +80,4 @@
 
 ## 캐릭터 경량화의 상세 기준
 
-항목별 유지·내부 보관·조건부 출력, 여섯 구역, 사용자 선택과 네 체크박스의 정확한 동작은 [캐릭터 문법과 출력 설정](09-character-guide-and-output-options.md)에 정리했습니다. 중복 제거를 이유로 체형 값이나 필수 관계를 임의로 삭제하지 않습니다.
+항목별 유지·내부 보관·조건부 출력, 여섯 구역, 사용자 선택과 네 체크박스의 정확한 동작은 [캐릭터 문법과 출력 설정](character-guide-and-output-options.md)에 정리했습니다. 중복 제거를 이유로 체형 값이나 필수 관계를 임의로 삭제하지 않습니다.

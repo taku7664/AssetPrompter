@@ -67,7 +67,7 @@ test('그룹 이동·순서 변경·비활성 상태를 저장하고 다시 연�
   await page.reload();
   await expect(page.getByRole('button', { name: 'blue_eyes 켜기', exact: true })).toBeVisible();
   await expect(page.getByRole('row').first()).toContainText('blue_eyes');
-  await page.screenshot({ path: 'test-results/editor-desktop.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/editor-desktop.png', fullPage: true });
 });
 
 test('드래그로 다른 그룹과 대상에 옮긴다', async ({ page }) => {
@@ -125,7 +125,7 @@ test('별칭 검색과 직접 추가를 사용하고 좁은 창에서도 조작�
   await expect(page.getByRole('row').filter({ hasText: '내 망토' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'test-results/editor-mobile.png', fullPage: true });
+  await page.screenshot({ path: '.cache/playwright/results/editor-mobile.png', fullPage: true });
 });
 
 test('자동 저장 요청 도중 되돌려도 마지막 편집 상태가 저장된다', async ({ page, request }) => {

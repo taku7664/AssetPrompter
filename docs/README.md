@@ -17,7 +17,7 @@
 
 첫 조합은 [사용자 체형 허용 범위](validation/scene-case-a/user-review.json)와 [검수](validation/scene-case-a/review.md)를 함께 보세요. [재시험](validation/scene-case-a/retry-review.md)에서도 상의 구조 변형과 사선 자세가 남았습니다. [참조 분리 후보](validation/costume-isolation/review.md)는 머리 장식이 남아 사용하지 않았습니다. 직접 가리기 방식은 사용자가 적절하지 않다고 판단해 제외했습니다. 실행하지 않았습니다.
 
-기능 검사 통과는 이미지 품질 합격을 뜻하지 않습니다. 최근 변경과 각 검사 범위는 [구현 기록](11-redesign-progress.md)에 보관합니다.
+기능 검사 통과는 이미지 품질 합격을 뜻하지 않습니다. 최근 변경과 각 검사 범위는 [구현 기록](development/redesign-progress.md)에 보관합니다.
 
 AssetPrompter는 캐릭터·의상·포즈·표정·스타일의 기준 자료를 제작하고 검수한 뒤, 선택한 기준을 조합해 반복 생성에서도 디자인을 유지하도록 돕습니다.
 
@@ -37,21 +37,21 @@ AssetPrompter는 캐릭터·의상·포즈·표정·스타일의 기준 자료�
 
 | 문서 | 담당 내용 |
 | --- | --- |
-| [제품 방향](01-product-direction.md) | 목적, 확정 사항, 제안과 미정 사항 |
-| [사용자 시나리오](02-user-scenarios.md) | 기준 제작부터 조합·반복 생성까지의 사용자 흐름 |
-| [화면과 UI](03-ui-layout.md) | 자산 작업실, 비교·검수, 조합 화면 |
-| [데이터와 조립](04-data-and-assembly.md) | 자산·버전·근거·제작 기록·검수·조합의 경계 |
-| [제출 예시](05-submission-examples.md) | 기준 정보 추출, 기준 제작, 최종 생성의 실제 제출문 예시 |
-| [구현 순서와 검증](06-implementation-and-validation.md) | 향후 작업 순서, 완료 기준, 회귀 검증 |
-| [캐릭터 문법과 출력 설정](09-character-guide-and-output-options.md) | 여섯 구역, 체크박스·툴팁, 값 상태, 출력 순서와 검증 사례 |
-| [캐릭터 사례 대조](10-character-case-audit.md) | 실제 기존 자료 확인, 경량 초안, 실행 연결과 검수의 한계 |
-| [재설계 구현 기록](11-redesign-progress.md) | 새 설계의 실제 구현·검증 범위와 남은 작업 |
-| [캐릭터 사용 흐름](12-character-user-workflow.md) | 원본 등록부터 제출·검수·판정·조립·재시도까지의 앱 조작 |
-| [의상 전용 문법과 디테일 시트](13-costume-guide-and-detail-sheet.md) | 구성품·관계·여섯 패널·제출·검수와 실제 시험 상태 |
-| [가중치 텍스트 가이드](14-weighted-text-guides.md) | 세 가이드의 원문·문법 검사·적용 대상·출력·버전 보존 |
-| [대상별 조합](15-scene-assembly.md) | 선택 버전·채택 판정 대조와 최종 장면 조립의 구현 범위 |
-| [구현 진행 기록](07-progress.md) | 이전 설계로 만든 기능과 실제 확인한 범위 |
-| [유형별 제작과 핵심 기능 대조](08-character-views-and-live-validation.md) | 기존 핵심 기능의 계승 위치와 유형별 제작·검수 규칙 |
+| [제품 방향](design/product-direction.md) | 목적, 확정 사항, 제안과 미정 사항 |
+| [사용자 시나리오](design/user-scenarios.md) | 기준 제작부터 조합·반복 생성까지의 사용자 흐름 |
+| [화면과 UI](design/ui-layout.md) | 자산 작업실, 비교·검수, 조합 화면 |
+| [데이터와 조립](design/data-and-assembly.md) | 자산·버전·근거·제작 기록·검수·조합의 경계 |
+| [제출 예시](guide/submission-examples.md) | 기준 정보 추출, 기준 제작, 최종 생성의 실제 제출문 예시 |
+| [구현 순서와 검증](development/implementation-and-validation.md) | 향후 작업 순서, 완료 기준, 회귀 검증 |
+| [캐릭터 문법과 출력 설정](design/character-guide-and-output-options.md) | 여섯 구역, 체크박스·툴팁, 값 상태, 출력 순서와 검증 사례 |
+| [캐릭터 사례 대조](development/character-case-audit.md) | 실제 기존 자료 확인, 경량 초안, 실행 연결과 검수의 한계 |
+| [재설계 구현 기록](development/redesign-progress.md) | 새 설계의 실제 구현·검증 범위와 남은 작업 |
+| [캐릭터 사용 흐름](guide/character-user-workflow.md) | 원본 등록부터 제출·검수·판정·조립·재시도까지의 앱 조작 |
+| [의상 전용 문법과 디테일 시트](design/costume-guide-and-detail-sheet.md) | 구성품·관계·여섯 패널·제출·검수와 실제 시험 상태 |
+| [가중치 텍스트 가이드](design/weighted-text-guides.md) | 세 가이드의 원문·문법 검사·적용 대상·출력·버전 보존 |
+| [대상별 조합](design/scene-assembly.md) | 선택 버전·채택 판정 대조와 최종 장면 조립의 구현 범위 |
+| [구현 진행 기록](development/progress.md) | 이전 설계로 만든 기능과 실제 확인한 범위 |
+| [유형별 제작과 핵심 기능 대조](design/character-views-and-live-validation.md) | 기존 핵심 기능의 계승 위치와 유형별 제작·검수 규칙 |
 
 ## 문서를 읽는 기준
 

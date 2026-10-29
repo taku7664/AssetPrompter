@@ -5,6 +5,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
+  outputDir: '.cache/playwright/results',
   use: {
     baseURL: 'http://127.0.0.1:4318',
     browserName: 'chromium',
