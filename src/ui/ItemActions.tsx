@@ -8,6 +8,7 @@ export function ItemActions({
   id,
   group,
   label,
+  caption,
   disabled,
   move,
   drop,
@@ -17,6 +18,7 @@ export function ItemActions({
   id: string;
   group: string;
   label: string;
+  caption?: string;
   disabled?: boolean;
   move: (direction: number) => void;
   drop: (id: string) => void;
@@ -25,6 +27,9 @@ export function ItemActions({
 }) {
   const [open, setOpen] = useState(false);
   const [over, setOver] = useState(false);
+  const [after, setAfter] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const item = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -39,14 +44,26 @@ export function ItemActions({
   }, [open]);
   return (
     <div
-      className={`item-actions ${over ? 'drop-over' : ''}`}
+      ref={item}
+      className={`item-actions ${over ? 'drop-over' : ''} ${after ? 'drop-after' : ''} ${dragging ? 'is-dragging' : ''}`}
       onDragOver={(e) => {
         if (!disabled && e.dataTransfer.types.includes(`application/x-ap-${group}`)) {
           e.preventDefault();
-          setOver(true);
+          if (!dragging) {
+            const source = document.querySelector('.item-actions.is-dragging');
+            setAfter(
+              !!source &&
+                !!(
+                  source.compareDocumentPosition(e.currentTarget) & Node.DOCUMENT_POSITION_FOLLOWING
+                ),
+            );
+            setOver(true);
+          }
         }
       }}
-      onDragLeave={() => setOver(false)}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
       onDrop={(e) => {
         setOver(false);
         const source = e.dataTransfer.getData(`application/x-ap-${group}`);
@@ -77,6 +94,13 @@ export function ItemActions({
           onDragStart={(e) => {
             e.dataTransfer.setData(`application/x-ap-${group}`, id);
             e.dataTransfer.effectAllowed = 'move';
+            const rect = item.current!.getBoundingClientRect();
+            e.dataTransfer.setDragImage(item.current!, e.clientX - rect.left, e.clientY - rect.top);
+            setDragging(true);
+          }}
+          onDragEnd={() => {
+            setDragging(false);
+            setOver(false);
           }}
           onKeyDown={(e) => {
             if (e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
@@ -85,9 +109,9 @@ export function ItemActions({
             }
           }}
         >
-          <GripVertical size={16} />
+          <GripVertical size={18} />
         </button>
-        <span className="item-action-label">{label}</span>
+        <span className="item-action-label">{caption ?? label}</span>
         <button
           ref={trigger}
           className="icon-button item-more"

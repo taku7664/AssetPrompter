@@ -632,6 +632,7 @@ export function CharacterWorkspace() {
                   id={v}
                   group="views"
                   label={viewLabels[v]}
+                  caption={`${i + 1} · ${viewLabels[v]}`}
                   disabled={busy}
                   move={(direction) =>
                     change((n) => {
@@ -664,11 +665,7 @@ export function CharacterWorkspace() {
                         }),
                     },
                   ]}
-                >
-                  <span>
-                    {i + 1} · {viewLabels[v]}
-                  </span>
-                </ItemActions>
+                />
               ))}
             </div>
             <div className="character-two">
