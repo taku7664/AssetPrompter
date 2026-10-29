@@ -69,7 +69,7 @@ export function ItemActions({
     >
       <div className="item-action-bar">
         <button
-          className="item-grip"
+          className="icon-button item-grip"
           draggable={!disabled}
           disabled={disabled}
           aria-label={`${label} 순서 이동`}
@@ -90,6 +90,7 @@ export function ItemActions({
         <span className="item-action-label">{label}</span>
         <button
           ref={trigger}
+          className="icon-button item-more"
           disabled={disabled}
           aria-label={`${label} 메뉴`}
           aria-haspopup="menu"

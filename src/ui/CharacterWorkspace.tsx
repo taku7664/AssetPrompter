@@ -668,17 +668,6 @@ export function CharacterWorkspace() {
                   <span>
                     {i + 1} · {viewLabels[v]}
                   </span>
-                  <button
-                    aria-label={`${viewLabels[v]} 앞으로`}
-                    disabled={i === 0}
-                    onClick={() =>
-                      change((n) => {
-                        [n.views[i - 1], n.views[i]] = [n.views[i], n.views[i - 1]];
-                      })
-                    }
-                  >
-                    <ArrowLeft size={12} />
-                  </button>
                 </ItemActions>
               ))}
             </div>
