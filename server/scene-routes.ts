@@ -21,6 +21,11 @@ export function sceneRoutes(
   const files = (ids: string[]) => new Set(ids.filter((id) => images?.path(id)));
   const available = (scene: Scene) => {
     const ids: string[] = [];
+    if (scene.editBranch)
+      ids.push(
+        scene.editBranch.candidateFileId,
+        ...scene.editBranch.references.map((r) => r.fileId),
+      );
     for (const pick of scene.originalAssets ?? []) {
       const refs =
         pick.kind === 'character'
@@ -179,6 +184,17 @@ export function sceneRoutes(
         return;
       }
       res.json(store.reviews(id(req)));
+    }),
+  );
+  router.post(
+    '/scene-runs/:id/branch',
+    safe((req, res) => {
+      const { candidateFileId } = z
+        .object({ candidateFileId: z.string() })
+        .strict()
+        .parse(req.body);
+      if (!images?.path(candidateFileId)) throw new Error('선택 이미지 파일을 찾지 못했습니다.');
+      res.json(store.branch(id(req), candidateFileId));
     }),
   );
   router.post(

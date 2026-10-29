@@ -104,7 +104,7 @@ export class SceneStore {
       revision,
       snapshot: saved.draft,
       preparedAt: new Date().toISOString(),
-      compilerVersion: 'scene-4',
+      compilerVersion: saved.draft.editBranch ? 'scene-edit-1' : 'scene-4',
       prompt: output.prompt,
       promptSha256: createHash('sha256').update(output.prompt).digest('hex'),
       images: output.images,
@@ -184,6 +184,29 @@ export class SceneStore {
         ? { reviewFollowups: [...(run.snapshot.reviewFollowups ?? []), ...followups] }
         : {}),
     };
+  }
+  /** 선택한 결과만 편집 출발점으로 지정합니다. 원래 제출·판정은 수정하지 않습니다. */
+  branch(id: string, candidateFileId: string) {
+    const run = this.run(id);
+    if (
+      !run?.submission ||
+      run.outcome?.status !== 'images' ||
+      !run.outcome.fileIds.includes(candidateFileId)
+    )
+      throw new Error('해당 제출의 결과 이미지를 선택하세요.');
+    return sceneSchema.parse({
+      schemaVersion: 1,
+      id: randomUUID(),
+      name: `${run.snapshot.name} · 결과 편집`,
+      goal: '',
+      subjects: run.snapshot.subjects,
+      assets: [],
+      guides: [],
+      relations: [],
+      basedOn: { sceneId: run.sceneId, revision: run.revision },
+      retryOf: id,
+      editBranch: { runId: id, candidateFileId, preserve: '', confirmed: false, references: [] },
+    });
   }
   reviews(id: string): SavedSceneReview[] {
     return this.db

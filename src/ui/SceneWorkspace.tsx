@@ -11,6 +11,7 @@ import { SceneChanges } from './SceneChanges.tsx';
 import { SceneFollowups } from './SceneFollowups.tsx';
 import { SceneOriginals } from './SceneOriginals.tsx';
 import { SceneRunDialog } from './SceneRunDialog.tsx';
+import { SceneEditBranch } from './SceneEditBranch.tsx';
 import './costume-workspace.css';
 import './scene-workspace.css';
 
@@ -275,216 +276,233 @@ export function SceneWorkspace() {
         )}
         <div className="scene-layout">
           <main>
-            <section className="costume-card">
-              <h2>1. 장면과 대상</h2>
-              <label>
-                조합 방식
-                <select
-                  aria-label="조합 방식"
-                  value={draft.mode ?? 'accepted'}
-                  onChange={(e) => {
-                    const mode = e.target.value as NonNullable<Scene['mode']>;
-                    if (
-                      (draft.assets.length ||
-                        draft.originalAssets?.length ||
-                        draft.changes?.length) &&
-                      !confirm(
-                        '조합 방식을 바꾸면 현재 자산 선택·이번 변경·첨부 순서를 비웁니다. 원본 자료와 가이드는 유지합니다. 계속할까요?',
-                      )
-                    )
-                      return;
+            {draft.editBranch ? (
+              <>
+                <SceneEditBranch draft={draft} change={change} onBusy={setBusy} />
+                <SceneFollowups
+                  items={draft.reviewFollowups ?? []}
+                  change={(items) =>
                     change((n) => {
-                      n.mode = mode;
-                      n.assets = [];
-                      n.originalAssets = [];
-                      n.changes = [];
-                      delete n.imageOrder;
-                    });
-                  }}
-                >
-                  <option value="accepted">채택한 기준 조합</option>
-                  <option value="original_trial">원본만 사용하는 시험</option>
-                </select>
-              </label>
-              {draft.mode === 'original_trial' && (
-                <p className="guide-notice">
-                  원본 시험입니다. 기준 제작·검수 완료나 결과 채택을 뜻하지 않습니다.
-                </p>
-              )}
-              <label>
-                장면 이름
-                <input
-                  aria-label="장면 이름"
-                  value={draft.name}
-                  onChange={(e) =>
-                    change((n) => {
-                      n.name = e.target.value;
+                      n.reviewFollowups = items;
+                      n.editBranch!.confirmed = false;
                     })
                   }
                 />
-              </label>
-              <label>
-                이번 생성 목표
-                <textarea
-                  aria-label="이번 생성 목표"
-                  value={draft.goal}
-                  onChange={(e) =>
-                    change((n) => {
-                      n.goal = e.target.value;
-                    })
-                  }
-                  placeholder="누가 어디에서 무엇을 하는 장면인지 적으세요."
-                />
-              </label>
-              {draft.subjects.map((s, i) => (
-                <div className="costume-row" key={s.id}>
+              </>
+            ) : (
+              <>
+                <section className="costume-card">
+                  <h2>1. 장면과 대상</h2>
                   <label>
-                    대상 {i + 1}
+                    조합 방식
+                    <select
+                      aria-label="조합 방식"
+                      value={draft.mode ?? 'accepted'}
+                      onChange={(e) => {
+                        const mode = e.target.value as NonNullable<Scene['mode']>;
+                        if (
+                          (draft.assets.length ||
+                            draft.originalAssets?.length ||
+                            draft.changes?.length) &&
+                          !confirm(
+                            '조합 방식을 바꾸면 현재 자산 선택·이번 변경·첨부 순서를 비웁니다. 원본 자료와 가이드는 유지합니다. 계속할까요?',
+                          )
+                        )
+                          return;
+                        change((n) => {
+                          n.mode = mode;
+                          n.assets = [];
+                          n.originalAssets = [];
+                          n.changes = [];
+                          delete n.imageOrder;
+                        });
+                      }}
+                    >
+                      <option value="accepted">채택한 기준 조합</option>
+                      <option value="original_trial">원본만 사용하는 시험</option>
+                    </select>
+                  </label>
+                  {draft.mode === 'original_trial' && (
+                    <p className="guide-notice">
+                      원본 시험입니다. 기준 제작·검수 완료나 결과 채택을 뜻하지 않습니다.
+                    </p>
+                  )}
+                  <label>
+                    장면 이름
                     <input
-                      aria-label={`대상 ${i + 1} 이름`}
-                      value={s.name}
+                      aria-label="장면 이름"
+                      value={draft.name}
                       onChange={(e) =>
                         change((n) => {
-                          n.subjects[i].name = e.target.value;
-                          n.originalAssets?.forEach((a) => {
-                            if (a.subjectId === s.id) a.confirmedOriginals = false;
-                          });
-                          n.guides.forEach((g) => {
-                            if (g.subjectIds.includes(s.id) || g.sceneWide) g.reviewed = false;
-                          });
+                          n.name = e.target.value;
                         })
                       }
                     />
                   </label>
-                  <button
-                    onClick={() => {
-                      if (
-                        draft.assets.some((a) => a.subjectId === s.id) ||
-                        draft.originalAssets?.some((a) => a.subjectId === s.id) ||
-                        draft.guides.some((g) => g.subjectIds.includes(s.id)) ||
-                        draft.relations.some((r) => r.subjectId === s.id || r.targetId === s.id)
-                      ) {
-                        setError(
-                          '이 대상에 연결된 기준·가이드·관계를 먼저 제거하거나 다른 대상으로 바꾸세요.',
-                        );
-                        return;
+                  <label>
+                    이번 생성 목표
+                    <textarea
+                      aria-label="이번 생성 목표"
+                      value={draft.goal}
+                      onChange={(e) =>
+                        change((n) => {
+                          n.goal = e.target.value;
+                        })
                       }
-                      change((n) => {
-                        n.subjects.splice(i, 1);
-                        n.guides.forEach((g) => {
-                          if (g.sceneWide) g.reviewed = false;
-                        });
-                      });
-                    }}
-                  >
-                    대상 제거
-                  </button>
-                </div>
-              ))}
-              <button
-                onClick={() =>
-                  change((n) => {
-                    n.subjects.push({
-                      id: crypto.randomUUID(),
-                      name: `인물 ${n.subjects.length + 1}`,
-                    });
-                    n.guides.forEach((g) => {
-                      if (g.sceneWide) g.reviewed = false;
-                    });
-                  })
-                }
-              >
-                대상 추가
-              </button>
-            </section>
-            {draft.mode === 'original_trial' && (
-              <SceneOriginals draft={draft} sources={sources} change={change} />
-            )}
-            <SceneSelection draft={draft} sources={sources} change={change} />
-            <section className="costume-card">
-              <h2>4. 대상 간 관계</h2>
-              <p className="costume-hint">좌우는 각 인물 자신의 신체를 기준으로 적으세요.</p>
-              {draft.relations.map((r, i) => (
-                <fieldset key={r.id}>
-                  <legend>관계 {i + 1}</legend>
-                  {(['subjectId', 'targetId'] as const).map((key) => (
-                    <label key={key}>
-                      {key === 'subjectId' ? '주체' : '상대'}
-                      <select
-                        aria-label={`관계 ${i + 1} ${key === 'subjectId' ? '주체' : '상대'}`}
-                        value={r[key]}
-                        onChange={(e) =>
+                      placeholder="누가 어디에서 무엇을 하는 장면인지 적으세요."
+                    />
+                  </label>
+                  {draft.subjects.map((s, i) => (
+                    <div className="costume-row" key={s.id}>
+                      <label>
+                        대상 {i + 1}
+                        <input
+                          aria-label={`대상 ${i + 1} 이름`}
+                          value={s.name}
+                          onChange={(e) =>
+                            change((n) => {
+                              n.subjects[i].name = e.target.value;
+                              n.originalAssets?.forEach((a) => {
+                                if (a.subjectId === s.id) a.confirmedOriginals = false;
+                              });
+                              n.guides.forEach((g) => {
+                                if (g.subjectIds.includes(s.id) || g.sceneWide) g.reviewed = false;
+                              });
+                            })
+                          }
+                        />
+                      </label>
+                      <button
+                        onClick={() => {
+                          if (
+                            draft.assets.some((a) => a.subjectId === s.id) ||
+                            draft.originalAssets?.some((a) => a.subjectId === s.id) ||
+                            draft.guides.some((g) => g.subjectIds.includes(s.id)) ||
+                            draft.relations.some((r) => r.subjectId === s.id || r.targetId === s.id)
+                          ) {
+                            setError(
+                              '이 대상에 연결된 기준·가이드·관계를 먼저 제거하거나 다른 대상으로 바꾸세요.',
+                            );
+                            return;
+                          }
                           change((n) => {
-                            n.relations[i][key] = e.target.value;
-                          })
-                        }
+                            n.subjects.splice(i, 1);
+                            n.guides.forEach((g) => {
+                              if (g.sceneWide) g.reviewed = false;
+                            });
+                          });
+                        }}
                       >
-                        {draft.subjects.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                  {(
-                    [
-                      ['subjectPart', '주체의 부위'],
-                      ['targetPart', '상대의 부위'],
-                      ['action', '행동'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <label key={key}>
-                      {label}
-                      <input
-                        aria-label={`관계 ${i + 1} ${label}`}
-                        value={r[key]}
-                        onChange={(e) =>
-                          change((n) => {
-                            n.relations[i][key] = e.target.value;
-                          })
-                        }
-                      />
-                    </label>
+                        대상 제거
+                      </button>
+                    </div>
                   ))}
                   <button
                     onClick={() =>
                       change((n) => {
-                        n.relations.splice(i, 1);
+                        n.subjects.push({
+                          id: crypto.randomUUID(),
+                          name: `인물 ${n.subjects.length + 1}`,
+                        });
+                        n.guides.forEach((g) => {
+                          if (g.sceneWide) g.reviewed = false;
+                        });
                       })
                     }
                   >
-                    관계 제거
+                    대상 추가
                   </button>
-                </fieldset>
-              ))}
-              <button
-                disabled={!draft.subjects.length}
-                onClick={() =>
-                  change((n) =>
-                    n.relations.push({
-                      id: crypto.randomUUID(),
-                      subjectId: n.subjects[0].id,
-                      targetId: n.subjects[1]?.id ?? n.subjects[0].id,
-                      subjectPart: '',
-                      targetPart: '',
-                      action: '',
-                    }),
-                  )
-                }
-              >
-                관계 추가
-              </button>
-            </section>
-            <SceneChanges draft={draft} sources={sources} change={change} />
-            <SceneFollowups
-              items={draft.reviewFollowups ?? []}
-              change={(items) =>
-                change((n) => {
-                  n.reviewFollowups = items;
-                })
-              }
-            />
+                </section>
+                {draft.mode === 'original_trial' && (
+                  <SceneOriginals draft={draft} sources={sources} change={change} />
+                )}
+                <SceneSelection draft={draft} sources={sources} change={change} />
+                <section className="costume-card">
+                  <h2>4. 대상 간 관계</h2>
+                  <p className="costume-hint">좌우는 각 인물 자신의 신체를 기준으로 적으세요.</p>
+                  {draft.relations.map((r, i) => (
+                    <fieldset key={r.id}>
+                      <legend>관계 {i + 1}</legend>
+                      {(['subjectId', 'targetId'] as const).map((key) => (
+                        <label key={key}>
+                          {key === 'subjectId' ? '주체' : '상대'}
+                          <select
+                            aria-label={`관계 ${i + 1} ${key === 'subjectId' ? '주체' : '상대'}`}
+                            value={r[key]}
+                            onChange={(e) =>
+                              change((n) => {
+                                n.relations[i][key] = e.target.value;
+                              })
+                            }
+                          >
+                            {draft.subjects.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                      {(
+                        [
+                          ['subjectPart', '주체의 부위'],
+                          ['targetPart', '상대의 부위'],
+                          ['action', '행동'],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <label key={key}>
+                          {label}
+                          <input
+                            aria-label={`관계 ${i + 1} ${label}`}
+                            value={r[key]}
+                            onChange={(e) =>
+                              change((n) => {
+                                n.relations[i][key] = e.target.value;
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                      <button
+                        onClick={() =>
+                          change((n) => {
+                            n.relations.splice(i, 1);
+                          })
+                        }
+                      >
+                        관계 제거
+                      </button>
+                    </fieldset>
+                  ))}
+                  <button
+                    disabled={!draft.subjects.length}
+                    onClick={() =>
+                      change((n) =>
+                        n.relations.push({
+                          id: crypto.randomUUID(),
+                          subjectId: n.subjects[0].id,
+                          targetId: n.subjects[1]?.id ?? n.subjects[0].id,
+                          subjectPart: '',
+                          targetPart: '',
+                          action: '',
+                        }),
+                      )
+                    }
+                  >
+                    관계 추가
+                  </button>
+                </section>
+                <SceneChanges draft={draft} sources={sources} change={change} />
+                <SceneFollowups
+                  items={draft.reviewFollowups ?? []}
+                  change={(items) =>
+                    change((n) => {
+                      n.reviewFollowups = items;
+                    })
+                  }
+                />
+              </>
+            )}
           </main>
           <aside className="workspace-preview" aria-label="장면 제출 확인과 이력" tabIndex={0}>
             <section className="costume-card">
@@ -602,7 +620,9 @@ export function SceneWorkspace() {
             setRuns([]);
             setSelectedRun(null);
             setMessage(
-              '준비 당시 조합으로 재시도를 시작했습니다. 변경을 확인하고 새 작업으로 저장하세요.',
+              next.editBranch
+                ? '선택한 출발 이미지에서 편집합니다. 변경·유지 조건을 확인하고 새 작업으로 저장하세요.'
+                : '준비 당시 조합으로 재시도를 시작했습니다. 변경을 확인하고 새 작업으로 저장하세요.',
             );
           }}
         />

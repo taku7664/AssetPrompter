@@ -80,6 +80,26 @@ export const sceneSchema = z
       .optional(),
     basedOn: z.object({ sceneId: id, revision }).strict().optional(),
     retryOf: id.optional(),
+    editBranch: z
+      .object({
+        runId: id,
+        candidateFileId: z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/),
+        preserve: z.string().max(10000),
+        confirmed: z.boolean(),
+        references: z
+          .array(
+            z
+              .object({
+                fileId: z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/),
+                role: z.string().max(5000),
+                ignore: z.string().max(5000),
+              })
+              .strict(),
+          )
+          .max(20),
+      })
+      .strict()
+      .optional(),
     maxCharacters: z.number().int().positive().optional(),
     id,
     name: text,

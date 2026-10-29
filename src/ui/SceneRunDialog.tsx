@@ -287,6 +287,30 @@ export function SceneRunDialog({
                 {record.outcome.status === 'images' ? (
                   <>
                     <ImageList label="결과 후보" files={record.outcome.fileIds} />
+                    {record.outcome.fileIds.map((file, index) => (
+                      <button
+                        key={file}
+                        disabled={busy || reviewBusy || reviewDirty}
+                        onClick={async () => {
+                          setBusy(true);
+                          setError('');
+                          try {
+                            onRetry(
+                              await request<Scene>(`/scene-runs/${record.id}/branch`, {
+                                method: 'POST',
+                                body: JSON.stringify({ candidateFileId: file }),
+                              }),
+                            );
+                          } catch (e) {
+                            setError((e as Error).message);
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        결과 후보 {index + 1}에서 계속
+                      </button>
+                    ))}
                     <p>{record.outcome.note}</p>
                   </>
                 ) : (

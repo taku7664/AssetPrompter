@@ -1,4 +1,6 @@
 import { resolveSceneSelection } from './scene-selection.ts';
+import { sceneSchema } from '../src/core/scene.ts';
+import { compileSceneEdit } from './scene-edit.ts';
 import { compileCharacter } from '../src/core/character.ts';
 import { compileCostume } from '../src/core/costume.ts';
 import { weightMeaning } from '../src/core/weighted-guide.ts';
@@ -23,6 +25,15 @@ export function compileScene(
   availableFiles: ReadonlySet<string>,
   maxCharacters?: number,
 ) {
+  const parsed = sceneSchema.parse(input);
+  if (parsed.editBranch)
+    return compileSceneEdit(
+      parsed,
+      stores.scenes?.run(parsed.editBranch.runId),
+      availableFiles,
+      maxCharacters,
+      stores.scenes,
+    );
   const selected = resolveSceneSelection(input, stores, availableFiles);
   const errors = [...selected.errors];
   const report: SceneReport[] = [];
