@@ -41,4 +41,4 @@ npm ci
 
 기준 이미지 영역에는 PNG·JPEG·WebP 파일을 끌어 놓거나 복사한 이미지를 Ctrl+V로 붙여넣으세요. 입력란에서는 원래 텍스트 복사·붙여넣기가 동작합니다. 캐릭터·의상·가이드·장면 작업실은 Ctrl+S로 저장하고, 제출문을 확인한 뒤 **제출문 복사**를 누릅니다. 내용을 바꾸면 다시 검사하기 전까지 이전 제출문을 복사할 수 없습니다.
 
-[사용성 점검 결과](docs/validation/usability-20261030/review.md)
+[사용성 점검 결과](docs/validation/usability-20261030/review.md) · [UI 폴리싱과 사용성 평가](docs/validation/polish-20261030/review.md)

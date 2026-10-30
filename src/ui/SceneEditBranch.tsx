@@ -71,18 +71,6 @@ export function SceneEditBranch({
         </p>
       </details>
       <label>
-        장면 이름
-        <input
-          aria-label="장면 이름"
-          value={draft.name}
-          onChange={(e) =>
-            change((n) => {
-              n.name = e.target.value;
-            })
-          }
-        />
-      </label>
-      <label>
         이번에 바꿀 내용
         <textarea
           aria-label="이번에 바꿀 내용"

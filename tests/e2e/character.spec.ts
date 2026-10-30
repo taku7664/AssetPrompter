@@ -42,10 +42,10 @@ test('캐릭터 이미지·설정·도움말·저장·다시 열기와 이전 �
     .getByLabel('선택한 ‘핵심 유지’ 조건을 입력 끝에 한 번 더 표시', { exact: true })
     .check();
   await expect(page.getByLabel('캐릭터 제출문')).toContainText('[핵심 유지 재확인]');
-  await page.getByRole('button', { name: '캐릭터 되돌리기', exact: true }).click();
+  await page.getByRole('button', { name: '되돌리기', exact: true }).click();
   await expect(page.getByLabel('캐릭터 제출문')).not.toContainText('[핵심 유지 재확인]');
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   await page.reload();
   await page.getByRole('button', { name: '열기', exact: true }).click();
   await page
@@ -57,7 +57,10 @@ test('캐릭터 이미지·설정·도움말·저장·다시 열기와 이전 �
   );
   await expect(page.getByLabel('값', { exact: true })).toHaveValue('작은 점 하나');
   await expect(page.getByRole('button', { name: '제출문 복사', exact: true })).toBeEnabled();
-  await page.screenshot({ path: '.cache/playwright/results/character-workspace.png', fullPage: true });
+  await page.screenshot({
+    path: '.cache/playwright/results/character-workspace.png',
+    fullPage: true,
+  });
   await page.getByRole('link', { name: '기존 태그 작업실' }).click();
   await expect(page.getByRole('heading', { name: '태그 편집', exact: true })).toBeVisible();
 });
@@ -119,7 +122,7 @@ test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한
   await expect(page.getByLabel('캐릭터 제출문')).toContainText('미확정: 뒤쪽이 보이지 않음');
   await page.getByLabel('내가 채택한 추정값을 생성 입력에 포함', { exact: true }).check();
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   const works = await (await request.get('/api/characters')).json();
   const work = works.find((w: { name: string }) => w.name === name);
   const saved = await (await request.get(`/api/characters/${work.id}`)).json();
@@ -144,12 +147,12 @@ test('과거 저장 버전을 사본으로 이어가며 최신 버전은 유지�
   await page.getByLabel('작업 이름', { exact: true }).fill(name);
   await page.getByLabel('이번 제작의 기준복').fill('첫 복장');
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('버전 1 저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('버전 1 저장됨');
   await page.getByLabel('이번 제작의 기준복').fill('둘째 복장');
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('버전 2 저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('버전 2 저장됨');
   await page.getByRole('button', { name: '열기', exact: true }).click();
-  const card = page.locator('.character-version-card').filter({ hasText: name });
+  const card = page.locator('.work-card').filter({ hasText: name });
   await card.getByRole('button', { name: '저장 버전 보기', exact: true }).click();
   await card.getByRole('button', { name: '버전 1 열기', exact: true }).click();
   await expect(page.getByLabel('이번 제작의 기준복')).toHaveValue('첫 복장');
@@ -157,7 +160,7 @@ test('과거 저장 버전을 사본으로 이어가며 최신 버전은 유지�
   await page.getByLabel('이번 제작의 기준복').fill('분기 복장');
   await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: '사본 저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('버전 1 저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('버전 1 저장됨');
   const works = await (await request.get('/api/characters')).json();
   const original = works.find((w: { name: string }) => w.name === name);
   const branch = works.find((w: { name: string }) => w.name === name + ' 사본');

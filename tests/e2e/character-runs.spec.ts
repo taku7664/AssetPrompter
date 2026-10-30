@@ -11,7 +11,7 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await page.getByLabel('이번 제작의 기준복').fill('검사용 기준복');
   await expect(page.getByRole('button', { name: '제출문 복사', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   await page.getByRole('button', { name: '제출·결과 기록', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '제출과 결과 기록' });
   await dialog.getByRole('button', { name: '현재 저장 버전으로 제출 준비' }).click();
@@ -134,11 +134,20 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await dialog
     .getByRole('heading', { name: '원본·후보 비교', exact: true })
     .scrollIntoViewIfNeeded();
-  await page.screenshot({ path: '.cache/playwright/results/character-comparison.png', fullPage: true });
-  await page.screenshot({ path: '.cache/playwright/results/character-run-record.png', fullPage: true });
+  await page.screenshot({
+    path: '.cache/playwright/results/character-comparison.png',
+    fullPage: true,
+  });
+  await page.screenshot({
+    path: '.cache/playwright/results/character-run-record.png',
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.screenshot({ path: '.cache/playwright/results/character-run-mobile.png', fullPage: true });
+  await page.screenshot({
+    path: '.cache/playwright/results/character-run-mobile.png',
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await dialog.getByRole('button', { name: '닫기', exact: true }).click();
   await page.reload();

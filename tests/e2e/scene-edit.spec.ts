@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdir } from 'node:fs/promises';
+import { openWorkById } from './helpers.ts';
 
 test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 연결한다', async ({ page, request }) => {
   const upload = async (path: string) =>
@@ -47,7 +48,7 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
   });
   expect(invalid.status()).toBe(400);
   await page.goto('/scene');
-  await page.getByLabel('저장한 장면 열기').selectOption(id);
+  await openWorkById(page, id);
   await page.locator('summary').filter({ hasText: /^v1 ·/ }).click();
   await page.getByRole('button', { name: '실제 제출·결과 기록 열기' }).click();
   await page.getByRole('button', { name: '결과 후보 1에서 계속' }).click();
@@ -76,12 +77,11 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
   const works = await (await request.get('/api/scenes')).json();
   const childId = works.find((w: { name: string }) => w.name === name).id;
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption(childId);
+  await openWorkById(page, childId);
   await expect(page.getByLabel('유지할 내용', { exact: true })).toHaveValue(
     '가슴 외곽·허리 대비 유지\n얼굴 유지\n의상 유지',
   );
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
-  await expect(page.getByRole('status').first()).toContainText('제출문을 확인했습니다');
+  await expect(page.getByLabel('조합 제출문')).not.toBeEmpty();
   const prepared = page.waitForResponse(
     (response) =>
       response.url().endsWith(`/api/scenes/${childId}/runs`) &&
@@ -126,7 +126,7 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
     data: { status: 'images', fileIds: [candidate.fileId], note: '비교 화면 검사 자료' },
   });
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption(childId);
+  await openWorkById(page, childId);
   await page.locator('summary').filter({ hasText: /^v1 ·/ }).click();
   await page.getByRole('button', { name: '실제 제출·결과 기록 열기' }).click();
   const panel = page.getByRole('region', { name: '장면 항목별 검수' });

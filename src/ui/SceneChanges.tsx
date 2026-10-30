@@ -257,7 +257,7 @@ export function SceneChanges({
   const changes = draft.changes ?? [];
   return (
     <section className="costume-card">
-      <h2>이번 작업에서 바꿀 조건</h2>
+      <h2>5. 이번 작업에서 바꿀 조건</h2>
       <p className="costume-hint">
         원래 기준 자료는 그대로 둡니다. 변경은 이번 장면에만 적용하며 참조 이미지의 같은 특징보다
         우선하도록 요청합니다. 실제 이미지가 그대로 따르는지는 결과를 검수해야 합니다.

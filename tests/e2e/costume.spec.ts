@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+import { openWork } from './helpers.ts';
 
 test('의상 원본·여섯 패널을 저장하고 재열어 제출문과 충돌을 확인한다', async ({ page }) => {
   await page.goto('/costume');
@@ -34,27 +35,27 @@ test('의상 원본·여섯 패널을 저장하고 재열어 제출문과 충돌
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status').first()).toContainText('버전 1 저장됨');
   await page.reload();
-  await page.getByLabel('저장한 의상 열기').selectOption({ label: `${name} · v1` });
+  await openWork(page, name);
   await expect(page.getByLabel('의상 이름', { exact: true })).toHaveValue(name);
   await expect(page.getByLabel('총개수')).toHaveValue('2');
   await expect(page.getByLabel('유지할 구조·디자인', { exact: true })).toHaveValue(
     '앞섶을 겹쳐 여미고 새 트임을 만들지 않음',
   );
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByLabel('의상 제출문')).toContainText('외투: 총 2개');
   await expect(page.getByLabel('의상 제출문')).toContainText(
     '구조·디자인 유지: 앞섶을 겹쳐 여미고 새 트임을 만들지 않음',
   );
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '제출문 내려받기' })).toBeEnabled();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: '요청문 내려받기' }).click();
-  expect((await download).suggestedFilename()).toBe('의상-제작-요청.txt');
+  await page.getByRole('button', { name: '제출문 내려받기' }).click();
+  expect((await download).suggestedFilename()).toBe('의상-제출문.txt');
   await page.getByLabel('총개수').fill('3');
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeDisabled();
-  await page.getByRole('button', { name: '의상 되돌리기' }).click();
+  await expect(page.getByLabel('의상 제출문')).toContainText('외투: 총 3개');
+  await page.getByRole('button', { name: '되돌리기' }).click();
   await expect(page.getByLabel('총개수')).toHaveValue('2');
-  const selected = await page.getByLabel('저장한 의상 열기').locator('option').allTextContents();
-  expect(selected.join()).toContain(name);
+  await page.getByRole('button', { name: '열기', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText(name, { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   await mkdir('docs/validation/costume-workflow', { recursive: true });
   await page.screenshot({ path: 'docs/validation/costume-workflow/desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -67,7 +68,8 @@ test('의상 원본·여섯 패널을 저장하고 재열어 제출문과 충돌
     data: { revision: saved.revision, draft: { ...saved.draft, name: `${name} 다른 창` } },
   });
   expect(concurrent.status()).toBe(201);
+  await page.getByLabel('총개수').fill('4');
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('다른 창에서 저장');
-  await expect(page.getByLabel('총개수')).toHaveValue('2');
+  await expect(page.locator('.costume-error')).toContainText('다른 창에서 저장');
+  await expect(page.getByLabel('총개수')).toHaveValue('4');
 });

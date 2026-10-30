@@ -2,7 +2,12 @@ import { useState } from 'react';
 import type { Scene } from '../core/scene.ts';
 import type { SceneSources } from '../core/scene-sources.ts';
 
-type Props = { draft: Scene; sources: SceneSources; change: (edit: (next: Scene) => void) => void };
+type Props = {
+  draft: Scene;
+  sources: SceneSources;
+  change: (edit: (next: Scene) => void) => void;
+  onRefresh?: () => void;
+};
 const kinds = {
   character: '캐릭터',
   costume: '의상',
@@ -14,7 +19,7 @@ const searchable = (value: string) =>
   value.normalize('NFKC').toLocaleLowerCase().replace(/\s+/g, '');
 
 /** 저장된 기준을 대상에 배치하고 가이드의 원래 대상과 새 적용 범위를 함께 확인합니다. */
-export function SceneSelection({ draft, sources, change }: Props) {
+export function SceneSelection({ draft, sources, change, onRefresh }: Props) {
   const [query, setQuery] = useState('');
   const [subject, setSubject] = useState('');
   const matches = (...values: string[]) => searchable(values.join(' ')).includes(searchable(query));
@@ -31,6 +36,7 @@ export function SceneSelection({ draft, sources, change }: Props) {
             : '채택한 캐릭터·의상만 기준으로 선택합니다.'}{' '}
           가이드는 원문을 읽고 적용 범위를 확인하세요.
         </p>
+        {onRefresh && <button onClick={onRefresh}>자료 새로고침</button>}
         <label>
           자료 검색
           <input

@@ -71,7 +71,7 @@ test('수치 가이드를 등록하고 값 변경 후 재작도를 안내한다'
   await page.getByLabel('생성 요청에 가이드 첨부', { exact: true }).check();
   await expect(page.getByRole('button', { name: '제출문 복사', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   const saved = await (await request.get(`/api/characters/${draft.character.id}`)).json();
   const guide = saved.draft.character.images.find(
     (i: { id: string }) => i.id === saved.draft.guide.imageId,

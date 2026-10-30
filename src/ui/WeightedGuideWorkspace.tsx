@@ -2,7 +2,9 @@ import { CopyPromptButton } from './CopyPromptButton.tsx';
 import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useSaveShortcut } from './useSaveShortcut.ts';
 import { useEffect, useRef, useState } from 'react';
-import { Save, Undo2 } from 'lucide-react';
+import { WorkspaceToolbar, saveState } from './WorkspaceToolbar.tsx';
+import { WorkPicker } from './WorkPicker.tsx';
+import { usePreview } from './usePreview.ts';
 import {
   compileWeightedGuide,
   inspectWeights,
@@ -14,7 +16,7 @@ import './weighted-guide.css';
 
 const labels = { pose_composition: '포즈·구도', style: '스타일', expression: '표정' };
 type Saved = { draft: WeightedGuide; revision: number; latestRevision?: number };
-type Work = { id: string; name: string; kind: WeightedGuide['kind']; revision: number };
+type Preview = ReturnType<typeof compileWeightedGuide>;
 function fresh(): WeightedGuide {
   return {
     schemaVersion: 1,
@@ -39,32 +41,22 @@ export function WeightedGuideWorkspace() {
   const [latest, setLatest] = useState(0);
   const [savedText, setSavedText] = useState(() => JSON.stringify(draft));
   const [past, setPast] = useState<WeightedGuide[]>([]);
-  const [works, setWorks] = useState<Work[]>([]);
-  const [versions, setVersions] = useState<Work[]>([]);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [limit, setLimit] = useState('');
-  const [preview, setPreview] = useState<ReturnType<typeof compileWeightedGuide> | null>(null);
-  const [previewKey, setPreviewKey] = useState('');
   const editor = useRef<HTMLTextAreaElement>(null);
   const dirty = savedText !== JSON.stringify(draft);
   const historical = revision > 0 && revision < latest;
-  const current = previewKey === JSON.stringify([draft, limit]);
   const analysis = inspectWeights(draft.text);
-  useEffect(() => {
-    let cancelled = false;
-    void request<Work[]>('/guides')
-      .then((items) => {
-        if (!cancelled) setWorks(items);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { preview, current } = usePreview<Preview>({
+    path: '/guide-preview',
+    key: JSON.stringify([draft, limit]),
+    body: () => ({ draft, ...(limit ? { maxCharacters: Number(limit) } : {}) }),
+    fallback: (text) =>
+      ({ ok: false, errors: [text], prompt: '', characters: 0, bytes: 0 }) as unknown as Preview,
+  });
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -98,18 +90,16 @@ export function WeightedGuideWorkspace() {
     setLatest(value.latestRevision ?? value.revision);
     setSavedText(JSON.stringify(value.draft));
     setPast([]);
-    setPreview(null);
   };
   const open = (id: string, version?: number) => {
     if (dirty && !confirm('저장하지 않은 변경을 버리고 가이드를 열까요?')) return;
+    setOpening(false);
     void run(async () => {
-      const [value, list] = await Promise.all([
-        request<Saved>(`/guides/${encodeURIComponent(id)}${version ? `?revision=${version}` : ''}`),
-        request<Work[]>(`/guides/${encodeURIComponent(id)}/versions`),
-      ]);
+      const value = await request<Saved>(
+        `/guides/${encodeURIComponent(id)}${version ? `?revision=${version}` : ''}`,
+      );
       apply(value);
-      setVersions(list);
-      setMessage(`버전 ${value.revision}을 열었습니다.`);
+      setMessage(version ? `버전 ${value.revision}을 열었습니다.` : '저장한 가이드를 열었습니다.');
     });
   };
   const save = (copy: boolean) =>
@@ -128,13 +118,7 @@ export function WeightedGuideWorkspace() {
         body: JSON.stringify({ draft: payload, revision: copy ? 0 : revision }),
       });
       apply(value);
-      setMessage(`버전 ${value.revision} 저장됨`);
-      const [list, all] = await Promise.all([
-        request<Work[]>(`/guides/${encodeURIComponent(value.draft.id)}/versions`),
-        request<Work[]>('/guides'),
-      ]);
-      setVersions(list);
-      setWorks(all);
+      setMessage(copy ? '사본으로 저장했습니다.' : '');
     });
   const selectRange = (start: number, end: number) => {
     editor.current?.focus();
@@ -160,61 +144,35 @@ export function WeightedGuideWorkspace() {
         description="원문과 적용 범위를 함께 보관"
       />
       <fieldset disabled={busy} className="guide-controls">
-        <nav className="costume-toolbar" aria-label="가이드 작업">
-          <button
-            onClick={() => {
-              if (dirty && !confirm('저장하지 않은 변경을 버리고 새 가이드를 만들까요?')) return;
-              apply({ draft: fresh(), revision: 0 });
-              setVersions([]);
-              setError('');
-              setMessage('새 가이드를 만들었습니다.');
-            }}
-          >
-            새 가이드
-          </button>
-          <button disabled={historical} onClick={() => save(false)}>
-            <Save size={16} /> 저장
-          </button>
-          <button onClick={() => save(true)}>사본 저장</button>
-          <button
-            disabled={!past.length}
-            onClick={() => {
+        <WorkspaceToolbar
+          label="가이드 작업 관리"
+          nameLabel="가이드 이름"
+          name={draft.name}
+          onName={(value) =>
+            change((d) => {
+              d.name = value;
+            })
+          }
+          busy={busy}
+          onNew={() => {
+            if (dirty && !confirm('저장하지 않은 변경을 버리고 새 가이드를 만들까요?')) return;
+            apply({ draft: fresh(), revision: 0 });
+            setError('');
+            setMessage('');
+          }}
+          onOpen={() => setOpening(true)}
+          onSave={() => save(false)}
+          canSave={dirty && !historical}
+          onSaveCopy={() => save(true)}
+          undo={{
+            disabled: !past.length,
+            onClick: () => {
               setDraft(past.at(-1)!);
               setPast((p) => p.slice(0, -1));
-            }}
-          >
-            <Undo2 size={16} /> 되돌리기
-          </button>
-          <select aria-label="저장한 가이드 열기" value="" onChange={(e) => open(e.target.value)}>
-            <option value="">저장한 가이드 열기</option>
-            {works.map((w) => (
-              <option key={w.id} value={w.id}>
-                {labels[w.kind]} · {w.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="가이드 저장 버전"
-            disabled={!revision}
-            value={revision || ''}
-            onChange={(e) => open(draft.id, Number(e.target.value))}
-          >
-            <option value="" disabled>
-              아직 저장하지 않음
-            </option>
-            {versions.map((v) => (
-              <option key={v.revision} value={v.revision}>
-                v{v.revision} · {v.name}
-                {v.revision === latest ? ' · 최신' : ''}
-              </option>
-            ))}
-          </select>
-        </nav>
-        <p role="status">
-          {busy
-            ? '처리 중…'
-            : `${dirty ? '저장하지 않은 변경 있음' : revision ? `버전 ${revision} 저장됨` : '새 작업'} · ${message}`}
-        </p>
+            },
+          }}
+          status={saveState({ busy, dirty, revision }, message)}
+        />
         {error && <p role="alert">{error}</p>}
         {historical && (
           <p className="guide-notice">과거 버전입니다. 수정한 내용은 사본으로 저장하세요.</p>
@@ -228,17 +186,6 @@ export function WeightedGuideWorkspace() {
           <div>
             <section className="costume-card">
               <h2>1. 가이드와 적용 대상</h2>
-              <label>
-                가이드 이름
-                <input
-                  value={draft.name}
-                  onChange={(e) =>
-                    change((d) => {
-                      d.name = e.target.value;
-                    })
-                  }
-                />
-              </label>
               <label>
                 종류
                 <select
@@ -405,10 +352,6 @@ export function WeightedGuideWorkspace() {
             tabIndex={0}
           >
             <h2>3. 제출 전 확인</h2>
-            <CopyPromptButton
-              text={preview?.prompt ?? ''}
-              disabled={busy || !current || !preview?.ok}
-            />
             <p>작성 원문과 문법 설명을 함께 전달합니다. GPT의 수치 해석은 검증되지 않았습니다.</p>
             <label>
               문자 수 상한 (선택)
@@ -420,53 +363,51 @@ export function WeightedGuideWorkspace() {
                 onChange={(e) => setLimit(e.target.value)}
               />
             </label>
-            <button
-              onClick={() =>
-                void run(async () => {
-                  const key = JSON.stringify([draft, limit]);
-                  const value = await request<ReturnType<typeof compileWeightedGuide>>(
-                    '/guide-preview',
-                    {
-                      method: 'POST',
-                      body: JSON.stringify({
-                        draft,
-                        ...(limit ? { maxCharacters: Number(limit) } : {}),
-                      }),
-                    },
-                  );
-                  setPreview(value);
-                  setPreviewKey(key);
-                })
-              }
-            >
-              제출문 확인
-            </button>
-            {preview && (
-              <>
-                <p role="status">
-                  {!current
-                    ? '편집 내용이 달라졌습니다. 다시 확인하세요.'
-                    : preview.ok
-                      ? '입력 검사 통과 · 생성 품질 판정 아님'
-                      : '입력 수정 필요'}
-                </p>
+            <p className="workspace-metrics" aria-live="polite">
+              {current && preview
+                ? `${preview.characters}자 · ${preview.bytes}바이트`
+                : '입력 확인 중…'}
+            </p>
+            {preview?.errors.length ? (
+              <div className="workspace-issues" role="alert">
+                <strong>제출 전에 확인하세요</strong>
                 <ul>
                   {preview.errors.map((e, i) => (
                     <li key={i}>{e}</li>
                   ))}
                 </ul>
-                <p>
-                  {preview.characters}자 · {preview.bytes}바이트
+              </div>
+            ) : (
+              preview && (
+                <p className="costume-hint">
+                  입력 형식 검사만 통과했습니다. 생성 품질 판정이 아닙니다.
                 </p>
-                <pre>{preview.prompt}</pre>
-              </>
+              )
             )}
-            <button disabled={!current || !preview?.ok} onClick={download}>
-              요청문 내려받기
-            </button>
+            <pre aria-label="가이드 제출문" aria-busy={!current}>
+              {preview?.prompt ?? ''}
+            </pre>
+            <div className="costume-row">
+              <CopyPromptButton
+                text={preview?.prompt ?? ''}
+                disabled={busy || !current || !preview?.ok}
+              />
+              <button disabled={!current || !preview?.ok} onClick={download}>
+                제출문 내려받기
+              </button>
+            </div>
           </aside>
         </main>
       </fieldset>
+      {opening && (
+        <WorkPicker
+          base="/guides"
+          busy={busy}
+          describe={(w) => labels[w.kind as keyof typeof labels] ?? ''}
+          onOpen={open}
+          onClose={() => setOpening(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,16 +1,6 @@
 import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  FilePlus2,
-  FolderOpen,
-  HelpCircle,
-  Layers3,
-  Redo2,
-  Save,
-  Undo2,
-  Upload,
-} from 'lucide-react';
+import { HelpCircle, Layers3, Upload } from 'lucide-react';
 import {
   CHARACTER_OUTPUT_DEFAULTS,
   CHARACTER_SECTIONS,
@@ -27,7 +17,8 @@ import { Dialog } from './Dialog.tsx';
 import { CHARACTER_OPTION_LABELS } from './character-options.ts';
 import './character-workspace.css';
 import { CharacterFieldEditor } from './CharacterFieldEditor.tsx';
-import { CharacterWorkPicker, type SavedCharacter } from './CharacterWorkPicker.tsx';
+import { WorkspaceToolbar, saveState } from './WorkspaceToolbar.tsx';
+import { WorkPicker } from './WorkPicker.tsx';
 import { CharacterRuns } from './CharacterRuns.tsx';
 import { CharacterGuide } from './CharacterGuide.tsx';
 import { MEASUREMENT_GARMENT } from '../core/character-garment.ts';
@@ -36,7 +27,7 @@ import { isTextEditing } from './clipboard.ts';
 import { useSaveShortcut } from './useSaveShortcut.ts';
 
 type Preview = ReturnType<typeof compileCharacterProduction>;
-type Saved = SavedCharacter;
+type Saved = { revision: number; latestRevision?: number; draft: CharacterProduction };
 const viewLabels = { front: '정면', back: '후면', side: '측면', quarter: '사선' };
 const conditionLabels = {
   sameScale: '동일 배율',
@@ -82,7 +73,6 @@ export function CharacterWorkspace() {
   const [help, setHelp] = useState<{ label: string; tooltip: string } | null>(null);
   const [opening, setOpening] = useState(false);
   const [showRuns, setShowRuns] = useState(false);
-  const [works, setWorks] = useState<{ id: string; name: string; revision: number }[]>([]);
   const [replacement, setReplacement] = useState<Saved | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [collapsed, setCollapsed] = useState<string[]>([]);
@@ -354,70 +344,34 @@ export function CharacterWorkspace() {
         }
       }}
     >
-      <WorkspaceHeader path="/" title="AssetPrompter" description="캐릭터 작업실" />
-      <section className="character-toolbar" aria-label="캐릭터 작업 관리">
-        <label className="work-title">
-          작업 이름
-          <input
-            value={draft.character.name}
-            onChange={(e) =>
-              change((n) => {
-                n.character.name = e.target.value;
-              })
-            }
-            disabled={busy}
-          />
-        </label>
-        <button disabled={busy} onClick={() => replace({ draft: fresh(), revision: 0 })}>
-          <FilePlus2 size={16} />새 작업
-        </button>
-        <button
-          disabled={busy}
-          onClick={() => {
-            setOpening(true);
-            request<typeof works>('/characters')
-              .then(setWorks)
-              .catch((e) => setFailure(e.message));
-          }}
-        >
-          <FolderOpen size={16} />
-          열기
-        </button>
-        <button
-          className="primary"
-          disabled={busy || !dirty || historical}
-          onClick={() => void save()}
-        >
-          <Save size={16} />
-          저장
-        </button>
-        <button disabled={busy} onClick={() => void save(true)}>
-          사본 저장
-        </button>
-        <button
-          aria-label="캐릭터 되돌리기"
-          disabled={busy || hasPendingCandidate || !past.length}
-          onClick={undo}
-        >
-          <Undo2 size={16} />
-        </button>
-        <button
-          aria-label="캐릭터 다시 하기"
-          disabled={busy || hasPendingCandidate || !future.length}
-          onClick={redo}
-        >
-          <Redo2 size={16} />
-        </button>
-        <span className="character-save-state" role="status">
-          {busy
-            ? '처리 중…'
-            : dirty
-              ? '저장하지 않은 변경'
-              : revision
-                ? `버전 ${revision} 저장됨`
-                : '새 작업'}
-        </span>
-      </section>
+      <WorkspaceHeader
+        path="/"
+        title="캐릭터 작업실"
+        description="기준 이미지와 조건으로 4면도 제출문 작성"
+      />
+      <WorkspaceToolbar
+        label="캐릭터 작업 관리"
+        nameLabel="작업 이름"
+        name={draft.character.name}
+        onName={(value) =>
+          change((n) => {
+            n.character.name = value;
+          })
+        }
+        busy={busy}
+        onNew={() => replace({ draft: fresh(), revision: 0 })}
+        onOpen={() => setOpening(true)}
+        onSave={() => void save()}
+        canSave={dirty && !historical}
+        onSaveCopy={() => void save(true)}
+        undo={{ disabled: hasPendingCandidate || !past.length, onClick: undo, shortcut: 'Ctrl+Z' }}
+        redo={{
+          disabled: hasPendingCandidate || !future.length,
+          onClick: redo,
+          shortcut: 'Ctrl+Shift+Z',
+        }}
+        status={saveState({ busy, dirty, revision })}
+      />
       {historical && (
         <div className="character-history-notice">
           과거 버전 {revision}을 열었습니다. 최신 버전은 {latestRevision}입니다. 변경 내용은
@@ -561,20 +515,6 @@ export function CharacterWorkspace() {
                 </label>
                 <div className="character-inline">
                   <button
-                    aria-label={`참조 ${index + 1} 앞으로`}
-                    disabled={busy || index === 0}
-                    onClick={() =>
-                      change((n) => {
-                        [n.character.images[index - 1], n.character.images[index]] = [
-                          n.character.images[index],
-                          n.character.images[index - 1],
-                        ];
-                      })
-                    }
-                  >
-                    <ArrowLeft size={14} />
-                  </button>
-                  <button
                     disabled={busy}
                     onClick={() =>
                       change((n) => {
@@ -621,7 +561,7 @@ export function CharacterWorkspace() {
                 </button>
               </div>
             </div>
-            <span className="character-count">4 views</span>
+            <span className="character-count">{draft.views.length}개 시점</span>
           </div>
           <fieldset disabled={busy} className="character-settings">
             <legend>시점과 기준복</legend>
@@ -1030,7 +970,7 @@ export function CharacterWorkspace() {
           </div>
           <div className="character-preview-content">
             <label>
-              분량 기준 · 문자 수
+              문자 수 상한 (선택)
               <input
                 type="number"
                 min="1"
@@ -1041,11 +981,11 @@ export function CharacterWorkspace() {
             </label>
             <div className="character-metrics" aria-live="polite">
               {previewCurrent
-                ? `${preview?.characters ?? 0}문자 · ${preview?.bytes ?? 0}바이트`
+                ? `${preview?.characters ?? 0}자 · ${preview?.bytes ?? 0}바이트`
                 : '입력 확인 중…'}
             </div>
             {preview?.errors?.length ? (
-              <div className="character-issues">
+              <div className="character-issues" role="alert">
                 <strong>제출 전에 확인하세요</strong>
                 <ul>
                   {preview.errors.map((e, i) => (
@@ -1095,7 +1035,7 @@ export function CharacterWorkspace() {
               </ul>
             </details>
             {!!preview?.repeatedCharacters && (
-              <p className="muted">핵심 조건 반복으로 {preview.repeatedCharacters}문자 추가</p>
+              <p className="muted">핵심 조건 반복으로 {preview.repeatedCharacters}자 추가</p>
             )}
           </div>
         </section>
@@ -1122,9 +1062,18 @@ export function CharacterWorkspace() {
         />
       )}
       {opening && (
-        <Dialog title="캐릭터 작업 열기" onClose={() => setOpening(false)}>
-          <CharacterWorkPicker works={works} busy={busy} onLoad={replace} onError={setFailure} />
-        </Dialog>
+        <WorkPicker
+          base="/characters"
+          busy={busy}
+          onOpen={(id, version) =>
+            request<Saved>(
+              `/characters/${encodeURIComponent(id)}${version ? `?revision=${version}` : ''}`,
+            )
+              .then(replace)
+              .catch((e) => setFailure((e as Error).message))
+          }
+          onClose={() => setOpening(false)}
+        />
       )}
       {replacement && (
         <Dialog title="저장하지 않은 변경이 있습니다" onClose={() => setReplacement(null)}>

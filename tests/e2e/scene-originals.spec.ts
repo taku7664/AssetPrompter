@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { newCharacterProduction } from '../../src/core/character-production.ts';
 import { CHARACTER_OUTPUT_DEFAULTS, CHARACTER_SECTIONS } from '../../src/core/character.ts';
+import { openWorkById } from './helpers.ts';
 
 test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취소를 검사한다', async ({
   page,
@@ -76,7 +77,6 @@ test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취
   await originals.getByRole('button', { name: '시험에 원본 추가' }).click();
   const confirmed = originals.getByLabel('첨부가 원본이며 대상·적용 범위를 확인했습니다');
   await expect(confirmed).not.toBeChecked();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('첨부가 원본');
   await confirmed.check();
   await originals.getByLabel('원본 1 참조 1 적용 범위').fill('얼굴과 볼 흉터만');
@@ -99,11 +99,9 @@ test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취
   await originals.getByLabel('원본 1 참조 2 제출', { exact: true }).uncheck();
   await expect(confirmed).not.toBeChecked();
   await confirmed.check();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('첨부에서 제외');
   await originals.getByLabel('원본 1 참조 1 제출', { exact: true }).uncheck();
   await confirmed.check();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('하나 이상');
   await originals.getByLabel('원본 1 참조 2 제출', { exact: true }).check();
   await confirmed.check();
@@ -112,7 +110,6 @@ test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취
   const saved = (await (await request.get('/api/scenes')).json()).find(
     (s: { name: string }) => s.name === name,
   );
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await page.getByRole('button', { name: '제출 준비 기록 만들기' }).click();
   await expect(page.getByRole('status')).toContainText('제출 준비 기록');
   const runs = await (await request.get(`/api/scenes/${saved.id}/runs`)).json();
@@ -133,7 +130,7 @@ test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취
   expect(html).toContain(fileIds[0]);
   expect(html).not.toContain(fileIds[1]);
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption(saved.id);
+  await openWorkById(page, saved.id);
   await expect(page.getByLabel('조합 방식')).toHaveValue('original_trial');
   await expect(confirmed).toBeChecked();
   await expect(originals.getByLabel('원본 1 참조 1 제출', { exact: true })).not.toBeChecked();

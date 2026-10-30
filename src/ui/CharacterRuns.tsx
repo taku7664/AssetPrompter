@@ -132,7 +132,7 @@ function RunDetails({
             </li>
           ))}
         </ol>
-        <p>분량 기준: {run.maxCharacters === null ? '제한 없음' : `${run.maxCharacters}문자`}</p>
+        <p>분량 기준: {run.maxCharacters === null ? '제한 없음' : `${run.maxCharacters}자`}</p>
       </details>
       {error && <p role="alert">{error}</p>}
       {!run.submission ? (

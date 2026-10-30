@@ -2,7 +2,9 @@ import { CopyPromptButton } from './CopyPromptButton.tsx';
 import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useSaveShortcut } from './useSaveShortcut.ts';
 import { useEffect, useState } from 'react';
-import { Save, Undo2 } from 'lucide-react';
+import { WorkspaceToolbar, saveState } from './WorkspaceToolbar.tsx';
+import { WorkPicker } from './WorkPicker.tsx';
+import { usePreview } from './usePreview.ts';
 import type { Scene } from '../core/scene.ts';
 import type { SceneSources } from '../core/scene-sources.ts';
 import type { SceneRun } from '../core/scene-runs.ts';
@@ -18,7 +20,7 @@ import './costume-workspace.css';
 import './scene-workspace.css';
 
 type Saved = { draft: Scene; revision: number; latestRevision?: number };
-type Work = { id: string; name: string; revision: number };
+type Preview = ReturnType<typeof compileScene>;
 const fresh = (): Scene => ({
   schemaVersion: 1,
   id: crypto.randomUUID(),
@@ -39,18 +41,31 @@ export function SceneWorkspace() {
   const [savedText, setSavedText] = useState(() => JSON.stringify(draft));
   const [past, setPast] = useState<Scene[]>([]);
   const [sources, setSources] = useState<SceneSources>({ assets: [], guides: [] });
-  const [works, setWorks] = useState<Work[]>([]);
-  const [versions, setVersions] = useState<Work[]>([]);
+  const [sourcesTick, setSourcesTick] = useState(0);
   const [runs, setRuns] = useState<SceneRun[]>([]);
   const [selectedRun, setSelectedRun] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [preview, setPreview] = useState<ReturnType<typeof compileScene> | null>(null);
-  const [previewKey, setPreviewKey] = useState('');
   const dirty = savedText !== JSON.stringify(draft);
   const historical = revision > 0 && revision < latest;
-  const current = previewKey === JSON.stringify(draft);
+  const { preview, current } = usePreview<Preview>({
+    path: '/scene-preview',
+    key: JSON.stringify([draft, sourcesTick]),
+    body: () => ({ draft }),
+    fallback: (text) =>
+      ({
+        ok: false,
+        errors: [text],
+        prompt: '',
+        images: [],
+        report: [],
+        reviewTargets: [],
+        characters: 0,
+        bytes: 0,
+      }) as unknown as Preview,
+  });
   const readableError = (text: string) => {
     for (const [index, item] of (draft.changes ?? []).entries())
       text = text.replaceAll(item.id, `변경 ${index + 1}`);
@@ -58,12 +73,9 @@ export function SceneWorkspace() {
   };
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([request<SceneSources>('/scene-sources'), request<Work[]>('/scenes')])
-      .then(([catalog, list]) => {
-        if (!cancelled) {
-          setSources(catalog);
-          setWorks(list);
-        }
+    void request<SceneSources>('/scene-sources')
+      .then((catalog) => {
+        if (!cancelled) setSources(catalog);
       })
       .catch((e) => {
         if (!cancelled) setError(e.message);
@@ -105,23 +117,21 @@ export function SceneWorkspace() {
     setLatest(value.latestRevision ?? value.revision);
     setSavedText(JSON.stringify(value.draft));
     setPast([]);
-    setPreview(null);
-    setPreviewKey('');
   };
   const open = (id: string, version?: number) => {
     if (dirty && !confirm('저장하지 않은 변경을 버리고 장면을 열까요?')) return;
+    setOpening(false);
     void run(async () => {
-      const [value, list, records, catalog] = await Promise.all([
+      const [value, records, catalog] = await Promise.all([
         request<Saved>(`/scenes/${encodeURIComponent(id)}${version ? `?revision=${version}` : ''}`),
-        request<Work[]>(`/scenes/${encodeURIComponent(id)}/versions`),
         request<SceneRun[]>(`/scenes/${encodeURIComponent(id)}/runs`),
         request<SceneSources>('/scene-sources'),
       ]);
       apply(value);
-      setVersions(list);
       setRuns(records);
       setSources(catalog);
-      setMessage(`버전 ${value.revision}을 열었습니다.`);
+      setSourcesTick((t) => t + 1);
+      setMessage(version ? `버전 ${value.revision}을 열었습니다.` : '저장한 장면을 열었습니다.');
     });
   };
   const save = (copy: boolean) =>
@@ -141,27 +151,7 @@ export function SceneWorkspace() {
       );
       apply(value);
       if (copy) setRuns([]);
-      setMessage(`버전 ${value.revision} 저장됨`);
-      const [list, all] = await Promise.all([
-        request<Work[]>(`/scenes/${value.draft.id}/versions`),
-        request<Work[]>('/scenes'),
-      ]);
-      setVersions(list);
-      setWorks(all);
-    });
-  const inspect = () =>
-    void run(async () => {
-      const result = await request<ReturnType<typeof compileScene>>(
-        '/scene-preview',
-        post({ draft }),
-      );
-      setPreview(result);
-      setPreviewKey(JSON.stringify(draft));
-      setMessage(
-        result.ok
-          ? '제출문을 확인했습니다. 저장 후 제출 준비 기록을 만드세요.'
-          : '제출 전에 아래 오류를 해결하세요.',
-      );
+      setMessage(copy ? '사본으로 저장했습니다.' : '');
     });
   const prepare = () =>
     void run(async () => {
@@ -191,79 +181,36 @@ export function SceneWorkspace() {
         description="기준 자료를 고르고 이번 장면에 필요한 조건을 확인"
       />
       <fieldset className="scene-controls" disabled={busy}>
-        <nav className="costume-toolbar" aria-label="조합 작업">
-          <button
-            onClick={() => {
-              if (dirty && !confirm('저장하지 않은 변경을 버리고 새 장면을 만들까요?')) return;
-              apply({ draft: fresh(), revision: 0 });
-              setVersions([]);
-              setRuns([]);
-              setMessage('새 장면을 만들었습니다.');
-              setError('');
-            }}
-          >
-            새 장면
-          </button>
-          <select
-            aria-label="저장한 장면 열기"
-            value={works.some((w) => w.id === draft.id) ? draft.id : ''}
-            onChange={(e) => {
-              if (e.target.value) open(e.target.value);
-            }}
-          >
-            <option value="">저장한 장면</option>
-            {works.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} · v{w.revision}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="장면 저장 버전"
-            value={revision || ''}
-            disabled={!revision}
-            onChange={(e) => open(draft.id, Number(e.target.value))}
-          >
-            <option value="" disabled>
-              저장 전
-            </option>
-            {versions.map((v) => (
-              <option key={v.revision} value={v.revision}>
-                v{v.revision} · {v.name}
-              </option>
-            ))}
-          </select>
-          <button disabled={historical} onClick={() => save(false)}>
-            <Save size={16} /> 저장
-          </button>
-          <button onClick={() => save(true)}>사본 저장</button>
-          <button
-            disabled={!past.length}
-            onClick={() => {
+        <WorkspaceToolbar
+          label="장면 작업 관리"
+          nameLabel="장면 이름"
+          name={draft.name}
+          onName={(value) =>
+            change((n) => {
+              n.name = value;
+            })
+          }
+          busy={busy}
+          onNew={() => {
+            if (dirty && !confirm('저장하지 않은 변경을 버리고 새 장면을 만들까요?')) return;
+            apply({ draft: fresh(), revision: 0 });
+            setRuns([]);
+            setMessage('');
+            setError('');
+          }}
+          onOpen={() => setOpening(true)}
+          onSave={() => save(false)}
+          canSave={dirty && !historical}
+          onSaveCopy={() => save(true)}
+          undo={{
+            disabled: !past.length,
+            onClick: () => {
               setDraft(past.at(-1)!);
               setPast(past.slice(0, -1));
-            }}
-          >
-            <Undo2 size={16} /> 되돌리기
-          </button>
-          <button
-            onClick={() =>
-              void run(async () => {
-                setSources(await request<SceneSources>('/scene-sources'));
-                setPreviewKey('');
-                setMessage('기준 자료의 최신 검수 상태를 확인했습니다.');
-              })
-            }
-          >
-            자료 새로고침
-          </button>
-        </nav>
-        <p role="status">
-          {busy
-            ? '처리 중입니다…'
-            : message ||
-              (dirty ? '저장하지 않은 변경이 있습니다.' : '저장한 기준 자료를 선택하세요.')}
-        </p>
+            },
+          }}
+          status={saveState({ busy, dirty, revision }, message)}
+        />
         {error && (
           <p role="alert" className="scene-error">
             {error}
@@ -330,18 +277,6 @@ export function SceneWorkspace() {
                       원본 시험입니다. 기준 제작·검수 완료나 결과 채택을 뜻하지 않습니다.
                     </p>
                   )}
-                  <label>
-                    장면 이름
-                    <input
-                      aria-label="장면 이름"
-                      value={draft.name}
-                      onChange={(e) =>
-                        change((n) => {
-                          n.name = e.target.value;
-                        })
-                      }
-                    />
-                  </label>
                   <label>
                     이번 생성 목표
                     <textarea
@@ -419,7 +354,18 @@ export function SceneWorkspace() {
                 {draft.mode === 'original_trial' && (
                   <SceneOriginals draft={draft} sources={sources} change={change} />
                 )}
-                <SceneSelection draft={draft} sources={sources} change={change} />
+                <SceneSelection
+                  draft={draft}
+                  sources={sources}
+                  change={change}
+                  onRefresh={() =>
+                    void run(async () => {
+                      setSources(await request<SceneSources>('/scene-sources'));
+                      setSourcesTick((t) => t + 1);
+                      setMessage('기준 자료의 최신 검수 상태를 확인했습니다.');
+                    })
+                  }
+                />
                 <section className="costume-card">
                   <h2>4. 대상 간 관계</h2>
                   <p className="costume-hint">좌우는 각 인물 자신의 신체를 기준으로 적으세요.</p>
@@ -494,6 +440,9 @@ export function SceneWorkspace() {
                   >
                     관계 추가
                   </button>
+                  {!draft.subjects.length && (
+                    <p className="costume-hint">먼저 대상을 추가하세요.</p>
+                  )}
                 </section>
                 <SceneChanges draft={draft} sources={sources} change={change} />
                 <SceneFollowups
@@ -509,15 +458,10 @@ export function SceneWorkspace() {
           </main>
           <aside className="workspace-preview" aria-label="장면 제출 확인과 이력" tabIndex={0}>
             <section className="costume-card">
-              <h2>5. 최종 입력 확인</h2>
-              <CopyPromptButton
-                text={preview?.prompt ?? ''}
-                disabled={busy || !current || !preview?.ok}
-              />
+              <h2>6. 제출 전 확인</h2>
               <label>
-                최대 문자 수 (선택)
+                문자 수 상한 (선택)
                 <input
-                  aria-label="최대 문자 수"
                   type="number"
                   min="1"
                   step="1"
@@ -534,27 +478,40 @@ export function SceneWorkspace() {
                 정한 문자 수를 넘으면 제출 준비를 막습니다. 조건을 몰래 자르지 않습니다. 토큰 수
                 기준이 아닙니다.
               </p>
-              <div className="costume-row">
-                <button onClick={inspect}>제출문 확인</button>
-                <button disabled={dirty || !revision || !current || !preview?.ok} onClick={prepare}>
-                  제출 준비 기록 만들기
-                </button>
-              </div>
               {preview && (
                 <>
-                  {!current && (
-                    <p className="scene-notice">내용이 바뀌었습니다. 제출문을 다시 확인하세요.</p>
-                  )}
-                  {preview.errors.map((e, i) => (
-                    <p role="alert" key={i}>
-                      {readableError(e)}
-                    </p>
-                  ))}
-                  <p>
-                    {preview.characters}자 · {preview.bytes}바이트
-                    {draft.maxCharacters ? ` · 기준 ${draft.maxCharacters}자` : ' · 분량 상한 없음'}
+                  <p className="workspace-metrics" aria-live="polite">
+                    {current
+                      ? `${preview.characters}자 · ${preview.bytes}바이트${
+                          draft.maxCharacters ? ` · 상한 ${draft.maxCharacters}자` : ''
+                        }`
+                      : '입력 확인 중…'}
                   </p>
-                  <pre aria-label="조합 제출문">{preview.prompt}</pre>
+                  {preview.errors.length ? (
+                    <div className="workspace-issues" role="alert">
+                      <strong>제출 전에 확인하세요</strong>
+                      <ul>
+                        {preview.errors.map((e, i) => (
+                          <li key={i}>{readableError(e)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  <pre aria-label="조합 제출문" aria-busy={!current}>
+                    {preview.prompt}
+                  </pre>
+                  <div className="costume-row">
+                    <CopyPromptButton
+                      text={preview?.prompt ?? ''}
+                      disabled={busy || !current || !preview?.ok}
+                    />
+                    <button
+                      disabled={dirty || !revision || !current || !preview?.ok}
+                      onClick={prepare}
+                    >
+                      제출 준비 기록 만들기
+                    </button>
+                  </div>
                   <h3>실제 첨부 순서와 역할</h3>
                   {!preview.images.length && <p>첨부 이미지 없음</p>}
                   {preview.images.map((img) => (
@@ -584,7 +541,7 @@ export function SceneWorkspace() {
               )}
             </section>
             <section className="costume-card">
-              <h2>제출 준비 이력</h2>
+              <h2>7. 제출 준비 이력</h2>
               <p className="costume-hint">
                 과거 기록은 수정한 초안과 별개입니다. HTML에는 당시 문구와 이미지가 들어갑니다.
               </p>
@@ -623,7 +580,6 @@ export function SceneWorkspace() {
             if (dirty && !confirm('현재 장면의 미저장 변경을 버리고 재시도를 열까요?')) return;
             apply({ draft: next, revision: 0 });
             setSavedText('');
-            setVersions([]);
             setRuns([]);
             setSelectedRun(null);
             setMessage(
@@ -633,6 +589,9 @@ export function SceneWorkspace() {
             );
           }}
         />
+      )}
+      {opening && (
+        <WorkPicker base="/scenes" busy={busy} onOpen={open} onClose={() => setOpening(false)} />
       )}
     </div>
   );

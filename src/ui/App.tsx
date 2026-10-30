@@ -24,6 +24,7 @@ import { ReferencePanel } from './ReferencePanel.tsx';
 import { GroupNotes } from './GroupNotes.tsx';
 import { PresetPanel } from './PresetPanel.tsx';
 import type { GroupId } from '../core/groups.ts';
+import { WorkspaceNav } from './WorkspaceHeader.tsx';
 
 export function App() {
   const workspace = useWorkspace();
@@ -108,9 +109,9 @@ export function App() {
         <div className="brand">
           <Layers3 size={23} />
           <h1>AssetPrompter</h1>
-          <span>태그 작업실</span>
-          <a href="/">캐릭터 작업실</a>
+          <span>기존 태그 작업실</span>
         </div>
+        <WorkspaceNav path="/legacy" />
         <span className={`local-badge ${error ? 'save-error' : ''}`} role="status">
           <i />
           {status}

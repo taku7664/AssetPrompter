@@ -2,7 +2,10 @@ import { CopyPromptButton } from './CopyPromptButton.tsx';
 import { WorkspaceHeader } from './WorkspaceHeader.tsx';
 import { useSaveShortcut } from './useSaveShortcut.ts';
 import { useEffect, useState } from 'react';
-import { Plus, Save, Upload, Undo2 } from 'lucide-react';
+import { Upload } from 'lucide-react';
+import { WorkspaceToolbar, saveState } from './WorkspaceToolbar.tsx';
+import { WorkPicker } from './WorkPicker.tsx';
+import { usePreview } from './usePreview.ts';
 import { type Costume, compileCostume } from '../core/costume.ts';
 import { api, request } from './api.ts';
 import './costume-workspace.css';
@@ -51,20 +54,33 @@ export function CostumeWorkspace() {
   const [draft, setDraft] = useState(fresh);
   const [revision, setRevision] = useState(0);
   const [latestRevision, setLatestRevision] = useState(0);
-  const [versions, setVersions] = useState<{ revision: number; name: string }[]>([]);
   const historical = revision > 0 && revision < latestRevision;
   const [savedText, setSavedText] = useState(() => JSON.stringify(draft));
   const [past, setPast] = useState<Costume[]>([]);
-  const [works, setWorks] = useState<{ id: string; name: string; revision: number }[]>([]);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [previewText, setPreviewText] = useState('');
   const [limit, setLimit] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [showRuns, setShowRuns] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [works, setWorks] = useState<{ id: string; name: string; revision: number }[]>([]);
   const [error, setError] = useState('');
   const dirty = JSON.stringify(draft) !== savedText;
-  const currentPreview = previewText === JSON.stringify([draft, limit]);
+  const { preview, current: currentPreview } = usePreview<Preview>({
+    path: '/costume-preview',
+    key: JSON.stringify([draft, limit]),
+    body: () => ({ draft, ...(limit ? { maxCharacters: Number(limit) } : {}) }),
+    fallback: (text) =>
+      ({
+        ok: false,
+        errors: [text],
+        prompt: '',
+        images: [],
+        excluded: [],
+        conditions: [],
+        characters: 0,
+        bytes: 0,
+      }) as unknown as Preview,
+  });
   const change = (edit: (next: Costume) => void) => {
     const next = structuredClone(draft);
     edit(next);
@@ -84,22 +100,14 @@ export function CostumeWorkspace() {
   };
   const refresh = async () => setWorks(await request('/costumes'));
   useEffect(() => {
-    void request<typeof works>('/costumes')
-      .then(setWorks)
-      .catch((e) => setError(e.message));
+    void refresh().catch((e) => setError((e as Error).message));
   }, []);
   useEffect(() => {
-    if (!revision) {
-      setVersions([]);
-      return;
-    }
+    if (!revision) return;
     let cancelled = false;
-    void request<typeof versions>(`/costumes/${encodeURIComponent(draft.id)}/versions`)
+    void request<{ revision: number }[]>(`/costumes/${encodeURIComponent(draft.id)}/versions`)
       .then((items) => {
-        if (!cancelled) {
-          setVersions(items);
-          setLatestRevision(items[0]?.revision ?? revision);
-        }
+        if (!cancelled) setLatestRevision(items[0]?.revision ?? revision);
       })
       .catch((e) => {
         if (!cancelled) setError(e.message);
@@ -123,7 +131,18 @@ export function CostumeWorkspace() {
     setLatestRevision(saved.latestRevision ?? saved.revision);
     setSavedText(JSON.stringify(saved.draft));
     setPast([]);
-    setPreview(null);
+  };
+  const open = (id: string, version?: number) => {
+    if (dirty && !confirm('저장하지 않은 변경을 버리고 다른 의상을 열까요?')) return;
+    setOpening(false);
+    void run(async () => {
+      apply(
+        await request<Saved>(
+          `/costumes/${encodeURIComponent(id)}${version ? `?revision=${version}` : ''}`,
+        ),
+      );
+      setMessage(version ? `버전 ${version}을 열었습니다.` : '저장한 의상을 열었습니다.');
+    });
   };
   const save = (copy = false) =>
     run(async () => {
@@ -142,7 +161,7 @@ export function CostumeWorkspace() {
       });
       apply(saved);
       await refresh();
-      setMessage(`버전 ${saved.revision} 저장됨`);
+      setMessage(copy ? '사본으로 저장했습니다.' : '');
     });
   const download = () => {
     if (!preview?.ok || !currentPreview) return;
@@ -151,7 +170,7 @@ export function CostumeWorkspace() {
     );
     const a = document.createElement('a');
     a.href = url;
-    a.download = '의상-제작-요청.txt';
+    a.download = '의상-제출문.txt';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -164,100 +183,39 @@ export function CostumeWorkspace() {
   return (
     <div className="costume-app">
       <WorkspaceHeader path="/costume" title="의상 작업실" description="원본에서 디테일 시트까지" />
-      <nav className="costume-toolbar" aria-label="의상 작업">
-        <button disabled={busy || dirty || !revision} onClick={() => setShowRuns(true)}>
-          의상 제출·결과 기록
-        </button>
-        <button
-          disabled={busy}
-          onClick={() => {
-            if (dirty && !confirm('저장하지 않은 변경을 버리고 새 작업을 만들까요?')) return;
-            const next = fresh();
-            setDraft(next);
-            setRevision(0);
-            setLatestRevision(0);
-            setSavedText(JSON.stringify(next));
-            setPast([]);
-            setPreview(null);
-          }}
-        >
-          <Plus size={16} />새 의상
-        </button>
-        <button disabled={busy || historical} onClick={() => void save()}>
-          <Save size={16} />
-          저장
-        </button>
-        <button disabled={busy} onClick={() => void save(true)}>
-          사본 저장
-        </button>
-        <button
-          aria-label="의상 되돌리기"
-          disabled={busy || !past.length}
-          onClick={() => {
+      <WorkspaceToolbar
+        label="의상 작업 관리"
+        nameLabel="의상 이름"
+        name={draft.name}
+        onName={(value) =>
+          change((d) => {
+            d.name = value;
+          })
+        }
+        busy={busy}
+        onNew={() => {
+          if (dirty && !confirm('저장하지 않은 변경을 버리고 새 작업을 만들까요?')) return;
+          const next = fresh();
+          setDraft(next);
+          setRevision(0);
+          setLatestRevision(0);
+          setSavedText(JSON.stringify(next));
+          setPast([]);
+          setMessage('');
+        }}
+        onOpen={() => setOpening(true)}
+        onSave={() => void save()}
+        canSave={dirty && !historical}
+        onSaveCopy={() => void save(true)}
+        undo={{
+          disabled: !past.length,
+          onClick: () => {
             setDraft(past.at(-1)!);
             setPast(past.slice(0, -1));
-          }}
-        >
-          <Undo2 size={16} />
-        </button>
-        <select
-          aria-label="저장한 의상 열기"
-          value=""
-          disabled={busy}
-          onChange={(e) => {
-            const id = e.target.value;
-            if (!id || (dirty && !confirm('저장하지 않은 변경을 버리고 다른 의상을 열까요?')))
-              return;
-            void run(async () => {
-              apply(await request<Saved>(`/costumes/${encodeURIComponent(id)}`));
-              setMessage('저장한 의상을 열었습니다.');
-            });
-          }}
-        >
-          <option value="">저장한 의상 열기</option>
-          {works.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name} · v{w.revision}
-            </option>
-          ))}
-        </select>
-        {!!revision && (
-          <select
-            aria-label="의상 저장 버전"
-            value={revision}
-            disabled={busy}
-            onChange={(e) => {
-              const selected = Number(e.target.value);
-              if (dirty && !confirm('저장하지 않은 변경을 버리고 선택한 버전을 열까요?')) return;
-              void run(async () => {
-                apply(
-                  await request<Saved>(
-                    `/costumes/${encodeURIComponent(draft.id)}?revision=${selected}`,
-                  ),
-                );
-                setMessage(`버전 ${selected}을 열었습니다.`);
-              });
-            }}
-          >
-            {versions.map((v) => (
-              <option value={v.revision} key={v.revision}>
-                v{v.revision} · {v.name}
-                {v.revision === latestRevision ? ' · 최신' : ''}
-              </option>
-            ))}
-          </select>
-        )}
-        <span role="status">
-          {busy
-            ? '처리 중…'
-            : dirty
-              ? '저장하지 않은 변경'
-              : revision
-                ? `버전 ${revision} 저장됨`
-                : '새 작업'}{' '}
-          {message}
-        </span>
-      </nav>
+          },
+        }}
+        status={saveState({ busy, dirty, revision }, message)}
+      />
       {historical && (
         <p role="status" className="costume-history">
           과거 버전 {revision}을 열었습니다. 최신 버전은 {latestRevision}입니다. 수정한 내용은
@@ -274,17 +232,6 @@ export function CostumeWorkspace() {
         <main>
           <section className="costume-card">
             <h2>1. 원본과 구성품</h2>
-            <label>
-              의상 이름
-              <input
-                value={draft.name}
-                onChange={(e) =>
-                  change((d) => {
-                    d.name = e.target.value;
-                  })
-                }
-              />
-            </label>
             <label className="costume-upload">
               <Upload size={16} />
               원본 이미지 등록
@@ -709,10 +656,11 @@ export function CostumeWorkspace() {
             >
               조건 추가
             </button>
+            {!draft.components.length && <p className="costume-hint">먼저 구성품을 추가하세요.</p>}
           </section>
           <CostumeExclusions draft={draft} works={works} onChange={change} />
           <section className="costume-card">
-            <h2>3. 미확정 부위</h2>
+            <h2>4. 미확정 부위</h2>
             {draft.unknowns.map((u, i) => (
               <fieldset key={u.id}>
                 <legend>미확정 {i + 1}</legend>
@@ -780,9 +728,10 @@ export function CostumeWorkspace() {
             >
               미확정 추가
             </button>
+            {!draft.components.length && <p className="costume-hint">먼저 구성품을 추가하세요.</p>}
           </section>
           <section className="costume-card">
-            <h2>4. 여섯 패널</h2>
+            <h2>5. 여섯 패널</h2>
             <p className="costume-hint">없는 부위는 실제 있는 구성품의 상세 화면으로 바꾸세요.</p>
             <div className="costume-panels">
               {draft.panels.map((p, i) => (
@@ -841,60 +790,62 @@ export function CostumeWorkspace() {
           aria-label="의상 제출 확인"
           tabIndex={0}
         >
-          <h2>제출 전 확인</h2>
-          <CopyPromptButton
-            text={preview?.prompt ?? ''}
-            disabled={busy || !currentPreview || !preview?.ok}
-          />
+          <h2>6. 제출 전 확인</h2>
           <label>
             문자 수 상한 (선택)
             <input type="number" min="1" value={limit} onChange={(e) => setLimit(e.target.value)} />
           </label>
-          <button
-            onClick={() =>
-              void run(async () => {
-                const result = await request<Preview>('/costume-preview', {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    draft,
-                    ...(limit ? { maxCharacters: Number(limit) } : {}),
-                  }),
-                });
-                setPreview(result);
-                setPreviewText(JSON.stringify([draft, limit]));
-              })
-            }
-          >
-            제출문 확인
-          </button>
-          {!currentPreview && <p>설정을 바꾼 뒤 제출문을 다시 확인하세요.</p>}
-          {preview && (
-            <>
-              <p role="status">
-                {preview.ok ? '입력 검사 통과 · 이미지 품질 판정 아님' : '제출 전 수정 필요'}
+          <p className="workspace-metrics" aria-live="polite">
+            {currentPreview && preview
+              ? `${preview.characters}자 · ${preview.bytes}바이트`
+              : '입력 확인 중…'}
+          </p>
+          {preview?.errors.length ? (
+            <div className="workspace-issues" role="alert">
+              <strong>제출 전에 확인하세요</strong>
+              <ul>
+                {preview.errors.map((e, i) => (
+                  <li key={i}>{e}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            preview && (
+              <p className="costume-hint">
+                입력 형식 검사만 통과했습니다. 이미지 품질 판정이 아닙니다.
               </p>
-              <p>
-                {preview.characters}자 · {preview.bytes}바이트
-              </p>
-              {preview.errors.map((e, i) => (
-                <p className="costume-error" key={i}>
-                  {e}
-                </p>
-              ))}
-              <pre aria-label="의상 제출문">{preview.prompt}</pre>
-              {preview.excluded.map((e) => (
-                <p key={e.id}>
-                  제외: {e.id} · {e.reason}
-                </p>
-              ))}
-            </>
+            )
           )}
-          <button disabled={!preview?.ok || !currentPreview} onClick={download}>
-            요청문 내려받기
-          </button>
+          <pre aria-label="의상 제출문" aria-busy={!currentPreview}>
+            {preview?.prompt ?? ''}
+          </pre>
+          {preview?.excluded.map((e) => (
+            <p key={e.id} className="costume-hint">
+              제외: {e.id} · {e.reason}
+            </p>
+          ))}
+          <div className="costume-row">
+            <CopyPromptButton
+              text={preview?.prompt ?? ''}
+              disabled={busy || !currentPreview || !preview?.ok}
+            />
+            <button disabled={!preview?.ok || !currentPreview} onClick={download}>
+              제출문 내려받기
+            </button>
+          </div>
           <p className="costume-hint">
             원본은 위 목록 순서대로 첨부하세요. 이 버튼은 외부 생성 요청을 보내지 않습니다.
           </p>
+          <button
+            className="workspace-runs"
+            disabled={busy || dirty || !revision}
+            onClick={() => setShowRuns(true)}
+          >
+            의상 제출·결과 기록
+          </button>
+          {(dirty || !revision) && (
+            <p className="costume-hint">작업을 저장하면 제출·결과를 기록할 수 있습니다.</p>
+          )}
         </aside>
       </fieldset>
       {showRuns && (
@@ -910,12 +861,14 @@ export function CostumeWorkspace() {
             setSavedText('');
             setLatestRevision(0);
             setPast([]);
-            setPreview(null);
             setMessage(
               '제출 당시 설정을 새 의상 작업으로 복사했습니다. 후보는 자동 첨부하지 않았습니다.',
             );
           }}
         />
+      )}
+      {opening && (
+        <WorkPicker base="/costumes" busy={busy} onOpen={open} onClose={() => setOpening(false)} />
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { openWork, openWorkById } from './helpers.ts';
 
 test('다른 창의 저장과 충돌해도 편집을 유지하고 사본으로 저장한다', async ({ page, request }) => {
   const draft = {
@@ -15,7 +16,7 @@ test('다른 창의 저장과 충돌해도 편집을 유지하고 사본으로 �
   };
   expect((await request.post('/api/scenes', { data: { draft, revision: 0 } })).ok()).toBe(true);
   await page.goto('/scene');
-  await page.getByLabel('저장한 장면 열기').selectOption(draft.id);
+  await openWorkById(page, draft.id);
   await expect(page.getByLabel('이번 생성 목표')).toHaveValue('원래 목표');
   await page.getByLabel('이번 생성 목표').fill('이 창의 목표');
   expect(
@@ -26,7 +27,7 @@ test('다른 창의 저장과 충돌해도 편집을 유지하고 사본으로 �
     ).ok(),
   ).toBe(true);
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('다른 창에서 저장');
+  await expect(page.locator('.scene-error')).toContainText('다른 창에서 저장');
   await expect(page.getByLabel('이번 생성 목표')).toHaveValue('이 창의 목표');
   await page.getByRole('button', { name: '사본 저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 1 저장됨');
@@ -87,16 +88,13 @@ test('장면의 가이드 범위·관계·버전·분량·제출 준비와 HTML�
   await expect(page.getByRole('alert')).toContainText('먼저 제거하거나');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 1 저장됨');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByLabel('조합 제출문')).toContainText('자신의 오른손');
   await expect(page.getByRole('button', { name: '제출 준비 기록 만들기' })).toBeEnabled();
-  await page.getByLabel('최대 문자 수').fill('10');
+  await page.getByLabel('문자 수 상한 (선택)').fill('10');
   await expect(page.getByRole('button', { name: '제출 준비 기록 만들기' })).toBeDisabled();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('분량 기준을 초과');
   await expect(page.getByLabel('조합 제출문')).toContainText('watercolor');
   await page.getByRole('button', { name: '되돌리기', exact: true }).click();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await page.getByRole('button', { name: '제출 준비 기록 만들기' }).click();
   await expect(page.getByRole('status')).toContainText('제출 준비 기록을 만들었습니다');
   await page.locator('summary').filter({ hasText: /^v1 ·/ }).click();
@@ -107,16 +105,15 @@ test('장면의 가이드 범위·관계·버전·분량·제출 준비와 HTML�
   await page.getByLabel('이번 생성 목표').fill('수정한 목표');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 2 저장됨');
-  await page.getByLabel('장면 저장 버전').selectOption('1');
+  await openWork(page, name, 1);
   await expect(page.getByLabel('이번 생성 목표')).toHaveValue('두 인물이 손을 잡는다.');
   await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: '사본 저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 1 저장됨');
   await expect(page.getByText(/출발한 장면:/)).toBeVisible();
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption({ label: `${name} · 사본 · v1` });
+  await openWork(page, `${name} · 사본`);
   await expect(page.getByLabel('관계 1 상대의 부위')).toHaveValue('자신의 오른손');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await mkdir('docs/validation/scene-workflow', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: 'docs/validation/scene-workflow/desktop.png', fullPage: true });
@@ -253,7 +250,6 @@ test('채택 기준 선택·첨부 순서·새 검수 차단을 실제 저장소
   await page.getByLabel('변경 2 이유').fill('이번 장면은 모자를 벗음');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 1 저장됨');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('button', { name: '제출 준비 기록 만들기' })).toBeEnabled();
   await expect(page.getByAltText('이미지 1', { exact: true })).toBeVisible();
   await expect(page.getByAltText('이미지 2', { exact: true })).toHaveCount(0);
@@ -269,14 +265,13 @@ test('채택 기준 선택·첨부 순서·새 검수 차단을 실제 저장소
     (s: { name: string }) => s.name === '새 장면',
   );
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption(saved.id);
+  await openWorkById(page, saved.id);
   await expect(page.getByLabel('이번 값', { exact: true })).toHaveValue('파랑');
   await expect(page.getByLabel('변경 2 이유')).toHaveValue('이번 장면은 모자를 벗음');
   await page.getByRole('button', { name: '변경 2 취소', exact: true }).click();
   await expect(page.getByLabel('변경 2 이유')).toHaveCount(0);
   await page.getByRole('button', { name: '되돌리기', exact: true }).click();
   await expect(page.getByLabel('변경 2 이유')).toHaveValue('이번 장면은 모자를 벗음');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await mkdir('docs/validation/scene-changes', { recursive: true });
   await page
     .locator('section')
@@ -297,6 +292,5 @@ test('채택 기준 선택·첨부 순서·새 검수 차단을 실제 저장소
   ).toBe(true);
   await page.getByRole('button', { name: '자료 새로고침' }).click();
   await expect(page.getByRole('button', { name: '제출 준비 기록 만들기' })).toBeDisabled();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('alert').last()).toContainText('검수가 바뀌었습니다');
 });

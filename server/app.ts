@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from 'express';
 import { z } from 'zod';
+import { describeIssues } from './validation-errors.ts';
 import { workSchema } from '../src/core/model.ts';
 import { Store } from './store.ts';
 import type { ImageStore } from './images.ts';
@@ -324,7 +325,7 @@ export function createApp(
       return;
     }
     if (error instanceof z.ZodError) {
-      res.status(400).json({ error: `입력을 확인하세요: ${error.issues[0]?.message}` });
+      res.status(400).json({ error: describeIssues(error) });
       return;
     }
     if (error instanceof SyntaxError) {

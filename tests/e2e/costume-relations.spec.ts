@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openWork } from './helpers.ts';
 
 test('신체 사용 관계와 배타 변형의 버전 범위를 저장하고 다시 연다', async ({ page }) => {
   const name = `관계 검사 ${Date.now()}`;
@@ -31,7 +32,7 @@ test('신체 사용 관계와 배타 변형의 버전 범위를 저장하고 다
   const variant = { ...draft, id: `${name}-other`, name: `${name} 다른 변형` };
   await page.request.post('/api/costumes', { data: { draft: variant, revision: 0 } });
   await page.goto('/costume');
-  await page.getByLabel('저장한 의상 열기').selectOption({ label: `${name} · v1` });
+  await openWork(page, name);
   await page.getByRole('button', { name: '조건 추가', exact: true }).click();
   await page.getByLabel('조건 종류').selectOption('body_use');
   await page.getByLabel('착용자', { exact: true }).fill('인물 A');
@@ -43,20 +44,18 @@ test('신체 사용 관계와 배타 변형의 버전 범위를 저장하고 다
   await page.getByLabel('배타 관계 버전 범위', { exact: true }).selectOption('version');
   await page.getByLabel('함께 쓰지 않는 이유').fill('교체용 지팡이');
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.getByLabel('의상 저장 버전')).toHaveValue('2');
+  await expect(page.getByRole('status').first()).toContainText('버전 2 저장됨');
   await page.reload();
-  await page.getByLabel('저장한 의상 열기').selectOption({ label: `${name} · v2` });
+  await openWork(page, name);
   await expect(page.getByLabel('착용자', { exact: true })).toHaveValue('인물 A');
   await expect(page.getByLabel('사용 관계의 해부학적 좌우', { exact: true })).toHaveValue('right');
   await expect(page.getByLabel('배타 관계 버전 범위')).toHaveValue('version');
   await expect(page.getByLabel('상대 의상 버전', { exact: true })).toHaveValue('1');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByLabel('의상 제출문')).toContainText(
     '인물 A의 손 (인물의 오른쪽): 손으로 잡음',
   );
   await expect(page.getByLabel('의상 제출문')).not.toContainText('다른 변형');
   await page.getByLabel('사용 관계의 해부학적 좌우', { exact: true }).selectOption('unknown');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '제출문 내려받기' })).toBeDisabled();
   await expect(page.getByText('지팡이: 좌우를 결정하거나 미확정 항목으로 옮기세요.')).toBeVisible();
 });

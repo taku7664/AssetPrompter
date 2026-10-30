@@ -19,7 +19,7 @@ test('캐릭터 등록부터 조립·판정·재시도·재열기까지 이어�
   await page.getByLabel('완성된 4면도와 가이드 조립', { exact: true }).check();
   await expect(page.getByRole('button', { name: '제출문 복사', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   await page.getByRole('button', { name: '제출·결과 기록', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '제출과 결과 기록' });
   await dialog.getByRole('button', { name: '현재 저장 버전으로 제출 준비' }).click();
@@ -65,7 +65,10 @@ test('캐릭터 등록부터 조립·판정·재시도·재열기까지 이어�
   await expect(dialog.getByText(/현재 기록: 반려/)).toBeVisible();
   await expect(dialog.getByRole('link', { name: '채택한 기준 이미지 내려받기' })).toHaveCount(0);
   await dialog.getByRole('heading', { name: '검수 후 처리' }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: '.cache/playwright/results/character-final-flow.png', fullPage: true });
+  await page.screenshot({
+    path: '.cache/playwright/results/character-final-flow.png',
+    fullPage: true,
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await dialog.getByRole('heading', { name: '검수 후 처리' }).scrollIntoViewIfNeeded();
@@ -77,7 +80,7 @@ test('캐릭터 등록부터 조립·판정·재시도·재열기까지 이어�
     '화면 검사 전용 복장 · 실제 시각 합격 판정 아님',
   );
   await page.getByRole('button', { name: '저장', exact: true }).click();
-  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   await page.reload();
   await page.getByRole('button', { name: '열기', exact: true }).click();
   await page

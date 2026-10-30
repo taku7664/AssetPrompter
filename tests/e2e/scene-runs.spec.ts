@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
+import { openWorkById } from './helpers.ts';
 
 test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비 조합에서 재시도한다', async ({
   page,
@@ -23,7 +24,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
     await request.post(`/api/scenes/${id}/runs`, { data: { revision: 1 } })
   ).json();
   await page.goto('/scene');
-  await page.getByLabel('저장한 장면 열기').selectOption(id);
+  await openWorkById(page, id);
   await page.locator('summary').filter({ hasText: /^v1 ·/ }).click();
   await page.getByRole('button', { name: '실제 제출·결과 기록 열기' }).click();
   const dialog = page.locator('dialog[open][aria-label="장면 제출·결과 기록"]');
@@ -153,7 +154,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   expect(closeBox!.y + closeBox!.height).toBeLessThan(dialogBox!.y + dialogBox!.height);
   await dialog.getByRole('button', { name: '닫기', exact: true }).click();
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption(id);
+  await openWorkById(page, id);
   await page.locator('summary').filter({ hasText: /^v1 ·/ }).click();
   await page.getByRole('button', { name: '실제 제출·결과 기록 열기' }).click();
   await expect(dialog.getByAltText('결과 후보 1', { exact: true })).toBeVisible();
@@ -196,7 +197,7 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   await followups.scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'docs/validation/scene-followups/desktop.png' });
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption(retry.id);
+  await openWorkById(page, retry.id);
   await expect(followups.getByLabel('보완 1 문구')).toHaveValue(
     '원래 목표의 특징을 다시 확인하고 그리세요',
   );
@@ -222,7 +223,7 @@ test('미기록 입력의 닫기를 취소하고 이미지 없는 결과 사유�
     await request.post(`/api/scenes/${id}/runs`, { data: { revision: 1 } })
   ).json();
   await page.goto('/scene');
-  await page.getByLabel('저장한 장면 열기').selectOption(id);
+  await openWorkById(page, id);
   await page.locator('summary').filter({ hasText: /^v1 ·/ }).click();
   await page.getByRole('button', { name: '실제 제출·결과 기록 열기' }).click();
   const dialog = page.getByRole('dialog', { name: '장면 제출·결과 기록' });

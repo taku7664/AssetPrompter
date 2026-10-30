@@ -24,7 +24,7 @@ test('조건을 우클릭 복사하고 붙여넣은 뒤 손잡이로 옮겨 저�
   await handles.first().press('Alt+ArrowDown');
   await expect(handles.first()).toHaveAttribute('aria-label', '머리색 순서 이동');
   await page.getByLabel('작업 이름', { exact: true }).press('Control+s');
-  await expect(page.locator('.character-save-state')).toContainText('저장됨');
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   await expect(page.getByText('입력 확인 중…', { exact: true })).toHaveCount(0);
   await mkdir('docs/validation/usability-20261030', { recursive: true });
   await page.getByRole('button', { name: '캐릭터 조건', exact: true }).click();
@@ -59,7 +59,6 @@ test('텍스트 붙여넣기를 보존하고 변경 전 제출문 복사를 차�
   );
   const copy = page.getByRole('button', { name: '제출문 복사', exact: true });
   await expect(copy).toBeDisabled();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await copy.click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('[포즈·구도 가이드');
   await input.fill('sitting');

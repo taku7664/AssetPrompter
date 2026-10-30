@@ -7,6 +7,7 @@ import {
   CHARACTER_SECTIONS,
   type CharacterField,
 } from '../../src/core/character.ts';
+import { openWorkById } from './helpers.ts';
 
 test('캐릭터 작업별 변경의 숫자·범위·없음과 원본 보존을 확인한다', async ({ page, request }) => {
   const post = async (path: string, data: unknown) => {
@@ -111,7 +112,6 @@ test('캐릭터 작업별 변경의 숫자·범위·없음과 원본 보존을 �
   ).toHaveJSProperty('disabled', true);
   await page.getByLabel('이번 값', { exact: true }).fill('가로 흉터');
   await page.getByLabel('변경 1 이유').fill('이번 변형에서 방향 변경');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByLabel('조합 제출문')).toContainText('가로 흉터');
   await expect(page.getByLabel('조합 제출문')).not.toContainText('세로 흉터');
   await page.getByLabel('이번 값의 종류').selectOption('number');
@@ -133,18 +133,15 @@ test('캐릭터 작업별 변경의 숫자·범위·없음과 원본 보존을 �
   await page.getByLabel('이번 값의 종류').selectOption('range');
   await page.getByLabel('이번 최솟값').fill('3');
   await page.getByLabel('이번 최댓값').fill('1');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('범위 순서');
   await page.getByLabel('이번 최댓값').fill('5');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByLabel('조합 제출문')).toContainText('3');
   await page.getByLabel('이번 값의 종류').selectOption('absent');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('버전 3 저장됨');
   await page.reload();
-  await page.getByLabel('저장한 장면 열기').selectOption(scene.id);
+  await openWorkById(page, scene.id);
   await expect(page.getByLabel('이번 값의 종류')).toHaveValue('absent');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(page.getByLabel('조합 제출문')).toContainText('없음');
   expect((await (await request.get(`/api/characters/${id}`)).json()).draft).toEqual(draft);
   await mkdir('docs/validation/scene-changes', { recursive: true });

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { describeIssues } from './validation-errors.ts';
 import { sceneSchema, type Scene } from '../src/core/scene.ts';
 import { sceneSubmissionSchema } from '../src/core/scene-runs.ts';
 import { outcomeSchema } from '../src/core/character-runs.ts';
@@ -63,10 +64,7 @@ export function sceneRoutes(
       action(req, res);
     } catch (error) {
       res.status(400).json({
-        error:
-          error instanceof z.ZodError
-            ? error.issues.map((i) => i.message).join('\n')
-            : (error as Error).message,
+        error: error instanceof z.ZodError ? describeIssues(error) : (error as Error).message,
       });
     }
   };

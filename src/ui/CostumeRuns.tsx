@@ -115,7 +115,7 @@ export function CostumeRuns({
   };
   return (
     <Dialog
-      title="의상 제출·결과·검수"
+      title="제출과 결과 기록"
       onClose={() => {
         if (leave()) onClose();
       }}
@@ -129,7 +129,7 @@ export function CostumeRuns({
         )}
         {message && <p role="status">{message}</p>}
         <fieldset disabled={busy}>
-          <legend>제작 기록</legend>
+          <legend>제출 기록</legend>
           <button
             onClick={() => {
               if (!leave()) return;
@@ -145,14 +145,14 @@ export function CostumeRuns({
             현재 저장 버전으로 제출 준비
           </button>
           <select
-            aria-label="의상 제작 기록"
+            aria-label="제출 기록 선택"
             value={active?.id ?? ''}
             onChange={(e) => {
               const id = e.target.value;
               if (id && leave()) void execute(() => load(id));
             }}
           >
-            <option value="">기록 선택</option>
+            <option value="">{runs.length ? '제출 기록 선택' : '아직 기록이 없습니다'}</option>
             {runs.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.preparedAt} · v{r.revision} ·{' '}

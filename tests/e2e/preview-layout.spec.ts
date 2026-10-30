@@ -11,9 +11,8 @@ test('긴 제출문 아래의 내려받기에 접근하고 작은 창에서는 �
   await page
     .getByLabel('가중치 원문', { exact: true })
     .fill(Array(80).fill('{{standing}}, [from above]').join('\n'));
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   const preview = page.getByRole('complementary', { name: '가이드 제출 확인', exact: true });
-  const download = preview.getByRole('button', { name: '요청문 내려받기', exact: true });
+  const download = preview.getByRole('button', { name: '제출문 내려받기', exact: true });
   await expect(download).toBeEnabled();
   expect(await preview.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   await preview.focus();

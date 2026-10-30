@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+import { openWorkById } from './helpers.ts';
 
 test('가이드 원문·버전·오류 위치·미리보기와 사본 계보를 보존한다', async ({ page, request }) => {
   await page.goto('/guides');
@@ -17,14 +18,13 @@ test('가이드 원문·버전·오류 위치·미리보기와 사본 계보를 
   const work = works.find((w: { name: string }) => w.name === name);
   const first = await (await request.get(`/api/guides/${work.id}`)).json();
   expect(first.draft.text).toBe(raw);
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '제출문 내려받기' })).toBeEnabled();
   await expect(page.locator('pre')).toContainText('약화는 제외가 아니며');
   const downloaded = page.waitForEvent('download');
-  await page.getByRole('button', { name: '요청문 내려받기' }).click();
+  await page.getByRole('button', { name: '제출문 내려받기' }).click();
   expect((await downloaded).suggestedFilename()).toBe('포즈·구도-가이드.txt');
   await page.getByLabel('가중치 원문', { exact: true }).fill('{미완성');
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '제출문 내려받기' })).toBeDisabled();
   await page.getByText('문법 검사와 오류 위치', { exact: true }).click();
   await page.getByRole('button', { name: /1행 1열: 가중치 구간이 닫히지/ }).click();
   expect(
@@ -35,15 +35,14 @@ test('가이드 원문·버전·오류 위치·미리보기와 사본 계보를 
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status').first()).toContainText('버전 2 저장됨');
   await page.reload();
-  await page.getByLabel('저장한 가이드 열기').selectOption(work.id);
+  await openWorkById(page, work.id);
   await expect(page.getByLabel('가중치 원문', { exact: true })).toHaveValue('{미완성');
-  await page.getByLabel('가이드 저장 버전').selectOption('1');
+  await openWorkById(page, work.id, 1);
   await expect(page.getByLabel('가중치 원문', { exact: true })).toHaveValue(raw);
   await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: '사본 저장', exact: true }).click();
   await expect(page.getByText(`출발한 가이드: ${work.id} · v1`)).toBeVisible();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '제출문 내려받기' })).toBeEnabled();
   await mkdir('docs/validation/weighted-guides', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.screenshot({ path: 'docs/validation/weighted-guides/desktop.png', fullPage: true });
@@ -71,11 +70,11 @@ test('가이드 저장 충돌·되돌리기·전환 취소·분량 초과와 없
   };
   await request.post('/api/guides', { data: { draft, revision: 0 } });
   await page.goto('/guides');
-  await page.getByLabel('저장한 가이드 열기').selectOption(draft.id);
+  await openWorkById(page, draft.id);
   await expect(page.getByLabel('가중치 원문', { exact: true })).toHaveValue(draft.text);
   await page.getByLabel('가중치 원문', { exact: true }).fill('{{smile}}, closed mouth');
   page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('button', { name: '새 가이드', exact: true }).click();
+  await page.getByRole('button', { name: '새 작업', exact: true }).click();
   await expect(page.getByLabel('가중치 원문', { exact: true })).toHaveValue(
     '{{smile}}, closed mouth',
   );
@@ -89,12 +88,11 @@ test('가이드 저장 충돌·되돌리기·전환 취소·분량 초과와 없
   await expect(page.getByRole('alert')).toContainText('다른 창에서 저장');
   await expect(page.getByLabel('가중치 원문', { exact: true })).toHaveValue('local edit');
   await page.getByLabel('문자 수 상한 (선택)').fill('5');
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
   await expect(
     page.getByText('분량 기준을 초과했습니다. 원문을 자르지 않았습니다.', { exact: true }),
   ).toBeVisible();
   await expect(page.locator('pre')).toContainText('local edit');
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '제출문 내려받기' })).toBeDisabled();
   const missing = await request.post('/api/guide-preview', {
     data: { draft: { ...draft, references: [{ id: 'ref', fileId: 'missing', region: '표정' }] } },
   });
@@ -115,16 +113,14 @@ test('스타일의 근거 이미지를 저장·재열기하되 요청문에 자�
   await page.getByLabel('가이드 이름', { exact: true }).fill(`스타일 근거 ${Date.now()}`);
   await page.getByLabel('적용 대상', { exact: true }).fill('장면 전체');
   await page.getByLabel('가중치 원문', { exact: true }).fill('{{watercolor}}, [lineart]');
-  await page
-    .getByLabel('근거 이미지 등록', { exact: true })
-    .setInputFiles({
-      name: 'reference.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-        'base64',
-      ),
-    });
+  await page.getByLabel('근거 이미지 등록', { exact: true }).setInputFiles({
+    name: 'reference.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
   await page.getByLabel('근거 1의 참고 영역', { exact: true }).fill('색 번짐과 선 처리만');
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.getByRole('status').first()).toContainText('버전 1 저장됨');
@@ -132,13 +128,12 @@ test('스타일의 근거 이미지를 저장·재열기하되 요청문에 자�
   const works = await (await request.get('/api/guides')).json();
   const id = works.find((w: { name: string }) => w.name === name).id;
   await page.reload();
-  await page.getByLabel('저장한 가이드 열기').selectOption(id);
+  await openWorkById(page, id);
   await expect(page.getByLabel('근거 1의 참고 영역', { exact: true })).toHaveValue(
     '색 번짐과 선 처리만',
   );
   await expect(page.getByRole('img', { name: '근거 이미지 1' })).toBeVisible();
-  await page.getByRole('button', { name: '제출문 확인', exact: true }).click();
-  await expect(page.getByRole('button', { name: '요청문 내려받기' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '제출문 내려받기' })).toBeEnabled();
   await expect(page.locator('pre')).toContainText('[스타일 가이드 / 적용 대상: 장면 전체]');
   await expect(page.locator('pre')).not.toContainText('색 번짐과 선 처리만');
   const saved = await (await request.get(`/api/guides/${id}`)).json();

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+import { openWorkById } from './helpers.ts';
 
 test('의상 제출 묶음·결과·반려·재시도를 화면에서 기록한다', async ({ page }) => {
   test.setTimeout(60000);
@@ -35,7 +36,7 @@ test('의상 제출 묶음·결과·반려·재시도를 화면에서 기록한�
     (await page.request.post('/api/costumes', { data: { draft, revision: 0 } })).status(),
   ).toBe(201);
   await page.goto('/costume');
-  await page.getByLabel('저장한 의상 열기').selectOption({ label: `${id} · v1` });
+  await openWorkById(page, id);
   await page.getByRole('button', { name: '의상 제출·결과 기록' }).click();
   await page.getByRole('button', { name: '현재 저장 버전으로 제출 준비' }).click();
   const download = page.waitForEvent('download');

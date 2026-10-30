@@ -157,9 +157,6 @@
   .scene-app .costume-card {
     padding: 14px;
   }
-  .scene-app .costume-toolbar select {
-    width: 100%;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-app button {

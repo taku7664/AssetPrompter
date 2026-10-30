@@ -12,7 +12,7 @@ export function CostumeExclusions({
   const available = works.filter((w) => w.id !== draft.id);
   return (
     <section className="costume-card">
-      <h2>함께 쓰지 않는 변형</h2>
+      <h2>3. 함께 쓰지 않는 변형</h2>
       <p className="costume-hint">
         동시에 사용하지 않는 변형은 별도 의상으로 저장한 뒤 연결하세요. 이 정보는 이후 조합 검사에
         사용하며, 현재 시트 요청문에 다른 변형의 디자인을 넣지 않습니다.
