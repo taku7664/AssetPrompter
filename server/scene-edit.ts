@@ -37,7 +37,11 @@ export function compileSceneEdit(
     errors.push(
       '결과 편집에서는 변경·유지 조건과 보조 참조만 제출합니다. 다른 조합 조건을 함께 넣을 수 없습니다.',
     );
-  for (const f of scene.reviewFollowups ?? []) {
+  const followups = scene.reviewFollowups ?? [];
+  // 같은 ID의 목표는 검수 저장 시 구별할 수 없으므로 제출 준비 전에 차단합니다.
+  if (new Set(followups.map((f) => f.id)).size !== followups.length)
+    errors.push('검수 후 보완 항목의 식별자가 중복됐습니다.');
+  for (const f of followups) {
     const review = records?.reviews(f.runId).find((r) => r.revision === f.reviewRevision);
     if (
       !records?.run(f.runId)?.reviewTargets?.some((t) => t.id === f.targetId) ||
