@@ -23,8 +23,8 @@ export const characterReviewSchema = z
           })
           .strict(),
       )
-      .min(1)
-      .max(200),
+      // 제작 조건 수와 무관한 상한을 두면 제출한 목표 전체를 검수할 수 없습니다.
+      .min(1),
     note: z.string().max(5000),
   })
   .strict()
