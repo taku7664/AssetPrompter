@@ -13,7 +13,7 @@ test('편집 분기의 중복 보완은 제출을 막고 수정본·과거 버�
   const directory = mkdtempSync(join(cache, 'backend-edit-'));
   const scenes = new SceneStore(join(directory, 'scenes.sqlite'));
   const images = new ImageStore(join(directory, 'images'));
-  const image = images.save(readFileSync('public/ui/panel-border-001.png'), '검사용 이미지');
+  const image = await images.save(readFileSync('public/ui/panel-border-001.png'), '검사용 이미지');
   const app = createApp(undefined, images, undefined, undefined, undefined, scenes);
   const server = app.listen(0, '127.0.0.1');
   await new Promise<void>((done) => server.once('listening', done));

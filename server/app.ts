@@ -230,7 +230,7 @@ export function createApp(
   app.post(
     '/api/images',
     express.raw({ type: ['image/png', 'image/jpeg', 'image/webp'], limit: '20mb' }),
-    (req, res) => {
+    async (req, res) => {
       if (!images) {
         res.status(503).json({ error: '이미지 저장소가 연결되지 않았습니다.' });
         return;
@@ -241,7 +241,7 @@ export function createApp(
       }
       try {
         res.json(
-          images.save(
+          await images.save(
             req.body,
             decodeURIComponent(String(req.headers['x-file-name'] ?? '참조 이미지')),
           ),
