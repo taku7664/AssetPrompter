@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdir } from 'node:fs/promises';
-import { openWorkById } from './helpers.ts';
+import { fixturePng, openWorkById } from './helpers.ts';
 
 test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 연결한다', async ({ page, request }) => {
   const upload = async (path: string) =>
@@ -11,7 +11,7 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
         data: await readFile(path),
       })
     ).json();
-  const source = await upload('docs/validation/guide-matrix-20261029/baseline/result.png');
+  const source = await upload(await fixturePng('scene-baseline-result', 1024, 1536));
   const id = randomUUID();
   await request.post('/api/scenes', {
     data: {
@@ -59,7 +59,7 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
     .fill('가슴 외곽·허리 대비 유지\n얼굴 유지\n의상 유지');
   await page
     .getByLabel('보조 참조 이미지 추가')
-    .setInputFiles('docs/validation/pose-guide-20261029/guide.png');
+    .setInputFiles(await fixturePng('pose-guide', 1254, 1254));
   await expect(page.getByAltText('보조 참조 1', { exact: true })).toBeVisible();
   await page.getByLabel('보조 참조 1 역할').fill('자세와 외곽');
   await page.getByLabel('보조 참조 1 제외').fill('회색 채색');
@@ -104,15 +104,13 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
   expect(html).toContain('data:image/png;base64');
   const original = await (await request.get(`/api/scenes/${id}`)).json();
   expect(original.draft.editBranch).toBeUndefined();
-  await mkdir('docs/validation/scene-edit', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-edit', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.screenshot({ path: 'docs/validation/scene-edit/desktop.png', fullPage: true });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-edit/desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'docs/validation/scene-edit/mobile.png', fullPage: true });
-  const candidate = await upload(
-    'docs/validation/controlled-edit-20261029/costume-reference/result.png',
-  );
+  await page.screenshot({ path: '.cache/e2e-captures/scene-edit/mobile.png', fullPage: true });
+  const candidate = await upload(await fixturePng('costume-reference-result', 1024, 1536));
   await request.post(`/api/scene-runs/${child.id}/submission`, {
     data: {
       prompt: child.prompt,
@@ -141,10 +139,10 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
   await expect(panel.getByLabel('비교 참조 1 위 기준점')).toHaveValue('2');
   await expect(panel.getByLabel('검수 후보 아래 기준점')).toHaveValue('98');
   const comparison = panel.getByRole('region', { name: '표시 높이 맞춰 비교' });
-  await mkdir('docs/validation/scene-comparison', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-comparison', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 1000 });
   await comparison.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/scene-comparison/desktop.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-comparison/desktop.png' });
   const heights = await comparison
     .locator('.scene-comparison-frame')
     .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
@@ -156,7 +154,7 @@ test('결과 선택부터 보조 참조·저장·재열기·편집 HTML까지 �
   expect(imageHeights[0]).toBeCloseTo(imageHeights[1], 0);
   await page.setViewportSize({ width: 390, height: 844 });
   await comparison.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/scene-comparison/mobile.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-comparison/mobile.png' });
   expect(
     await page
       .getByRole('dialog', { name: '장면 제출·결과 기록' })

@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { openWork } from './helpers.ts';
+import { goStep, openWork } from './helpers.ts';
 
 test('의상 과거 버전을 사본으로 이어가며 최신 작업과 출처를 보존한다', async ({ page }) => {
   await page.goto('/costume');
   const name = `의상 버전 ${Date.now()}`;
   await page.getByLabel('의상 이름', { exact: true }).fill(name);
+  await goStep(page, '구성품 정리');
   await page.getByRole('button', { name: '구성품 추가', exact: true }).click();
   await page.getByLabel('구성품 1', { exact: true }).fill('첫 외투');
   await page.getByRole('button', { name: '저장', exact: true }).click();
@@ -37,5 +38,6 @@ test('의상 과거 버전을 사본으로 이어가며 최신 작업과 출처�
   expect(latest.draft.components[0].name).toBe('수정 외투');
   await page.reload();
   await openWork(page, `${name} · 사본`);
+  await goStep(page, '구성품 정리');
   await expect(page.getByLabel('구성품 1', { exact: true })).toHaveValue('과거에서 분기한 외투');
 });

@@ -38,7 +38,7 @@ test('캐릭터 작업별 변경의 숫자·범위·없음과 원본 보존을 �
     scope: '왼쪽 볼',
     unit: '',
     original: { state: 'value', value: '세로 흉터' },
-    evidence: [],
+    evidence: [{ imageId: 'source', region: '왼쪽 볼' }],
     candidates: [],
     acceptedId: null,
     included: true,
@@ -50,16 +50,26 @@ test('캐릭터 작업별 변경의 숫자·범위·없음과 원본 보존을 �
     unresolvedAction: '',
     derived: null,
   };
+  // 기준 제작은 원본에 연결된 체형 항목이 하나 이상 있어야 제출할 수 있습니다.
+  const build: CharacterField = {
+    ...field,
+    id: 'build',
+    label: '체격',
+    section: '체형',
+    scope: '전신',
+    original: { state: 'value', value: '마른 체형' },
+    evidence: [{ imageId: 'source', region: '전신' }],
+    critical: false,
+  };
   const draft = newCharacterProduction({
     schemaVersion: 1,
     id,
     name,
     sections: [...CHARACTER_SECTIONS],
-    fields: [field],
+    fields: [build, field],
     images: [{ id: 'source', fileId, role: '원본', ignore: '' }],
     options: { ...CHARACTER_OUTPUT_DEFAULTS },
   });
-  draft.garment = '기능 검사 기준복';
   await post('/characters', { draft, revision: 0 });
   const { run } = await post(`/characters/${id}/runs`, { revision: 1 });
   await post(`/character-runs/${run.id}/submission`, {
@@ -144,15 +154,15 @@ test('캐릭터 작업별 변경의 숫자·범위·없음과 원본 보존을 �
   await expect(page.getByLabel('이번 값의 종류')).toHaveValue('absent');
   await expect(page.getByLabel('조합 제출문')).toContainText('없음');
   expect((await (await request.get(`/api/characters/${id}`)).json()).draft).toEqual(draft);
-  await mkdir('docs/validation/scene-changes', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-changes', { recursive: true });
   await page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: '이번 작업에서 바꿀 조건' }) })
-    .screenshot({ path: 'docs/validation/scene-changes/character.png' });
+    .screenshot({ path: '.cache/e2e-captures/scene-changes/character.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: '이번 작업에서 바꿀 조건' }) })
-    .screenshot({ path: 'docs/validation/scene-changes/character-mobile.png' });
+    .screenshot({ path: '.cache/e2e-captures/scene-changes/character-mobile.png' });
 });

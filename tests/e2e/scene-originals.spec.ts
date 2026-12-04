@@ -134,12 +134,12 @@ test('원본 시험의 확인·순서·저장·내보내기와 모드 전환 취
   await expect(page.getByLabel('조합 방식')).toHaveValue('original_trial');
   await expect(confirmed).toBeChecked();
   await expect(originals.getByLabel('원본 1 참조 1 제출', { exact: true })).not.toBeChecked();
-  await mkdir('docs/validation/scene-originals', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-originals', { recursive: true });
   await originals.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/scene-originals/desktop.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-originals/desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'docs/validation/scene-originals/mobile.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-originals/mobile.png' });
   await page
     .locator('summary')
     .filter({ hasText: /^v1 · 원본 시험/ })

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { openWorkById } from './helpers.ts';
+import { fixturePng, openWorkById } from './helpers.ts';
 
 test('원래 결과에서 이어 만든 보조 이미지를 검수 항목에 연결해 저장한다', async ({
   page,
@@ -15,10 +15,8 @@ test('원래 결과에서 이어 만든 보조 이미지를 검수 항목에 연
     expect(response.ok()).toBe(true);
     return (await response.json()) as { fileId: string };
   };
-  const original = await upload('docs/validation/guide-matrix-20261029/baseline/result.png');
-  const auxiliary = await upload(
-    'docs/validation/controlled-edit-20261029/costume-reference/result.png',
-  );
+  const original = await upload(await fixturePng('scene-baseline-result', 1024, 1536));
+  const auxiliary = await upload(await fixturePng('costume-reference-result', 1024, 1536));
   const id = randomUUID();
   const draft = {
     schemaVersion: 1,

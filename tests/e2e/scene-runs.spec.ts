@@ -130,21 +130,21 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   page.once('dialog', (d) => d.accept());
   await reviewPanel.getByRole('button', { name: '최신 검수 다시 읽기' }).click();
   await expect(reviewPanel.getByLabel('검수 이력', { exact: true })).toHaveValue('3');
-  await mkdir('docs/validation/scene-review', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-review', { recursive: true });
   await reviewPanel.getByRole('heading', { level: 3 }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/scene-review/desktop.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-review/desktop.png' });
   await reviewPanel.getByLabel('검수 집계').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/scene-review/desktop-items.png' });
-  await mkdir('docs/validation/scene-runs', { recursive: true });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-review/desktop-items.png' });
+  await mkdir('.cache/e2e-captures/scene-runs', { recursive: true });
   await dialog.evaluate((el) => {
     el.scrollTop = 0;
   });
-  await dialog.screenshot({ path: 'docs/validation/scene-runs/desktop.png' });
+  await dialog.screenshot({ path: '.cache/e2e-captures/scene-runs/desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await reviewPanel.getByRole('heading', { level: 3 }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/scene-review/mobile.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-review/mobile.png' });
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await dialog.screenshot({ path: 'docs/validation/scene-runs/mobile.png' });
+  await dialog.screenshot({ path: '.cache/e2e-captures/scene-runs/mobile.png' });
   await dialog.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
@@ -192,10 +192,10 @@ test('실제 제출의 문구·이미지 순서와 결과를 보존하고 준비
   expect(retryPreview.ok).toBe(true);
   expect(retryPreview.prompt).toContain('원래 목표의 특징을 다시 확인하고 그리세요');
   expect(retryPreview.images).toEqual([]);
-  await mkdir('docs/validation/scene-followups', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-followups', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 900 });
   await followups.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/scene-followups/desktop.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-followups/desktop.png' });
   await page.reload();
   await openWorkById(page, retry.id);
   await expect(followups.getByLabel('보완 1 문구')).toHaveValue(

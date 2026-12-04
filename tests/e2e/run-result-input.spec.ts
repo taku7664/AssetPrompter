@@ -17,14 +17,14 @@ test('새 제출에서 결과 이미지를 붙여넣고 기록한다', async ({ 
   await page.getByRole('button', { name: '체형 기준 추가' }).click();
   await page.getByRole('button', { name: /4 제출 자료 준비/ }).click();
   await expect(page.getByRole('button', { name: '요청문 복사', exact: true })).toBeEnabled();
-  await page.screenshot({ path: 'docs/validation/usability-20261103/step4-simple-flow.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/usability-20261103/step4-simple-flow.png' });
   await page.getByRole('button', { name: '결과 이미지를 받았어요 →' }).click();
   await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
   await page.getByRole('button', { name: '결과 이미지 붙여넣기' }).click();
   const dialog = page.getByRole('dialog', { name: '결과 이미지 저장' });
   await expect(dialog.getByRole('heading', { name: '결과 이미지 붙여넣기' })).toBeVisible();
   await page.screenshot({
-    path: 'docs/validation/usability-20261103/step5-simple-result-input.png',
+    path: '.cache/e2e-captures/usability-20261103/step5-simple-result-input.png',
   });
   const png = (await readFile('public/ui/panel-border-001.png')).toString('base64');
   await page.evaluate(async (base64) => {

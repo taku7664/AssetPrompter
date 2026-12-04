@@ -1,16 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
-import { openWorkById } from './helpers.ts';
+import { fixtureBytes, goStep, openWorkById } from './helpers.ts';
 
 test('의상 제출 묶음·결과·반려·재시도를 화면에서 기록한다', async ({ page }) => {
   test.setTimeout(60000);
-  const basePng = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==',
-    'base64',
-  );
   // 반복 검사 저장소에서 과거 반려 후보와 같은 해시를 재사용하지 않습니다.
-  const png = Buffer.concat([basePng, Buffer.from(`source-${Date.now()}`)]);
-  const candidatePng = Buffer.concat([basePng, Buffer.from(`candidate-${Date.now()}`)]);
+  const png = await fixtureBytes(`source-${Date.now()}`);
+  const candidatePng = await fixtureBytes(`candidate-${Date.now()}`);
   const upload = await page.request.post('/api/images', {
     headers: { 'Content-Type': 'image/png', 'X-File-Name': 'fixture.png' },
     data: png,
@@ -37,7 +33,8 @@ test('의상 제출 묶음·결과·반려·재시도를 화면에서 기록한�
   ).toBe(201);
   await page.goto('/costume');
   await openWorkById(page, id);
-  await page.getByRole('button', { name: '의상 제출·결과 기록' }).click();
+  await goStep(page, '결과 저장');
+  await page.getByRole('button', { name: '결과 비교·검수 열기', exact: true }).click();
   await page.getByRole('button', { name: '현재 저장 버전으로 제출 준비' }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '준비한 의상 제출 자료 내려받기' }).click();
@@ -51,7 +48,7 @@ test('의상 제출 묶음·결과·반려·재시도를 화면에서 기록한�
     .getByLabel('의상 후보 이미지 등록')
     .setInputFiles({ name: 'candidate.png', mimeType: 'image/png', buffer: candidatePng });
   await page.getByRole('button', { name: '의상 결과 이미지 기록' }).click();
-  await expect(page.getByAltText('의상 검수 후보')).toBeVisible();
+  await expect(page.getByAltText('의상 검수 시트 1')).toBeVisible();
   await page.getByText(/제출 당시 검수 목표 ·/).click();
   await page.getByRole('button', { name: '검수에 추가', exact: true }).first().click();
   await page.getByLabel('입력 전달 확인').selectOption('present');
@@ -71,14 +68,16 @@ test('의상 제출 묶음·결과·반려·재시도를 화면에서 기록한�
   ).toBeVisible();
   await page.getByText('검수·판정 이력', { exact: true }).click();
   await expect(page.getByText('반려 · 검수 v1 · 시트 구성 불일치')).toBeVisible();
-  await mkdir('docs/validation/costume-workflow', { recursive: true });
+  await mkdir('.cache/e2e-captures/costume-workflow', { recursive: true });
   await page.getByText(/제출 당시 검수 목표 ·/).click();
-  await page.getByAltText('의상 검수 후보').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: 'docs/validation/costume-workflow/review-desktop.png' });
+  await page.getByAltText('의상 검수 시트 1').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '.cache/e2e-captures/costume-workflow/review-desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByAltText('의상 검수 후보').scrollIntoViewIfNeeded();
+  await page.getByAltText('의상 검수 시트 1').scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'docs/validation/costume-workflow/review-mobile.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/costume-workflow/review-mobile.png' });
+  // 결과를 기록한 뒤에는 제출 자료 구역이 접혀 있습니다.
+  await page.getByText('제출 자료와 기록', { exact: true }).click();
   await page.getByRole('button', { name: '이 제출 설정으로 의상 재시도' }).click();
   await expect(page.getByLabel('의상 이름', { exact: true })).toHaveValue(`${id} · 재시도`);
   await expect(page.getByAltText('1번째 의상 참조')).toHaveCount(1);

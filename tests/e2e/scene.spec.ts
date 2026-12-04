@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { openWork, openWorkById } from './helpers.ts';
+import { acceptedGuide, fixtureBytes, openWork, openWorkById } from './helpers.ts';
 
 test('다른 창의 저장과 충돌해도 편집을 유지하고 사본으로 저장한다', async ({ page, request }) => {
   const draft = {
@@ -40,21 +40,29 @@ test('장면의 가이드 범위·관계·버전·분량·제출 준비와 HTML�
   const guideId = randomUUID();
   const name = `조합 흐름 ${Date.now()}`;
   const text = ' {{watercolor}}, [blush]\n1.2::soft light:: ';
+  // 장면은 채택한 기준 이미지가 있는 가이드만 고를 수 있습니다.
+  const reference = await (
+    await request.post('/api/images', {
+      headers: { 'Content-Type': 'image/png', 'X-File-Name': 'style.png' },
+      data: await fixtureBytes('scene-style-reference'),
+    })
+  ).json();
   expect(
     (
       await request.post('/api/guides', {
         data: {
           revision: 0,
-          draft: {
-            schemaVersion: 1,
-            id: guideId,
-            name,
-            kind: 'style',
-            text,
-            target: '인물 A와 B',
-            supplement: '두 인물에 같은 채색 적용',
-            references: [],
-          },
+          draft: acceptedGuide(
+            {
+              id: guideId,
+              name,
+              kind: 'style',
+              text,
+              target: '인물 A와 B',
+              supplement: '두 인물에 같은 채색 적용',
+            },
+            reference.fileId,
+          ),
         },
       })
     ).ok(),
@@ -67,8 +75,8 @@ test('장면의 가이드 범위·관계·버전·분량·제출 준비와 HTML�
   await page.getByLabel('대상 1 이름').fill('인물 A');
   await page.getByLabel('대상 2 이름').fill('인물 B');
   await page.getByLabel('자료 검색').fill(name);
-  await page.getByText(/^가이드 목록 \(/).click();
-  await page.getByRole('button', { name: '가이드 추가', exact: true }).click();
+  await page.getByText(/^포즈·구도·표정·스타일 기준 \(/).click();
+  await page.getByRole('button', { name: '기준 이미지 추가', exact: true }).click();
   const guide = page
     .locator('fieldset')
     .filter({ has: page.locator('legend', { hasText: `${name} · v1` }) })
@@ -114,12 +122,12 @@ test('장면의 가이드 범위·관계·버전·분량·제출 준비와 HTML�
   await page.reload();
   await openWork(page, `${name} · 사본`);
   await expect(page.getByLabel('관계 1 상대의 부위')).toHaveValue('자신의 오른손');
-  await mkdir('docs/validation/scene-workflow', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-workflow', { recursive: true });
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.screenshot({ path: 'docs/validation/scene-workflow/desktop.png', fullPage: true });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-workflow/desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: 'docs/validation/scene-workflow/mobile.png', fullPage: true });
+  await page.screenshot({ path: '.cache/e2e-captures/scene-workflow/mobile.png', fullPage: true });
 });
 
 test('채택 기준 선택·첨부 순서·새 검수 차단을 실제 저장소와 연결한다', async ({
@@ -272,17 +280,17 @@ test('채택 기준 선택·첨부 순서·새 검수 차단을 실제 저장소
   await expect(page.getByLabel('변경 2 이유')).toHaveCount(0);
   await page.getByRole('button', { name: '되돌리기', exact: true }).click();
   await expect(page.getByLabel('변경 2 이유')).toHaveValue('이번 장면은 모자를 벗음');
-  await mkdir('docs/validation/scene-changes', { recursive: true });
+  await mkdir('.cache/e2e-captures/scene-changes', { recursive: true });
   await page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: '이번 작업에서 바꿀 조건' }) })
-    .screenshot({ path: 'docs/validation/scene-changes/costume.png' });
+    .screenshot({ path: '.cache/e2e-captures/scene-changes/costume.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page
     .locator('section')
     .filter({ has: page.getByRole('heading', { name: '이번 작업에서 바꿀 조건' }) })
-    .screenshot({ path: 'docs/validation/scene-changes/costume-mobile.png' });
+    .screenshot({ path: '.cache/e2e-captures/scene-changes/costume-mobile.png' });
   expect(
     (
       await request.post(`/api/costume-runs/${created[0].run.id}/reviews`, {

@@ -44,8 +44,8 @@ test('화면 전환에서 현재 위치를 표시하고 틀이 움직이지 않�
   await expect(navigation.locator('[aria-current="page"]')).toHaveText('태그');
   await page.goto('/guides');
   await expect(navigation.locator('[aria-current="page"]')).toHaveText('포즈·구도');
-  await mkdir('docs/validation/workspace-navigation', { recursive: true });
-  await page.screenshot({ path: 'docs/validation/workspace-navigation/desktop.png' });
+  await mkdir('.cache/e2e-captures/workspace-navigation', { recursive: true });
+  await page.screenshot({ path: '.cache/e2e-captures/workspace-navigation/desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   const picker = page.getByRole('combobox', { name: '다른 화면으로 이동', exact: true });
   for (const [label, path] of screens) {
@@ -56,5 +56,5 @@ test('화면 전환에서 현재 위치를 표시하고 틀이 움직이지 않�
       true,
     );
   }
-  await page.screenshot({ path: 'docs/validation/workspace-navigation/mobile.png' });
+  await page.screenshot({ path: '.cache/e2e-captures/workspace-navigation/mobile.png' });
 });
