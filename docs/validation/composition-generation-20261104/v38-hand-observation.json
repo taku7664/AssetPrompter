@@ -1,0 +1,28 @@
+{
+  "method": "manual approximate hand-center observation, not automatic keypoint estimation",
+  "sourceSize": [
+    153,
+    311
+  ],
+  "resultSize": [
+    880,
+    1788
+  ],
+  "sourceHandCenter": [
+    40,
+    138
+  ],
+  "observedResultHandCenter": [
+    180,
+    890
+  ],
+  "resultInSourceCoordinates": [
+    31.295454545454547,
+    154.80425055928413
+  ],
+  "displacementSourcePixels": [
+    -8.704545454545453,
+    16.804250559284128
+  ],
+  "notAcceptanceThreshold": true
+}

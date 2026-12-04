@@ -1,0 +1,17 @@
+{
+  "input": "preview-v24-partial.png",
+  "output": "preview-code-axis-v10.png",
+  "rotationDegrees": 12.863231987494125,
+  "inputPreserved": true,
+  "inputSha256": "12e7b86a4d4d5921cafa3443e964f517a866737d2cdb8c060cce1dbe8ec2f2c3",
+  "scope": "manual diagnostic; visual contact/seam review required",
+  "visibleSurfaceSamples": 180,
+  "specifiedAxisOffsetPixels": 0.2855485934867019,
+  "changedPixelCount": 4925,
+  "changedBounds": [
+    83,
+    745,
+    224,
+    901
+  ]
+}

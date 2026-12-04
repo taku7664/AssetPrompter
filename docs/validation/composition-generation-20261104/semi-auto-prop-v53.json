@@ -1,0 +1,35 @@
+{
+  "input": "preview-v46-prop-removed-diagnostic.png",
+  "output": "preview-v53-box-derived-composite.png",
+  "axis": {
+    "guard": [
+      203.6,
+      915.58
+    ],
+    "tip": [
+      674.05,
+      1640
+    ]
+  },
+  "shape": {
+    "blade_half_width": 23,
+    "blade_tip_transition": 42,
+    "handle_start": -128,
+    "handle_end": -3,
+    "handle_width": 25,
+    "pommel_center": -145,
+    "pommel_radius": 19,
+    "crosspiece_half_length": 84,
+    "crosspiece_half_width": 9
+  },
+  "foreground": {
+    "box": [
+      119,
+      758,
+      238,
+      912
+    ],
+    "background_brightness": 246,
+    "slope": 15
+  }
+}

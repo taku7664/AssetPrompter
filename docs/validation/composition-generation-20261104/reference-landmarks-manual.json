@@ -1,0 +1,66 @@
+{
+  "source": "reference.png",
+  "width": 153,
+  "height": 311,
+  "method": "manual visual estimates, not automatic extraction",
+  "coordinateConvention": "image x right, y down; side labels refer to viewer",
+  "landmarks": {
+    "headCenter": [
+      76,
+      47
+    ],
+    "holdingShoulder": [
+      49,
+      86
+    ],
+    "holdingElbow": [
+      39,
+      115
+    ],
+    "holdingWrist": [
+      38,
+      128
+    ],
+    "holdingHandCenter": [
+      40,
+      138
+    ],
+    "freeShoulder": [
+      101,
+      88
+    ],
+    "freeElbow": [
+      117,
+      137
+    ],
+    "freeWrist": [
+      134,
+      160
+    ],
+    "freeHandCenter": [
+      142,
+      173
+    ],
+    "pelvisCenter": [
+      76,
+      167
+    ],
+    "supportKnee": [
+      59,
+      236
+    ],
+    "bentKnee": [
+      119,
+      219
+    ],
+    "bentAnkle": [
+      90,
+      267
+    ],
+    "bentFootCenter": [
+      88,
+      282
+    ]
+  },
+  "uncertainty": "Shoulder/elbow/pelvis centers are inferred under clothing; approximate only. Supporting ankle is outside frame and deliberately omitted."
+}

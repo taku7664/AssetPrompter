@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>작은 검 · 사용자 지정 축 결과 비교</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #21372c; background: #f3f6f2; }
+    body { margin: 0; }
+    main { max-width: 1320px; margin: auto; padding: 28px 22px 60px; }
+    h1 { font-size: 26px; margin: 0 0 8px; }
+    h2 { font-size: 19px; margin: 0 0 16px; }
+    p { line-height: 1.65; }
+    .lead { color: #50645a; margin-bottom: 24px; }
+    section { background: white; border: 1px solid #dce7de; border-radius: 12px; padding: 20px; margin: 20px 0; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .grid.hand { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    figure { margin: 0; min-width: 0; }
+    figcaption { min-height: 3em; line-height: 1.4; font-weight: 650; }
+    img { display: block; width: 100%; height: auto; border: 1px solid #dce7de; border-radius: 6px; }
+    a { color: #236d49; }
+    .fail { color: #954c25; }
+    @media (max-width: 760px) { main { padding: 16px 10px; } .grid, .grid.hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } section { padding: 12px; } }
+  </style>
+</head>
+<body><main>
+  <h1>작은 검 · 사용자 지정 축 결과 비교</h1>
+  <p class="lead">원본을 중립 바탕으로 만든 기존 결과에 소품을 다시 놓았습니다. 축 표시를 추가한 조건으로 첫 결과와 독립 반복 두 장이 나왔고, 세 번째 반복은 출력 안전 검사에서 거절돼 이미지가 없습니다.</p>
+  <section>
+    <h2>입력과 축</h2>
+    <div class="grid">
+      <figure><figcaption>원본 153×311</figcaption><a href="reference.png"><img src="reference.png" alt="검을 잡은 원본 자세"></a></figure>
+      <figure><figcaption>기존 소품 없는 중립 바탕</figcaption><a href="preview-v59-direct-neutral-no-prop.png"><img src="preview-v59-direct-neutral-no-prop.png" alt="소품이 없는 회색 마네킹"></a></figure>
+      <figure><figcaption>이 사례에 지정한 두 축</figcaption><a href="clean-base-user-axis-diagnostic.png"><img src="clean-base-user-axis-diagnostic.png" alt="녹색 길이축과 주황색 가드 가로축"></a></figure>
+      <figure><figcaption class="fail">축 표시 없이 소품 추가 · 축 휨</figcaption><a href="preview-clean-base-prop-first.png"><img src="preview-clean-base-prop-first.png" alt="손잡이와 칼날 축이 꺾인 진단 결과"></a></figure>
+    </div>
+  </section>
+  <section>
+    <h2>같은 요청문·같은 첨부 이미지로 만든 결과</h2>
+    <div class="grid hand">
+      <figure><figcaption>첫 결과 · 길이 방향 파지</figcaption><a href="preview-clean-base-axis-guided-first.png"><img src="preview-clean-base-axis-guided-first.png" alt="축 표시를 적용한 첫 검 결과"></a></figure>
+      <figure><figcaption>독립 반복 1 · 길이 방향 파지</figcaption><a href="preview-clean-base-axis-guided-repeat1.png"><img src="preview-clean-base-axis-guided-repeat1.png" alt="같은 조건으로 독립 생성한 첫 반복 결과"></a></figure>
+      <figure><figcaption>독립 반복 2 · 날 시작부 단차</figcaption><a href="preview-clean-base-axis-guided-repeat2.png"><img src="preview-clean-base-axis-guided-repeat2.png" alt="날 시작부에 단차가 있는 두 번째 반복 결과"></a></figure>
+    </div>
+    <p class="fail">독립 반복 3: 출력 안전 검사 거절. 결과 이미지가 없어 4장 안정성 조건은 미충족입니다.</p>
+  </section>
+  <section>
+    <h2>손·가드 확대</h2>
+    <div class="grid hand">
+      <figure><figcaption>첫 결과</figcaption><a href="preview-clean-base-axis-guided-hand-audit.png"><img src="preview-clean-base-axis-guided-hand-audit.png" alt="첫 결과의 손잡이와 가드 확대"></a></figure>
+      <figure><figcaption>반복 1</figcaption><a href="preview-clean-base-axis-guided-repeat1-hand-audit.png"><img src="preview-clean-base-axis-guided-repeat1-hand-audit.png" alt="반복 1의 손잡이와 가드 확대"></a></figure>
+      <figure><figcaption>반복 2</figcaption><a href="preview-clean-base-axis-guided-repeat2-hand-audit.png"><img src="preview-clean-base-axis-guided-repeat2-hand-audit.png" alt="반복 2의 손잡이와 가드 확대"></a></figure>
+    </div>
+  </section>
+  <p><a href="clean-base-axis-guided-20261105.md">가설·고정 조건·판정 기록</a> · <a href="clean-base-axis-guided-prompt.txt">실제 생성 요청문</a></p>
+</main></body></html>

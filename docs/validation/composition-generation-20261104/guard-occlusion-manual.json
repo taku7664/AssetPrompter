@@ -1,0 +1,24 @@
+{
+  "purpose": "diagnostic input conflict ablation; not restored source",
+  "polygon": [
+    [
+      10,
+      151
+    ],
+    [
+      57,
+      128
+    ],
+    [
+      66,
+      140
+    ],
+    [
+      17,
+      162
+    ]
+  ],
+  "input": "reference.png",
+  "output": "reference-guard-occluded.png",
+  "warning": "mask also obscures adjacent source pixels; not a pure semantic part removal"
+}

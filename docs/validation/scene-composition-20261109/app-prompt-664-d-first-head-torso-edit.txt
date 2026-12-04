@@ -1,0 +1,17 @@
+[선택한 결과 편집 — 전체 조건 합격이나 기준 자산 채택을 뜻하지 않음]
+이미지 1을 출발점으로 편집하세요. 지정한 변경에 필요한 부분만 바꾸고 유지 조건을 지키세요.
+[이번에 바꿀 내용]
+Edit image 1 only where needed to match image 4: lower the chin toward the chest and rotate the face plane downward as in the 664 photo; add the photo's slight diagonal shoulder and hip alignment. Keep the same full-body framing and both hands in their current screen-side positions. The raised arm and the elbow at the waist must remain separated from the torso by visible white background. Do not copy the cup, photo person, or photo outfit. Do not redesign the elf or clothing.
+[유지할 내용]
+Keep the accepted A elf face, blonde hair, green eyes, bust-to-waist-to-hip and leg silhouette from image 2.
+Keep the same wide-eyed surprised expression already present in image 1.
+Keep the pink asymmetric cable-knit sweater, black asymmetric overskirt with ruffles only at the narrow hem, brown tights, and black heels from images 1 and 3.
+Keep the color fields and thin ink lines with sparse hatching from images 1 and 5.
+Keep both arms clearly separate from the flanks, and preserve their screen-left raised / screen-right waist roles.
+[첨부 역할]
+이미지 1: 사용자가 선택한 편집 출발 이미지. 적용하지 않을 내용: 없음.
+이미지 2: A: accepted adult elf identity and body silhouette. 적용하지 않을 내용: Gray base clothing and panel labels.
+이미지 3: B: accepted fully worn pink sweater, black asymmetric skirt, brown tights and black heels. 적용하지 않을 내용: Detached garment layout and labels.
+이미지 4: D: exact 664 head-to-chest tilt and shoulder-to-hip angle only. 적용하지 않을 내용: Photo face, body, clothes and cup.
+이미지 5: F: thin ink lines and sparse hatching. 적용하지 않을 내용: Reference subjects and composition.
+가중치 문법: {내용}은 강조, [내용]은 약화이며 중첩할 수 있습니다. 수치::내용::은 해당 구간의 가중치 표기입니다. 약화는 제외가 아니며, 0·음수도 삭제 명령으로 치환하지 마세요. 이 수치가 GPT에서 같은 강도로 작동한다고 보장하지 않습니다.

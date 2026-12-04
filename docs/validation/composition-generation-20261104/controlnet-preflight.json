@@ -1,0 +1,47 @@
+{
+  "downloaded": false,
+  "selectedWeights": [
+    {
+      "repo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+      "file": "text_encoder/model.fp16.safetensors",
+      "bytes": 246144152,
+      "sha256": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"
+    },
+    {
+      "repo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+      "file": "text_encoder_2/model.fp16.safetensors",
+      "bytes": 1389382176,
+      "sha256": "ec310df2af79c318e24d20511b601a591ca8cd4f1fce1d8dff822a356bcdb1f4"
+    },
+    {
+      "repo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+      "file": "unet/diffusion_pytorch_model.fp16.safetensors",
+      "bytes": 5135149760,
+      "sha256": "83e012a805b84c7ca28e5646747c90a243c65c8ba4f070e2d7ddc9d74661e139"
+    },
+    {
+      "repo": "stabilityai/stable-diffusion-xl-base-1.0",
+      "revision": "462165984030d82259a11f4367a4eed129e94a7b",
+      "file": "vae/diffusion_pytorch_model.fp16.safetensors",
+      "bytes": 167335342,
+      "sha256": "bcb60880a46b63dea58e9bc591abe15f8350bde47b405f9c38f4be70c6161e68"
+    },
+    {
+      "repo": "thibaud/controlnet-openpose-sdxl-1.0",
+      "revision": "1db673ed3dad75181fcf2e24f827597fe34e97b7",
+      "file": "OpenPoseXL2.safetensors",
+      "bytes": 5004167829,
+      "sha256": "5a4b928cb1e93748217900cb66d4135bf70d932d2924232f925910fad9e43a92"
+    }
+  ],
+  "weightBytes": 11942179259,
+  "weightGB": 11.942179259,
+  "weightGiB": 11.122021134011447,
+  "excludes": "configs, tokenizers, packages, package caches, temporary conversions, generated images",
+  "environmentLimitGB": 20,
+  "totalEnvironmentFitVerified": false,
+  "loaderCaveat": "ControlNet repository uses OpenPoseXL2.safetensors rather than standard diffusion_pytorch_model.safetensors; from_single_file path must be verified after authorization, model-card snippet alone is insufficient"
+}

@@ -1,0 +1,23 @@
+2026-11-05 (Asia/Seoul) · 작은 검 원본의 선택형 축 보정 진단
+
+원본: reference.png (153×311). 원본은 손잡이 끝장식이 손 왼쪽에 보이나, 손 안쪽 접촉면은 픽셀 크기 때문에 확정할 수 없다.
+
+이전 상태: preview-v61-direct-pipeline-polish.png는 매끈한 중립 인체와 곧은 검을 만들었으나 손잡이 끝장식이 손에 가려졌다. 이전 기본 손잡이 길이는 검날 반폭의 6.5배였다.
+
+앱 수정: PropAxisEditor에 손잡이 길이 3~12(0.5 간격) 조절을 추가하고 기본값 6.5를 유지했다. 이 원본에서만 9로 조절했다. 사용자가 이미지를 누르거나 드래그해 축과 손 영역을 지정하는 흐름은 그대로다. 슬라이더가 캔버스를 아래로 밀어 두 번째 축점을 누르지 못한 첫 두 브라우저 시도 후, 슬라이더 폭을 92px로 줄였다. 재실행한 verify-axis-handle-length.cjs는 종료 코드 0이었다.
+
+매끈한 소품 없는 바탕 preview-v59-direct-neutral-no-prop.png (880×1788)를 앱의 현재 결과로 써서 축 두 점, 손 영역, 손잡이 길이 9를 지정했다. 앱이 등록한 preview-v64-direct-smooth-handle9.png (880×1788)는 손잡이 끝장식이 왼쪽에 보인다. 처음 verify-smooth-handle9-in-app.cjs의 쓰기·재열기는 성공했지만, 검사 코드가 기존 후보 수를 3으로 잘못 가정해 실제 4개를 보고 종료 코드 1을 냈다. 이 실패를 제품 저장 실패로 세지 않는다. 별도 읽기 전용 verify-smooth-handle9-reopen.cjs는 종료 코드 0, 후보 4개, 메모 복원, 이미지 API 응답과 저장한 PNG의 SHA256 일치를 확인했다.
+
+이미지 다듬기 입력은 네 번 모두 preview-v64-direct-smooth-handle9.png 하나로 고정했다. 네 번 모두 아래 요청문을 한 글자도 바꾸지 않았다. 이미지 편집 도구는 built-in image_gen이다.
+
+Polish this exact neutral gray pose-reference drawing in place. The sword is a rigid prop already drawn on one straight long axis from pommel, through the clenched hand and crossguard, to the blade tip. Preserve that existing axis, all component positions, lengths and straight contours exactly. Blend only the sword's flat vector shading and tiny edges near the gripping fingers into the same soft hand-drawn rendering as the mannequin. Keep the single connected smooth mannequin, all joints, body proportions, pose, camera, framing, blank face and light background unchanged. Do not add hair, ears, anatomy, costume or any second prop. Return one image.
+
+결과:
+- 첫 생성 preview-v65-smooth-handle9-polish.png, SHA256 b40e942645c22bd0…
+- 반복 1 preview-v65-repeat1.png, SHA256 147912f02905facc…
+- 반복 2 preview-v65-repeat2.png, SHA256 3d89006490a1246e…
+- 반복 3 preview-v65-repeat3.png, SHA256 3a0e7543d3275018…
+
+네 장을 preview-v65-four-comparison.jpg로 나란히 봤다. 모두 보이는 손잡이 끝, 손에 감싸인 자루, 한 축으로 이어지는 가드와 칼날, 매끈한 회색 인체, 원본의 한쪽 다리 든 큰 자세를 유지했다. 칼날의 두께·표면은 장마다 다소 달라지고, 손 안쪽 접촉면과 원본 대비 관절·카메라 정밀 일치는 확인하지 못했다. 따라서 이 결과는 보정 후 다듬기 단계의 반복 성공이며, 원본 한 장에서 앱이 자동으로 끝까지 만드는 성공이나 다른 원본에 대한 범용성을 증명하지 않는다. 원본→바탕 생성의 첫 독립 반복은 이전에 출력 안전 검사에서 차단돼 3회 반복을 마치지 못했다.
+
+앱에는 네 PNG를 기존 진단 가이드의 별도 사본 「포즈 진단 · 손잡이 길이 보정 후 다듬기 4회 · 사본」 결과 5~8로 넣었다. save-handle9-polish-repeats-in-app.cjs 종료 코드 0으로 후보 8개, 메모 네 개, 재열기한 결과 이미지 API 응답을 확인했다. 이 이미지는 앱이 자동 생성한 것이 아니라, 이미지 편집 결과를 앱에서 비교·보관한 것이다.

@@ -1,0 +1,9 @@
+[style]  
+anime_coloring
+
+[unc]  
+variable_line_weight, lightly_textured_lines
+
+[notes]  
+바깥 윤곽은 안쪽 선보다 대체로 굵고, 가는 선의 가장자리에는 살짝 거친 결이 보임. `[unc]`의 두 표현은 Danbooru 대표 표기 확인이 필요함. 관찰 기준은 첨부 이미지 `01.webp`임.  
+밝은 바탕 위에 청회색 그림자를 경계가 또렷한 면으로 나눠 칠한 특징은 `anime_coloring`에 해당함. [Danbooru Wiki — Anime Coloring](https://shima.donmai.us/wiki_pages/anime_coloring)

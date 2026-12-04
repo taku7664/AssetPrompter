@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>소품 축 보정과 다듬기 4회 검토</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f6f3; color: #20372b; font: 15px/1.6 system-ui, sans-serif; }
+    main { max-width: 1200px; margin: auto; padding: 30px 24px 60px; }
+    h1 { font-size: clamp(23px, 3vw, 32px); line-height: 1.25; }
+    h2 { font-size: 19px; }
+    p { max-width: 800px; }
+    .lead { color: #526559; }
+    .panel { background: #fff; border: 1px solid #dbe5dc; border-radius: 10px; padding: 18px; margin: 20px 0; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .compare { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; }
+    figure { margin: 0; min-width: 0; }
+    figcaption { font-weight: 650; margin-bottom: 8px; }
+    img { display: block; width: 100%; height: auto; background: #f7f8f6; border: 1px solid #e4eae3; border-radius: 5px; }
+    a { color: #286b48; }
+    @media(max-width:750px) { main { padding: 18px 12px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .compare { grid-template-columns: 120px minmax(0, 1fr); gap: 10px; } }
+  </style>
+</head>
+<body><main>
+  <h1>작은 검 원본 · 소품 축 보정 후 다듬기</h1>
+  <p class="lead">원본 한 장에서 자동 생성한 결과가 아닙니다. 소품 없는 중립 인체 결과에 앱에서 검 축·손 영역·손잡이 길이를 직접 지정한 뒤, 같은 이미지와 같은 다듬기 요청문으로 네 장을 생성했습니다.</p>
+  <section class="panel"><h2>원본과 보정 전후</h2><div class="compare">
+    <figure><figcaption>원본 153 × 311</figcaption><a href="reference.png"><img src="reference.png" alt="검을 잡은 원본 자세"></a></figure>
+    <div><p>원본 손잡이는 작고 일부가 손에 가려져 안쪽 접촉면을 확정할 수 없습니다. 첫 중립 생성은 손잡이 끝이 보이지 않았습니다. 앱에서 축과 손 영역을 지정하고 손잡이 길이를 9로 조절하자 끝장식이 손 왼쪽에 드러났습니다. 9는 이 원본에서 고른 진단값이며 공통 기본값은 6.5입니다.</p>
+      <a href="preview-v64-direct-smooth-handle9.png">앱 보정 이미지 열기</a> · <a href="preview-v61-direct-pipeline-polish.png">이전 결과 열기</a></div>
+  </div></section>
+  <section class="panel"><h2>같은 입력·같은 요청문 4회</h2><p>네 장 모두 보이는 손잡이 끝, 손이 감싼 자루, 연결된 곧은 검, 매끈한 회색 인체와 한쪽 다리 든 큰 자세를 유지합니다. 원본과 관절·카메라·숨은 손 접촉면의 정밀 일치는 확인하지 못했습니다.</p>
+    <div class="grid">
+      <figure><figcaption>첫 생성</figcaption><a href="preview-v65-smooth-handle9-polish.png"><img src="preview-v65-smooth-handle9-polish.png" alt="다듬기 첫 결과"></a></figure>
+      <figure><figcaption>반복 1</figcaption><a href="preview-v65-repeat1.png"><img src="preview-v65-repeat1.png" alt="다듬기 반복 1"></a></figure>
+      <figure><figcaption>반복 2</figcaption><a href="preview-v65-repeat2.png"><img src="preview-v65-repeat2.png" alt="다듬기 반복 2"></a></figure>
+      <figure><figcaption>반복 3</figcaption><a href="preview-v65-repeat3.png"><img src="preview-v65-repeat3.png" alt="다듬기 반복 3"></a></figure>
+    </div>
+  </section>
+  <section class="panel"><h2>공통 체형 편집문 4회 · 같은 검 후보 입력</h2>
+    <p>창 사례에도 쓴 공통 체형 편집문을 소품이 보이는 검 후보에 적용했습니다. 매번 같은 v65 이미지와 같은 문장으로 새로 편집했습니다. 몸통 옆선은 더 곧아졌고 손잡이·가드·칼날과 큰 자세는 보이는 범위에서 유지됐습니다. <strong>원본에서 출발한 전체 생성 4회가 아니라 체형 편집 한 단계의 반복</strong>입니다.</p>
+    <div class="grid">
+      <figure><figcaption>체형 편집 첫 결과</figcaption><a href="preview-v66-generic-body-first.png"><img src="preview-v66-generic-body-first.png" alt="검 후보의 공통 체형 편집 첫 결과"></a></figure>
+      <figure><figcaption>반복 1</figcaption><a href="preview-v66-generic-body-repeat1.png"><img src="preview-v66-generic-body-repeat1.png" alt="공통 체형 편집 반복 1"></a></figure>
+      <figure><figcaption>반복 2</figcaption><a href="preview-v66-generic-body-repeat2.png"><img src="preview-v66-generic-body-repeat2.png" alt="공통 체형 편집 반복 2"></a></figure>
+      <figure><figcaption>반복 3</figcaption><a href="preview-v66-generic-body-repeat3.png"><img src="preview-v66-generic-body-repeat3.png" alt="공통 체형 편집 반복 3"></a></figure>
+    </div>
+    <p><a href="sword-generic-body-repeat-20261105.md">가설·고정 조건·기준별 판정</a> · <a href="pose-body-correction-prompt.txt">실제 공통 편집문</a></p>
+  </section>
+  <section class="panel"><h2>앱 실사용 재검증</h2><p>원본 등록부터 요청문 복사, 첫 후보 비교, 선택형 축·손 보정, 저장·재열기까지 직접 진행했습니다. 보정한 이미지를 다시 열어 880×1787 픽셀로 로딩되는 것을 확인했습니다. 첫 후보와 보정 후 이미지를 각각 열어 볼 수 있습니다.</p>
+    <div class="grid">
+      <figure><figcaption>첫 후보 · 손잡이 끝이 가려짐</figcaption><a href="preview-v61-direct-pipeline-polish.png"><img src="preview-v61-direct-pipeline-polish.png" alt="보정 전 첫 후보"></a></figure>
+      <figure><figcaption>앱 보정 · 손잡이 끝 표시</figcaption><a href="full-flow-correction-20261105.png"><img src="full-flow-correction-20261105.png" alt="앱에서 새 결과로 등록한 보정 이미지"></a></figure>
+    </div>
+    <p><a href="flow-manual-axis-20261105.md">사용자 관점 발화·조작·판정 기록</a></p>
+  </section>
+  <p>앱에서는 「포즈 진단 · 손잡이 길이 보정 후 다듬기 4회 · 사본」 버전 2를 열어 다듬기 결과 5~8과 공통 체형 편집 결과 9~12를 비교할 수 있습니다. <a href="experiment-v64-v65-handle-length.txt">입력·요청문·검증 기록</a> · <a href="review-all.html">이전 실험 전체</a></p>
+</main></body></html>

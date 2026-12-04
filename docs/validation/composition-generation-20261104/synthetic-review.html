@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>포즈·구도 반복 출력 검토</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, sans-serif; color: #23342b; background: #f3f6f2; }
+    * { box-sizing: border-box; }
+    body { max-width: 1360px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 50px) 80px; }
+    h1 { margin: 4px 0 12px; font-size: clamp(25px, 3vw, 37px); letter-spacing: -.04em; }
+    h2 { margin: 0 0 7px; font-size: 21px; }
+    p { margin: 0 0 14px; line-height: 1.65; }
+    .eyebrow { color: #327251; font-size: 12px; letter-spacing: .12em; font-weight: 700; }
+    .lead { max-width: 850px; color: #526458; }
+    .summary { margin: 22px 0 30px; padding: 18px 22px; border: 1px solid #cbded0; border-left: 4px solid #367858; border-radius: 9px; background: white; }
+    .summary strong { display: block; margin-bottom: 6px; }
+    .source { width: min(360px, 100%); margin: 0 0 32px; }
+    .runs { display: grid; gap: 22px; }
+    .gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 0 34px; }
+    .gallery figure { padding: 12px; background: white; border: 1px solid #dce7df; border-radius: 10px; }
+    .gallery img { max-height: 480px; }
+    .run { padding: 24px; background: white; border: 1px solid #dce7df; border-radius: 12px; }
+    .run-head { margin-bottom: 16px; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    figure { margin: 0; min-width: 0; }
+    figcaption { margin: 0 0 9px; font-weight: 700; }
+    figcaption small { display: block; margin-top: 4px; font-weight: 400; color: #637367; }
+    img { display: block; width: 100%; max-height: 720px; object-fit: contain; object-position: center top; background: #fafbfa; border: 1px solid #e5ece7; border-radius: 8px; }
+    a { color: #206044; }
+    .image-link { display: inline-block; margin-top: 8px; font-size: 13px; }
+    .footnote { margin-top: 30px; color: #5c6c60; font-size: 14px; }
+    @media (max-width: 720px) { body { padding-top: 20px; } .run { padding: 15px; } .pair { gap: 10px; } .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } img { max-height: 470px; } }
+  </style>
+</head>
+<body>
+  <div class="eyebrow">POSE / COMPOSITION · DIAGNOSTIC</div>
+  <h1>보이는 발 보존 규칙, 같은 조건으로 네 번 확인</h1>
+  <p class="lead">앱 공통 요청문에 원본에 보이는 발·발목을 보존하라는 문장 하나를 추가했습니다. 아래 네 장은 같은 요청문과 같은 원본으로 각각 처음부터 생성한 결과입니다. 이 원본은 진단용으로 만든 2D 합성 그림이므로 실제 사용자 그림과 첫 저해상도 검 원본의 품질을 대신하지 않습니다.</p>
+  <div class="summary"><strong>이번 결과</strong>네 장 모두 두 발, 길이 방향 손잡이 파지, 연결된 곧은 검이 보입니다. 첫 저해상도 원본과 다른 실제 작화 원본, 관절·카메라의 정밀 일치는 아직 통과 판정하지 않았습니다.</div>
+  <figure class="source">
+    <figcaption>진단 원본 <small>이미지 생성 도구로 만든 2D 입력</small></figcaption>
+    <a href="reference-synthetic-clear-grip.png" target="_blank"><img src="reference-synthetic-clear-grip.png" alt="검을 잡고 한쪽 다리를 든 합성 원본"></a>
+    <a class="image-link" href="reference-synthetic-clear-grip.png" target="_blank">원본 크게 보기</a>
+  </figure>
+  <h2>새 공통 요청문 · 독립 생성 4회</h2>
+  <p>앱에서 내보낸 <a href="app-exported-pose-prompt-synthetic-grip-foot-preserve.txt">요청문 전체</a>를 바꾸지 않고 네 번 사용했습니다. 각 이미지를 누르면 원본 크기로 볼 수 있습니다.</p>
+  <div class="gallery">
+    <figure><figcaption>첫 생성</figcaption><a href="preview-synthetic-foot-rule-first.png" target="_blank"><img src="preview-synthetic-foot-rule-first.png" alt="새 요청문 첫 결과"></a></figure>
+    <figure><figcaption>독립 반복 1</figcaption><a href="preview-synthetic-foot-rule-repeat1.png" target="_blank"><img src="preview-synthetic-foot-rule-repeat1.png" alt="새 요청문 반복 1"></a></figure>
+    <figure><figcaption>독립 반복 2</figcaption><a href="preview-synthetic-foot-rule-repeat2.png" target="_blank"><img src="preview-synthetic-foot-rule-repeat2.png" alt="새 요청문 반복 2"></a></figure>
+    <figure><figcaption>독립 반복 3</figcaption><a href="preview-synthetic-foot-rule-repeat3.png" target="_blank"><img src="preview-synthetic-foot-rule-repeat3.png" alt="새 요청문 반복 3"></a></figure>
+  </div>
+  <section class="run" style="margin-bottom:34px">
+    <div class="run-head"><h2>다른 2D 원본 · 첫 생성</h2><p>다운로드 폴더의 가면 쓴 전신 인물입니다. 두 발과 팔다리의 큰 방향은 유지됐지만 고개·손가락·카메라의 정밀 일치는 미확인입니다. 소품이 없어 파지·소품 축 검사는 할 수 없습니다.</p></div>
+    <div class="pair">
+      <figure><figcaption>다른 원본</figcaption><a href="reference-other-2d-masked-figure.jpg" target="_blank"><img src="reference-other-2d-masked-figure.jpg" alt="가면 쓴 인물의 2D 전신 원본"></a></figure>
+      <figure><figcaption>앱 요청문 첫 결과 <small>넓은 자세와 두 발 보존 · 정밀 일치 미확인</small></figcaption><a href="preview-other-masked-foot-rule-first.png" target="_blank"><img src="preview-other-masked-foot-rule-first.png" alt="다른 2D 원본의 첫 중립 마네킹 결과"></a></figure>
+    </div>
+    <p style="margin:14px 0 0">앱에 등록한 뒤 저장·재열기했습니다. <a href="other-masked-foot-rule-reopened.png" target="_blank">저장 화면</a> · <a href="app-exported-pose-prompt-masked-figure.txt">앱 요청문</a></p>
+  </section>
+  <p class="lead">별도의 발차기 2D 원본으로도 새 요청문을 시도했으나 출력 안전 검사에서 막혀 결과 이미지를 받지 못했습니다. 품질 판정이나 성공 횟수에 포함하지 않았습니다.</p>
+  <h2>이전 요청문: 네 번 모두 발 누락</h2>
+  <p>아래는 규칙을 추가하기 전의 결과와 각각에 별도 발 복원 편집을 적용한 결과입니다. 새 요청문에서는 이 편집 없이 두 발이 나왔습니다.</p>
+  <main class="runs">
+    <section class="run"><div class="run-head"><h2>생성 1</h2><p>서 있는 발 누락 → 편집 뒤 복원</p></div><div class="pair">
+      <figure><figcaption>앱 요청문 결과 <small>발 누락 · 미합격</small></figcaption><a href="preview-synthetic-clear-grip-app-prompt.png" target="_blank"><img src="preview-synthetic-clear-grip-app-prompt.png" alt="첫 기본 생성 결과"></a><a class="image-link" href="preview-synthetic-clear-grip-app-prompt.png" target="_blank">크게 보기</a></figure>
+      <figure><figcaption>발 복원 편집 <small>합성 원본 한정 국소 성공</small></figcaption><a href="preview-synthetic-all-feet-repair-4.png" target="_blank"><img src="preview-synthetic-all-feet-repair-4.png" alt="첫 생성의 발 복원 결과"></a><a class="image-link" href="preview-synthetic-all-feet-repair-4.png" target="_blank">크게 보기</a></figure>
+    </div></section>
+    <section class="run"><div class="run-head"><h2>생성 2</h2><p>서 있는 발과 들린 발 누락 → 편집 뒤 복원</p></div><div class="pair">
+      <figure><figcaption>앱 요청문 결과 <small>발 누락 · 미합격</small></figcaption><a href="preview-synthetic-app-repeat1.png" target="_blank"><img src="preview-synthetic-app-repeat1.png" alt="두 번째 기본 생성 결과"></a><a class="image-link" href="preview-synthetic-app-repeat1.png" target="_blank">크게 보기</a></figure>
+      <figure><figcaption>발 복원 편집 <small>합성 원본 한정 국소 성공</small></figcaption><a href="preview-synthetic-all-feet-repair-1.png" target="_blank"><img src="preview-synthetic-all-feet-repair-1.png" alt="두 번째 생성의 발 복원 결과"></a><a class="image-link" href="preview-synthetic-all-feet-repair-1.png" target="_blank">크게 보기</a></figure>
+    </div></section>
+    <section class="run"><div class="run-head"><h2>생성 3</h2><p>서 있는 발과 들린 발 누락 → 편집 뒤 복원</p></div><div class="pair">
+      <figure><figcaption>앱 요청문 결과 <small>발 누락 · 미합격</small></figcaption><a href="preview-synthetic-app-repeat2.png" target="_blank"><img src="preview-synthetic-app-repeat2.png" alt="세 번째 기본 생성 결과"></a><a class="image-link" href="preview-synthetic-app-repeat2.png" target="_blank">크게 보기</a></figure>
+      <figure><figcaption>발 복원 편집 <small>합성 원본 한정 국소 성공</small></figcaption><a href="preview-synthetic-all-feet-repair-2.png" target="_blank"><img src="preview-synthetic-all-feet-repair-2.png" alt="세 번째 생성의 발 복원 결과"></a><a class="image-link" href="preview-synthetic-all-feet-repair-2.png" target="_blank">크게 보기</a></figure>
+    </div></section>
+    <section class="run"><div class="run-head"><h2>생성 4</h2><p>서 있는 발 누락 → 편집 뒤 복원</p></div><div class="pair">
+      <figure><figcaption>앱 요청문 결과 <small>발 누락 · 미합격</small></figcaption><a href="preview-synthetic-app-repeat3.png" target="_blank"><img src="preview-synthetic-app-repeat3.png" alt="네 번째 기본 생성 결과"></a><a class="image-link" href="preview-synthetic-app-repeat3.png" target="_blank">크게 보기</a></figure>
+      <figure><figcaption>발 복원 편집 <small>합성 원본 한정 국소 성공</small></figcaption><a href="preview-synthetic-all-feet-repair-3.png" target="_blank"><img src="preview-synthetic-all-feet-repair-3.png" alt="네 번째 생성의 발 복원 결과"></a><a class="image-link" href="preview-synthetic-all-feet-repair-3.png" target="_blank">크게 보기</a></figure>
+    </div></section>
+  </main>
+  <p class="footnote">사용한 입력과 정확한 요청문: <a href="experiment-synthetic-clear-grip.txt">실험 기록</a> · 선택형 소품 축 보정 화면: <a href="axis-first-before-clean-base.png">축 표시</a>, <a href="axis-first-after-clean-base.png">바탕 적용</a> · <a href="review-all.html">첫 저해상도 원본의 이전 결과 비교</a></p>
+</body>
+</html>

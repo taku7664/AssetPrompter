@@ -1,0 +1,14 @@
+[style]  
+anime_coloring
+
+[unc]  
+variable_line_weight, grainy_line_edges
+
+[notes]  
+[unc]의 두 표현은 선의 굵기 변화와 거친 가장자리를 설명하는 말로, Danbooru 대표 태그 표기는 확인이 필요함. 선과 그림자는 [첨부 원본 01.webp](<C:/Users/박주형/Documents/GitHub/AssetPrompter/.cache/style-identity-20261205/work/12-style-reading2/01.webp>)의 네 곳을 2.5배로 확대해 확인했고, 채색 태그는 [Danbooru의 그림자 태그 설명](https://safebooru.donmai.us/posts?tags=shadow)을 따름.
+
+[style_description]  
+선을 연필로 눌렀다 떼듯 그어 짙고 굵은 획이 실처럼 가늘어지게 하고, 가장자리는 까슬하게 남기며 먹빛 남색 사이에 잿빛과 붉은 갈색 선을 섞으세요.  
+밝은 바탕색은 넓고 고르게 깔고, 옅은 분홍빛과 회청색이 번지는 일부 구간에만 부드러운 그라데이션을 넣으세요.  
+그림자는 푸른 회색과 연보라색을 경계가 또렷한 넓은 면으로 얹고, 깊어지는 곳에만 한 톤 짙은 남청색 면을 포개세요.  
+색면 안쪽은 종이결이나 붓털 자국 없이 매끈하게 두고, 잔입자가 성기게 끊겨 보이는 질감은 가는 획을 따라 남기세요.

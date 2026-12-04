@@ -1,0 +1,77 @@
+{
+  "method": "human-selected image points; indicative, not automatic QA or acceptance threshold",
+  "cases": {
+    "v24": {
+      "file": "preview-v24-partial.png",
+      "grip": [
+        [
+          111,
+          790
+        ],
+        [
+          211,
+          891
+        ]
+      ],
+      "body": [
+        [
+          238,
+          935
+        ],
+        [
+          676,
+          1640
+        ]
+      ],
+      "manualAngleDifferenceDegrees": 12.9
+    },
+    "v40": {
+      "file": "preview-v40-smooth-structure-partial.png",
+      "grip": [
+        [
+          109,
+          788
+        ],
+        [
+          205,
+          894
+        ]
+      ],
+      "body": [
+        [
+          223,
+          928
+        ],
+        [
+          675,
+          1640
+        ]
+      ],
+      "manualAngleDifferenceDegrees": 9.8
+    },
+    "v41": {
+      "file": "preview-v41-axis-edit-failed.png",
+      "grip": [
+        [
+          109,
+          785
+        ],
+        [
+          202,
+          887
+        ]
+      ],
+      "body": [
+        [
+          218,
+          928
+        ],
+        [
+          689,
+          1640
+        ]
+      ],
+      "manualAngleDifferenceDegrees": 8.9
+    }
+  }
+}

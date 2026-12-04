@@ -1,0 +1,42 @@
+Purpose: diagnostic only. This is a generated 2D source with a clear grip, not a user-supplied or Downloads original. Its result cannot prove that the small sword source was fixed.
+
+Source image: reference-synthetic-clear-grip.png (1024x1536)
+Source generation tool: built-in image_gen
+Source prompt:
+Use case: stylized-concept. Create a clean high-resolution 2D anime character pose reference illustration for testing pose transfer. One adult adventurer in modest practical tunic, trousers and boots, short hair, no revealing anatomy, no cape, no ornate armor. Three-quarter view with a mild low camera angle. The near arm reaches slightly forward and down, and that hand visibly wraps its fingers around the LENGTHWISE hilt of one straight sword; the crossguard is immediately below the fist, perpendicular to the hilt, and the rigid blade continues diagonally down toward the lower right. The pommel is visible just above the fist. The other arm hangs open. One leg bears weight and continues to the bottom frame edge; the other leg bends and lifts a foot. Full figure, clear silhouette and visible hand/weapon connection, neutral light background, no text, no panels, no extra props. Flat painterly 2D animation concept-art finish, not photorealistic or 3D.
+
+Transfer input: reference-synthetic-clear-grip.png only
+Transfer prompt: app-exported-pose-prompt-synthetic-grip.txt exactly
+Transfer tool: built-in image_gen
+Transfer output: preview-synthetic-clear-grip-app-prompt.png (1024x1536)
+Side-by-side comparison: synthetic-clear-grip-comparison.png
+Result: lengthwise grip and connected straight sword; body largely neutral. The weight-bearing foot visible at the bottom of the source disappears. The head top margin looks different after hair removal, but the head center appears similar; that margin alone is not a confirmed framing failure. Overall fail because of the missing foot.
+
+Foot restoration edit input image 1: preview-synthetic-clear-grip-app-prompt.png
+Foot restoration edit input image 2: reference-synthetic-clear-grip.png
+Foot restoration tool: built-in image_gen edit
+Foot restoration exact prompt, used unchanged for first output and three independent repeats:
+Use case: precise-object-edit. Image 1 is the gray mannequin edit target. Image 2 is only the original pose/framing reference. Preserve Image 1 pixel composition, camera, sword and grip, both arms, torso, bent lifted leg, shading and gray neutral material. Repair only the lower end of the weight-bearing leg at the bottom of the frame. In Image 2 that leg has a visible foot reaching the bottom edge. Give Image 1 a simple smooth gray mannequin ankle and foot at the same projected screen location and with the same edge crop, without bringing back the boot or clothing. Do not zoom out, move the figure, change the sword or add details elsewhere. Return one image.
+
+Foot edit outputs: preview-synthetic-foot-restored.png, preview-synthetic-foot-repeat1.png, preview-synthetic-foot-repeat2.png, preview-synthetic-foot-repeat3.png.
+Four-way comparison: synthetic-foot-four-comparison.png.
+All four outputs are different files and visually preserve the grip, straight prop, broad pose and restored foot. This tests only the foot restoration step after one app-prompt generation, not four independent original-to-final pipelines.
+
+Independent base-generation repeats: preview-synthetic-app-repeat1.png, preview-synthetic-app-repeat2.png, preview-synthetic-app-repeat3.png. Each used reference-synthetic-clear-grip.png and app-exported-pose-prompt-synthetic-grip.txt unchanged. Together with the first transfer output these are four independent base generations. Comparison: synthetic-app-four-comparison.png. All four omit the visible standing foot; repeat1 and repeat2 also omit or obscure the lifted foot. The base prompt is not stable for complete pose/framing on this synthetic source.
+
+General missing-feet repair input pairs (target first, same source second):
+1. preview-synthetic-app-repeat1.png + reference-synthetic-clear-grip.png -> preview-synthetic-all-feet-repair-1.png
+2. preview-synthetic-app-repeat2.png + reference-synthetic-clear-grip.png -> preview-synthetic-all-feet-repair-2.png
+3. preview-synthetic-app-repeat3.png + reference-synthetic-clear-grip.png -> preview-synthetic-all-feet-repair-3.png
+4. preview-synthetic-clear-grip-app-prompt.png + reference-synthetic-clear-grip.png -> preview-synthetic-all-feet-repair-4.png
+All four used the same built-in image_gen edit prompt below, unchanged:
+Use case: precise-object-edit. Image 1 is the gray neutral mannequin edit target. Image 2 is the source pose and framing reference only. Preserve Image 1's gray material, faceless body, straight sword, gripping hand, camera, torso, arms, and leg directions. Compare the two visible legs with Image 2 and restore ONLY any missing visible feet and ankles as simple smooth gray mannequin forms, in the same projected positions and with the same frame-edge crop. Both the weight-bearing foot near the lower edge and the bent lifted foot must be present if visible in Image 2. Keep the existing knees and leg axes, do not expose hidden body parts, do not add boots/clothes, and do not change anything above the lower legs. Return one image.
+
+Comparison: synthetic-all-repairs-comparison.jpg. Visually, each edited output has both feet and keeps a straight connected sword and a lengthwise grip. This is four base-plus-repair pipelines on one generated synthetic source, not proof for the first low-resolution original or a different real source. It also does not establish exact joint/camera correspondence.
+
+Common prompt revision: src/core/weighted-guide.ts adds one generic sentence, "원본에 실제로 보이는 발·발목·발끝은 몸에서 이어진 형태와 화면 경계에서 잘린 위치까지 보존하세요." This was the only source-prompt rule changed for this test. The app-exported full prompt is app-exported-pose-prompt-synthetic-grip-foot-preserve.txt (1412 characters). The old prompt app-exported-pose-prompt-synthetic-grip.txt has 1356 characters. The source reference image and saved guide input are unchanged. The server was restarted after the source change because the running process kept serving the old prompt; the 1412-character prompt was read from the actual app screen after restart.
+
+New prompt transfer input: reference-synthetic-clear-grip.png only, unchanged.
+New prompt transfer tool: built-in image_gen, four independent invocations.
+Outputs: preview-synthetic-foot-rule-first.png, preview-synthetic-foot-rule-repeat1.png, preview-synthetic-foot-rule-repeat2.png, preview-synthetic-foot-rule-repeat3.png. All four SHA256 values differ.
+Comparison: synthetic-foot-rule-four-comparison.jpg. All four visibly preserve both feet, lengthwise hand grip, straight connected sword, neutral gray body, and broad pose. Exact joint centers, camera projection, hidden hand contact and generality to a different real source remain unverified. No follow-up foot edit was applied to these four.

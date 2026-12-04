@@ -1,0 +1,14 @@
+[style]  
+anime_coloring
+
+[unc]  
+variable_line_weight, grainy_line_edges
+
+[unknowns]  
+`variable_line_weight`와 `grainy_line_edges`는 [01.webp](01.webp)에서 보이는 획의 굵기 변화와 거친 가장자리를 적은 표현이며, Danbooru 대표 표기는 확인하지 못했습니다. 경계가 뚜렷한 2D 명암에는 `anime_coloring`을 썼습니다. [Danbooru의 음영 태그 안내](https://safebooru.donmai.us/posts?page=1&tags=shadow)
+
+[style_description]  
+푸른 기가 도는 먹색과 곳곳의 적갈색 선은 마른 펜으로 그은 듯 가장자리가 까슬하고, 굵고 진하게 눌린 획이 끝으로 갈수록 실처럼 가늘어집니다.  
+밝은 바탕색은 넓고 고르게 칠하고, 연분홍과 회보라가 만나는 일부 구간에서만 색을 서서히 풀어냅니다.  
+그림자는 청회색과 연한 보랏빛을 경계가 또렷한 면으로 나누고, 가장 깊은 곳에 짙은 남색을 겹칩니다.  
+넓은 색면에는 종이 낟알이나 붓털이 쓸고 간 자국이 두드러지지 않고, 잔거칠기는 가는 획의 가장자리에 집중됩니다.

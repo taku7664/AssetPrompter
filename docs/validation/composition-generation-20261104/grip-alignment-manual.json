@@ -1,0 +1,26 @@
+{
+  "kind": "manual diagnostic landmarks; not app configuration",
+  "sourceAxis": [
+    [
+      230,
+      115
+    ],
+    [
+      1430,
+      935
+    ]
+  ],
+  "targetAxis": [
+    [
+      33,
+      124
+    ],
+    [
+      113,
+      285
+    ]
+  ],
+  "input": "grip-structure-plain.png",
+  "output": "grip-structure-aligned.png",
+  "rotationDegrees": 29.231377943587066
+}

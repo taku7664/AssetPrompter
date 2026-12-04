@@ -1,0 +1,82 @@
+{
+  "format": "assetprompter-character-extraction-v2",
+  "items": [
+    {
+      "section": "체형",
+      "bodyAspect": "headCount",
+      "label": "전신 등신",
+      "scope": "네 시점 공통",
+      "observedFrom": "앞쪽 사선",
+      "value": {
+        "state": "range",
+        "min": 6.3,
+        "max": 6.7
+      },
+      "imageNumber": 1,
+      "region": "두개골 윗점·턱 끝·발바닥",
+      "unit": "등신",
+      "measurementRule": {
+        "mode": "headCount",
+        "views": [
+          "front",
+          "left",
+          "back",
+          "right"
+        ],
+        "context": "두개골 윗점부터 발바닥까지의 높이를 두개골 윗점부터 턱 끝까지의 높이로 나눈 값."
+      },
+      "measurementNote": "이미지 위끝을 y=0으로 읽었다. 정수리의 머리카락 윤곽은 y≈13px이고, 그 안쪽에서 두개골 윗점을 y≈22~35px로 잡았다. 턱 끝은 목과 구분되는 아래 윤곽의 y≈320~324px이다. 화면 왼쪽 발의 신발 하단은 y≈1956px이고, 밑창 두께를 빼 발바닥을 y≈1938~1946px로 잡았다. 분자와 분모에 같은 두개골 윗점을 적용해 소수 첫째 자리로 반올림했다."
+    },
+    {
+      "section": "체형",
+      "bodyAspect": "silhouette",
+      "label": "몸통 외곽과 팔다리 비례",
+      "scope": "네 시점 공통",
+      "observedFrom": "앞쪽 사선",
+      "value": {
+        "state": "value",
+        "value": "앞쪽 사선에서 화면 오른쪽의 가슴 높이 외곽은 둥글게 벌어지고 허리 높이에서 안으로 들어온다. 양팔이 몸통 옆선 일부를 가리고 옷감이 몸에서 떠 있어 가슴·허리·골반 자체의 폭 순서와 팔·허벅지의 굵기는 판독하기 어렵다. 세로로는 허리 높이에서 발바닥까지가 두개골 윗점에서 허리 높이까지보다 길고, 손끝은 허리와 발목 사이의 위쪽 3분의 1 부근에 보인다."
+      },
+      "imageNumber": 1,
+      "region": "가슴·허리·골반의 사선 외곽과 팔·다리의 세로 비례"
+    },
+    {
+      "section": "체형",
+      "bodyAspect": "profile",
+      "label": "가슴·등·허리·둔부의 측면 굴곡",
+      "scope": "우측면",
+      "observedFrom": "앞쪽 사선",
+      "value": {
+        "state": "unknown",
+        "reason": "앞쪽 사선 한 장만 있어 가슴 앞점과 가슴 아래 몸통 앞선을 측면에서 비교할 수 없다. 등에서 허리 뒤쪽을 거쳐 둔부로 이어지는 신체 윤곽도 팔과 옷에 가려 판독할 수 없다."
+      },
+      "imageNumber": 1,
+      "region": "가슴과 몸통의 앞선·등·허리 뒤쪽·둔부"
+    },
+    {
+      "section": "체형",
+      "bodyAspect": "silhouette",
+      "label": "턱 끝의 세로 위치",
+      "scope": "네 시점 공통",
+      "observedFrom": "앞쪽 사선",
+      "value": {
+        "state": "range",
+        "min": 0.149,
+        "max": 0.158
+      },
+      "imageNumber": 1,
+      "region": "턱 끝",
+      "measurementRule": {
+        "mode": "verticalPosition",
+        "views": [
+          "front",
+          "left",
+          "back",
+          "right"
+        ],
+        "context": "두개골 윗점을 0, 발바닥을 1로 놓았을 때 턱 끝의 세로 위치."
+      },
+      "measurementNote": "이미지 위끝을 기준으로 머리카락 윤곽 안쪽의 두개골 윗점 y≈22~35px, 턱 끝 y≈320~324px, 화면 왼쪽 신발의 밑창 두께를 뺀 발바닥 y≈1938~1946px를 사용했다."
+    }
+  ]
+}

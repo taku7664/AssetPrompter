@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>포즈·구도 · 검 파지 보정 4장 비교</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Malgun Gothic", sans-serif; color: #20342d; background: #f2f5f1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { padding: 26px clamp(20px, 4vw, 56px) 18px; background: #fff; border-bottom: 1px solid #d8e3d9; }
+    h1 { margin: 0 0 8px; font-size: clamp(22px, 2.4vw, 31px); letter-spacing: -.04em; }
+    header p { margin: 0; color: #56695f; line-height: 1.6; }
+    main { padding: 24px clamp(16px, 3vw, 44px) 42px; }
+    .notice { padding: 13px 17px; margin: 0 0 20px; border: 1px solid #bbd0bf; border-radius: 11px; background: #e9f3e9; line-height: 1.6; }
+    .sheet { display: grid; grid-template-columns: minmax(210px, .72fr) repeat(2, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+    figure { min-width: 0; margin: 0; padding: 12px; background: #fff; border: 1px solid #d9e4da; border-radius: 13px; box-shadow: 0 3px 16px #24412a0a; }
+    .source { grid-row: span 2; }
+    .image { display: grid; place-items: center; height: min(64vh, 750px); min-height: 380px; overflow: hidden; border-radius: 7px; background: #f7f8f5; }
+    .image img { width: 100%; height: 100%; object-fit: contain; }
+    figcaption { padding: 10px 2px 3px; }
+    figcaption strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    figcaption span { color: #607268; font-size: 13px; line-height: 1.5; }
+    .source .image img { image-rendering: auto; }
+    @media (max-width: 1050px) { .sheet { grid-template-columns: repeat(2, minmax(250px, 1fr)); } .source { grid-row: auto; } }
+    @media (max-width: 620px) { .sheet { grid-template-columns: 1fr; } .image { height: 68vh; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>검 파지 보정 · 원본과 4장</h1>
+    <p>중립 마네킹의 손이 길이 방향 손잡이를 잡는지, 검의 축과 원본 화면 잘림을 유지하는지 비교합니다.</p>
+  </header>
+  <main>
+    <p class="notice">같은 앱 축 보정 이미지에 같은 손 접촉 편집 요청문을 네 번 적용한 결과입니다. 원본에서 최종 이미지까지 네 번 독립 수행한 검증은 아닙니다. 특정 사례의 수동 축 좌표는 제품 기본값에 넣지 않았습니다.</p>
+    <div class="sheet">
+      <figure class="source"><div class="image"><img src="reference.png" alt="작은 검을 든 원본 레퍼런스"></div><figcaption><strong>원본 · 153×311</strong><span>자세, 시점, 검 끝과 화면 아래 잘림을 비교할 기준</span></figcaption></figure>
+      <figure><div class="image"><img src="repeat-1-final-first.png" alt="손 접촉 편집 첫 출력"></div><figcaption><strong>첫 출력</strong><span>앱 축 결과 13에서 손과 자루의 접촉을 다듬음</span></figcaption></figure>
+      <figure><div class="image"><img src="repeat-1-final-repeat1.png" alt="같은 조건 반복 1"></div><figcaption><strong>독립 반복 1</strong><span>같은 입력 이미지와 같은 편집 요청문</span></figcaption></figure>
+      <figure><div class="image"><img src="repeat-1-final-repeat2.png" alt="같은 조건 반복 2"></div><figcaption><strong>독립 반복 2</strong><span>같은 입력 이미지와 같은 편집 요청문</span></figcaption></figure>
+      <figure><div class="image"><img src="repeat-1-final-repeat3.png" alt="같은 조건 반복 3"></div><figcaption><strong>독립 반복 3</strong><span>같은 입력 이미지와 같은 편집 요청문</span></figcaption></figure>
+    </div>
+  </main>
+</body>
+</html>

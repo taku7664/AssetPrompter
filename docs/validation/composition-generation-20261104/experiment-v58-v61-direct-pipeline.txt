@@ -1,0 +1,23 @@
+v58 input image 1: reference.png
+v58 input image 2: preview-v24-partial.png
+v58 tool: built-in image_gen
+v58 prompt:
+Use case: style-transfer. Image 1 is the only authority for pose, camera, figure location, rotations, overlap, and frame-edge cropping. Image 2 shows only the desired continuous smooth neutral gray mannequin surface, not the pose or prop. Make a single gray faceless mannequin using Image 1's projected pose exactly. Remove the sword entirely but keep the gripping hand closed at its original screen position, oriented as though holding an invisible lengthwise handle. Fill the area behind the removed sword with the plain light background or existing figure. Preserve the bent lifted leg and the standing leg extending past the bottom frame edge. This stage is only to obtain a prop-free pose base; do not improve or straighten the original body's proportions yet. No hair, costume, face, ornaments, joint balls, connectors, labels, or extra figures. Keep the original portrait aspect ratio and close framing.
+
+v59 input: preview-v58-direct-prop-free-body-follow.png
+v59 tool: built-in image_gen edit
+v59 prompt:
+Use case: precise-object-edit. Edit this exact gray mannequin image in place. Change only body thickness and surface between shoulders and upper thighs: make a neutral genderless smooth industrial mannequin with a flat gently rounded chest, a nearly straight continuous waist, a simple pelvis no wider than the ribcage, and moderate plain upper legs. Remove independent breast-like bulges, hourglass narrowing, and exaggerated hip/thigh mass. Preserve the same head, shoulders, hands, grasping fist, both arm directions, leg joint centers and overlap, camera, silhouette scale, foot of lifted leg, bottom-frame cropping, gray material and pale background. Do not add a prop, clothes, hair, face, segmented joints, or markings. Do not reposition the pose or camera.
+
+v60 input: preview-v59-direct-neutral-no-prop.png
+v60 tool: app optional manual prop axis correction
+v60 user-selected guard: (215, 916) in 880x1788 image
+v60 user-selected tip: (675, 1640) in 880x1788 image
+v60 user-selected front-hand box: (92, 755) to (235, 920)
+These coordinates reproduce this diagnostic only. The product code does not contain them.
+
+v61 input: preview-v60-direct-axis-output.png
+v61 tool: built-in image_gen edit
+v61 prompt: v48 prompt in experiment-v45-v48-removal-and-polish.txt, unchanged
+
+Independent first-stage repeat #1: same v58 prompt and same two input images. Rejected by output safety check (moderation_blocked, sexual). No output file. Repeat #2 and #3 were not sent after this rejection. Do not treat the block as a quality result or retry the blocked request.

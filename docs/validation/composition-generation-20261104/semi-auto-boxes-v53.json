@@ -1,0 +1,8 @@
+{
+  "source": "preview-v43-unmasked-structure-partial.png",
+  "blade_box": [220, 950, 680, 1640],
+  "guard_box": [141, 844, 295, 967],
+  "base_spec": "manual-prop-v47.json",
+  "output_spec": "semi-auto-prop-v53.json",
+  "output": "preview-v53-box-derived-composite.png"
+}

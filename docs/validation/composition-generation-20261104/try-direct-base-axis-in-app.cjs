@@ -1,0 +1,70 @@
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const root = __dirname;
+const name = '포즈 진단 · 직접 무소품 바탕 축 보정';
+const baseName = 'preview-v59-direct-neutral-no-prop.png';
+const baseNote = '원본에서 소품 없는 자세 바탕을 생성한 뒤 몸통만 별도 편집한 진단 이미지입니다. 축 보정 전 중간 결과입니다.';
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const response = await page.goto('http://127.0.0.1:4317/pose');
+    if (response.status() !== 200) throw new Error(`pose HTTP ${response.status()}`);
+    await page.locator('input').first().fill(name);
+    await page.getByLabel('근거 이미지 파일 선택').setInputFiles(path.join(root, 'reference.png'));
+    await page.getByLabel('참고할 부분').fill('검을 잡고 한쪽 다리를 든 인물의 자세, 카메라와 화면 잘림');
+    await page.getByRole('button', { name: '조건 작성', exact: true }).click();
+    await page.getByLabel('적용 대상').fill('인물 A');
+    await page.getByRole('button', { name: '제작 요청', exact: true }).click();
+    await page.getByText('요청문과 레퍼런스 순서를 확인했습니다.').waitFor();
+    fs.writeFileSync(path.join(root, 'app-exported-pose-prompt-direct-base.txt'), await page.getByLabel('가이드 제출문').textContent(), 'utf8');
+    await page.getByRole('button', { name: /결과 비교·보관/ }).click();
+    await page.getByLabel('결과 이미지 파일 선택').setInputFiles(path.join(root, baseName));
+    await page.getByLabel('결과 1 비교 메모').fill(baseNote);
+    await page.locator('.guide-result-row').first().getByRole('button', { name: '소품 축 보정' }).click();
+    await page.getByRole('dialog', { name: '소품 축 보정' }).waitFor();
+    await page.getByLabel('소품을 지운 이미지').setInputFiles(path.join(root, baseName));
+    const canvas = page.locator('.prop-axis-canvas');
+    await canvas.waitFor();
+    await page.getByText('가드 위치를 먼저 찍으세요.').waitFor();
+    const box = await canvas.boundingBox();
+    const at = (x, y, current) => ({ x: current.x + x / 880 * current.width, y: current.y + y / 1788 * current.height });
+    await page.mouse.click(at(215, 916, box).x, at(215, 916, box).y);
+    await page.mouse.click(at(675, 1640, box).x, at(675, 1640, box).y);
+    await page.getByRole('button', { name: '손 영역 드래그' }).click();
+    await page.waitForFunction(() => document.querySelector('.prop-axis-stage')?.scrollTop > 0);
+    const zoom = await canvas.boundingBox();
+    const a = at(92, 755, zoom);
+    const b = at(235, 920, zoom);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 8 });
+    await page.mouse.up();
+    await page.screenshot({ path: path.join(root, 'v60-direct-axis-editor.png'), fullPage: true });
+    await page.getByRole('button', { name: '보정 이미지를 새 결과로 등록' }).click();
+    await page.getByText('보정 이미지를 새 결과로 등록했습니다. 비교한 뒤 저장하세요.').waitFor();
+    const result = page.getByRole('img', { name: '비교할 결과 이미지' });
+    await page.waitForFunction(() => { const image = document.querySelector('img[alt="비교할 결과 이미지"]'); return image && image.complete && image.naturalWidth > 0; });
+    const imageState = await result.evaluate((image) => ({ src: image.getAttribute('src'), loaded: image.complete && image.naturalWidth > 0 }));
+    const imageResponse = await page.request.get(`http://127.0.0.1:4317${imageState.src}`);
+    if (!imageResponse.ok()) throw new Error(`output HTTP ${imageResponse.status()}`);
+    fs.writeFileSync(path.join(root, 'preview-v60-direct-axis-output.png'), await imageResponse.body());
+    await page.getByLabel('결과 2 비교 메모').fill('원본 자세의 무소품 바탕에서 사용자가 축과 손 앞 가림을 직접 지정한 진단 이미지입니다. 원본과 비교 후 채택 여부를 판단합니다.');
+    await page.screenshot({ path: path.join(root, 'v60-direct-axis-before-save.png'), fullPage: true });
+    await page.getByRole('button', { name: '저장', exact: true }).click();
+    await page.getByText('저장했습니다.').waitFor();
+    await page.getByRole('button', { name: '열기', exact: true }).click();
+    await page.locator('button').filter({ hasText: name }).first().click();
+    await page.getByText('저장한 가이드를 열었습니다.').waitFor();
+    await page.getByRole('button', { name: /결과 비교·보관/ }).click();
+    const count = await page.locator('.guide-result-row').count();
+    await page.screenshot({ path: path.join(root, 'v60-direct-axis-reopened.png'), fullPage: true });
+    console.log(JSON.stringify({ imageState, resultRows: count }));
+    if (count !== 2 || !imageState.loaded) throw new Error('Corrected candidate was not restored.');
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => { console.error(error); process.exitCode = 1; });

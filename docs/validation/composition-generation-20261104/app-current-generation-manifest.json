@@ -1,0 +1,14 @@
+{
+  "appGuideId": "c06cef7e-902c-4735-b36d-e5f3e40226a2",
+  "appGuideRevision": 2,
+  "previewStatus": 200,
+  "previewOk": true,
+  "inputImageApiSha256": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85",
+  "files": {
+    "reference.png": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85",
+    "app-exported-pose-prompt-current.txt": "7a3880c15ffc59a40fbec2a398fc51040e18395436f398ea181d09ac49871dfd",
+    "preview-app-current-failed.png": "1c913471635e815d5bcbb1fd3829e9c6f9bf49095499855314163179b30ba1fd"
+  },
+  "result": "image generated but fails grip topology and neutral body proportions",
+  "notSavedToApp": true
+}

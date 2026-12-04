@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+  "name": "실사용 검증 · 웃는 표정 기준",
+  "kind": "expression",
+  "text": "",
+  "target": "인물 A",
+  "supplement": "",
+  "references": [
+    {
+      "id": "expression-face",
+      "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+      "region": "이미지 전체에 보이는 표정 하나"
+    }
+  ],
+  "candidates": [
+    {
+      "id": "8188e0df-ae81-47c8-8e7b-25c3d7d74e54",
+      "fileId": "3cef910809a1abd754145c161b905e1263952d49073c2316ec95b4f2a641e850.png",
+      "note": "미채택: 얼굴 아래 의상·가슴까지 포함되어 표정 참조 범위가 넓음. 결과 2로 얼굴 영역을 좁힘.",
+      "definitionKey": "[\"expression\",\"인물 A\",\"\",\"\",[{\"id\":\"f79cac3d-b400-4cba-8de8-5033c1ca4632\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴\"}]]",
+      "sourceReferenceId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+      "crop": {
+        "left": 111,
+        "top": 626,
+        "width": 104,
+        "height": 148
+      }
+    },
+    {
+      "id": "3be9fcad-5b45-4bb6-a3d1-6a5c1978aac2",
+      "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+      "note": "원본의 왼쪽 두 번째 표정을 그대로 잘랐습니다. 가늘게 뜬 눈, 올라간 입꼬리, 볼의 홍조가 일치합니다. 낮은 원본 해상도는 유지하며 얼굴 정체성·머리색은 적용 대상에서 제외합니다.",
+      "definitionKey": "[\"expression\",\"인물 A\",\"\",\"\",[{\"id\":\"f79cac3d-b400-4cba-8de8-5033c1ca4632\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴\"}]]",
+      "sourceReferenceId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+      "crop": {
+        "left": 114,
+        "top": 626,
+        "width": 99,
+        "height": 97
+      }
+    }
+  ],
+  "acceptedCandidateId": "3be9fcad-5b45-4bb6-a3d1-6a5c1978aac2"
+}

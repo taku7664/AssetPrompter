@@ -1,0 +1,46 @@
+{
+  "format": "assetprompter-costume-extraction-v1",
+  "components": [
+    {
+      "name": "셔츠",
+      "imageNumber": 1,
+      "region": "목 아래부터 허리까지, 양팔의 손목까지",
+      "side": "center",
+      "backVisible": false,
+      "hidden": ["밑단이 허리 안으로 들어가 끝 모양과 전체 길이가 보이지 않음"]
+    },
+    {
+      "name": "바지",
+      "imageNumber": 1,
+      "region": "허리부터 양쪽 발목까지",
+      "side": "center",
+      "backVisible": false,
+      "hidden": ["허리 앞쪽이 벨트에 가려 여밈이 보이지 않음"]
+    },
+    {
+      "name": "벨트",
+      "imageNumber": 1,
+      "region": "허리둘레",
+      "side": "center",
+      "backVisible": false,
+      "hidden": []
+    },
+    {
+      "name": "신발",
+      "imageNumber": 1,
+      "region": "화면 하단의 양발",
+      "side": "bilateral",
+      "backVisible": false,
+      "hidden": ["발목 위쪽 끝이 바짓단에 덮여 전체 높이가 보이지 않음"]
+    },
+    {
+      "name": "귀걸이",
+      "imageNumber": 1,
+      "region": "화면 왼쪽에 보이는 귓불 아래",
+      "side": "right",
+      "opposite": "unknown",
+      "backVisible": false,
+      "hidden": []
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "input": "preview-v24-partial.png",
+  "output": "preview-code-axis-v8.png",
+  "method": "Manual diagnostic landmarks and color mask; not automatic production processing",
+  "handleAxis": [[111,790],[211,891]],
+  "bladeAxis": [[238,935],[676,1640]],
+  "maskHalfWidth": 28,
+  "endMargin": 9,
+  "handBounds": [120,790,231,903],
+  "endCapMaskRadius": 28,
+  "endCapExtractRadius": 24,
+  "gripRadius": 18,
+  "sourceGripMaskRadius": 25,
+  "backgroundSampleColumn": 70,
+  "backgroundFillBelowY": 820,
+  "handPolygon": [[170,760],[212,760],[232,810],[233,849],[228,876],[209,861],[191,891],[183,900],[173,899],[167,885],[150,880],[145,868],[137,862],[134,851],[125,847],[122,835],[128,819],[139,800],[153,780]],
+  "rearThumbPolygon": [[184,899],[190,894],[200,902],[189,912],[184,908]]
+}

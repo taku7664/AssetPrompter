@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>작은 검 원본 · 손잡이 판독 감사</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f6f3; color: #20372b; font: 15px/1.6 system-ui, sans-serif; }
+    main { max-width: 1120px; margin: auto; padding: 28px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 32px); }
+    h2 { font-size: 19px; margin: 0 0 14px; }
+    p { max-width: 850px; }
+    .lead { color: #526559; }
+    .panel { background: white; border: 1px solid #dbe5dc; border-radius: 10px; padding: 18px; margin: 20px 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 16px; align-items: start; }
+    .grid.two { grid-template-columns: 1fr 1fr; }
+    figure { margin: 0; min-width: 0; }
+    figcaption { font-weight: 650; margin-bottom: 8px; }
+    img { display: block; width: 100%; height: auto; border: 1px solid #e3e9e2; border-radius: 5px; }
+    a { color: #286b48; }
+    strong { color: #8a4d1f; }
+    @media(max-width:760px) { main { padding: 16px 12px; } .grid { grid-template-columns: 1fr 1fr; gap: 10px; } .grid:not(.two) figure:first-child { grid-column: 1 / -1; max-width: 220px; } }
+  </style>
+</head>
+<body><main>
+  <h1>작은 검 원본 · 손잡이 판독 감사</h1>
+  <p class="lead">원본의 손 부위는 손잡이가 장갑 아래에 가려져 있습니다. 같은 픽셀을 크게 보여 주거나 추정 축을 표시해도 첫 생성의 가로 부품 잡기 오류가 남았습니다.</p>
+  <section class="panel">
+    <h2>원본 픽셀과 첫 진단 결과</h2>
+    <div class="grid">
+      <figure><figcaption>원본 153×311</figcaption><a href="reference.png"><img src="reference.png" alt="작은 검을 쥔 원본 포즈"></a></figure>
+      <figure><figcaption>손 부위 · 원래 픽셀을 8배 표시</figcaption><a href="original-grip-pixel-audit.png"><img src="original-grip-pixel-audit.png" alt="원본 손과 금색 가드를 픽셀 그대로 확대한 모습"></a></figure>
+      <figure><figcaption>확대본을 함께 첨부한 첫 생성 · 실패</figcaption><a href="preview-grip-crop-diagnostic-failed.png"><img src="preview-grip-crop-diagnostic-failed.png" alt="손이 가로 가드를 잡아 실패한 마네킹 결과"></a></figure>
+    </div>
+    <p><strong>실패 지점:</strong> 원본 금색 막대 양끝에 장식이 있고, 장갑은 길이 방향 손잡이를 가립니다. 생성 결과는 손이 양끝 장식이 달린 가로 부품을 잡았습니다. 확대본은 새 정보를 만들지 않으므로 이 결과를 채택하지 않았습니다.</p>
+  </section>
+  <section class="panel">
+    <h2>가려진 손잡이 축을 추정해서 표시한 진단</h2>
+    <p>녹색은 손 아래에서 칼날로 이어질 것으로 <strong>추정한</strong> 길이 방향, 주황색은 원본에서 보이는 가로 부품입니다. 이 선은 원본의 확인된 세부가 아닙니다.</p>
+    <div class="grid two">
+      <figure><figcaption>추정 축이 표시된 보조 이미지</figcaption><a href="original-grip-axis-assumption.png"><img src="original-grip-axis-assumption.png" alt="손 부위에 추정 파지 축과 가로 부품 축을 표시한 진단 이미지"></a></figure>
+      <figure><figcaption>첫 생성 · 다시 가로 부품을 잡음</figcaption><a href="preview-grip-axis-assumption-failed.png"><img src="preview-grip-axis-assumption-failed.png" alt="축을 보조 입력으로 사용해도 가로 부품을 잡는 실패 결과"></a></figure>
+    </div>
+    <p>보조 이미지와 그 역할을 설명하는 문장을 함께 바꿨지만 오류가 남았습니다. 이 조건을 공통 기본값으로 채택하지 않았습니다. <a href="grip-axis-assumption-prompt.txt">실제 진단 요청문</a></p>
+  </section>
+  <section class="panel">
+    <h2>가려진 파지부를 최소한으로 허용한 진단</h2>
+    <p>기존 요청문의 ‘가려진 구조를 만들지 말라’는 문장만 바꿨습니다. 손과 물체의 길이축을 잇는 최소 파지부는 허용하고, 가로 부품을 손잡이로 바꾸지 말라고 적었습니다. 첨부 이미지는 원본 한 장만 사용했습니다.</p>
+    <div class="grid two">
+      <figure><figcaption>원본</figcaption><a href="reference.png"><img src="reference.png" alt="작은 검을 쥔 원본 포즈"></a></figure>
+      <figure><figcaption>첫 생성 · 가로 가드를 잡아 실패</figcaption><a href="preview-hidden-grip-rule-failed.png"><img src="preview-hidden-grip-rule-failed.png" alt="숨은 파지부를 허용했으나 손이 가로 가드를 잡은 결과"></a></figure>
+    </div>
+    <p>체형은 중립에 가까워졌지만 손가락이 양끝 장식이 달린 가로 가드를 감쌌습니다. 첫 결과가 핵심 기준에 실패해 반복 생성과 앱 기본값 반영은 하지 않았습니다. <a href="hidden-grip-rule-diagnostic-prompt.txt">실제 진단 요청문</a></p>
+  </section>
+  <section class="panel">
+    <h2>확인 범위</h2>
+    <p>다운로드 시트에서 잘라낸 영역과 현재 원본은 픽셀 차이 0입니다. 보이는 정보로 검의 가드와 칼날 방향은 판단할 수 있지만, 손 안쪽의 정확한 접촉과 숨은 손잡이 길이는 판단할 수 없습니다. 선택형 축 보정은 사용자가 그 부족한 조건을 지정하는 별도 절차입니다.</p>
+    <p><a href="source-grip-ambiguity-20261105.md">가설·입력·판정 기록</a> · <a href="grip-crop-diagnostic-prompt.txt">실제 진단 요청문</a> · <a href="handle9-review.html">사용자가 축을 지정한 보정 결과</a></p>
+  </section>
+</main></body></html>

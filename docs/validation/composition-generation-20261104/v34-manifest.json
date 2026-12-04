@@ -1,0 +1,12 @@
+{
+  "experiment": "v34",
+  "files": {
+    "reference.png": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85",
+    "grip-structure-plain.png": "fa75c8c7b0890a6353407c727c3d2de67d8b5bed79ff37c5ac9b038c7ca76b62",
+    "experiment-v34-structure.txt": "513dc3c7e90539594f9046f402b180926ba828fb75e71bc128112ddb99a28629",
+    "preview-v34-structure-failed.png": "9ee568e4054f32f507be9374cfa8f491a8deebcc5683ee4afe2ce9ec28264252"
+  },
+  "method": "built-in image_gen; no post correction",
+  "verdict": "failed: grip/body axes visibly diverge; pose not preserved",
+  "comparison": "v32 plus secondary structural reference and its necessary role instructions; not an independent repeat of a passing result"
+}

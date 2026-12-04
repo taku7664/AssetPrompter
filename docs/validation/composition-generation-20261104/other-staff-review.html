@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>다른 2D 원본 · 지팡이 포즈 4회 비교</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f4f6f3; color: #20372b; font: 15px/1.55 system-ui, sans-serif; }
+    main { max-width: 1360px; margin: auto; padding: 30px 24px 70px; }
+    h1 { margin: 0 0 10px; font-size: clamp(24px, 3vw, 34px); line-height: 1.25; }
+    h2 { margin: 0 0 14px; font-size: 20px; }
+    p { margin: 9px 0; max-width: 950px; }
+    .lead { color: #526559; }
+    .panel { background: white; border: 1px solid #dbe5dc; border-radius: 12px; padding: 20px; margin: 20px 0; }
+    .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    figure { margin: 0; min-width: 0; }
+    figcaption { font-weight: 650; margin-bottom: 8px; }
+    img { display: block; width: 100%; height: auto; background: #f7f8f6; border: 1px solid #e4eae3; border-radius: 6px; }
+    a { color: #286b48; }
+    .good { color: #206c48; font-weight: 650; }
+    .limit { color: #8a4d1f; font-weight: 650; }
+    @media (max-width: 850px) { main { padding: 18px 12px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body><main>
+  <h1>다른 2D 원본 · 지팡이 포즈 4회</h1>
+  <p class="lead">앱에서 내보낸 같은 요청문과 원본 한 장으로 네 번 독립 생성했습니다. 네 후보와 비교 메모를 저장하고 다시 열었습니다. 확대 비교 후 채택을 보류했습니다.</p>
+  <section class="panel">
+    <h2>원본과 전체 결과</h2>
+    <div class="grid">
+      <figure><figcaption>원본</figcaption><a href="reference-other-2d-staff.png"><img src="reference-other-2d-staff.png" alt="지팡이를 들고 걸어 나오는 2D 원본"></a></figure>
+      <figure><figcaption>첫 결과</figcaption><a href="preview-other-staff-first.png"><img src="preview-other-staff-first.png" alt="중립 마네킹 첫 결과"></a></figure>
+      <figure><figcaption>반복 1</figcaption><a href="preview-other-staff-repeat-1.png"><img src="preview-other-staff-repeat-1.png" alt="중립 마네킹 반복 1"></a></figure>
+      <figure><figcaption>반복 2</figcaption><a href="preview-other-staff-repeat-2.png"><img src="preview-other-staff-repeat-2.png" alt="중립 마네킹 반복 2"></a></figure>
+      <figure><figcaption>반복 3</figcaption><a href="preview-other-staff-repeat-3.png"><img src="preview-other-staff-repeat-3.png" alt="중립 마네킹 반복 3"></a></figure>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>판정</h2>
+    <p class="good">네 장 모두 손이 세로 자루를 감싸고, 지팡이 부품이 이어지며 전신이 화면 안에 남습니다.</p>
+    <p class="limit">네 장 모두 원본보다 걸음의 앞뒤 폭과 몸통 회전이 약하고 허리·골반 곡선도 남습니다. 자세·카메라의 정확한 재현과 체형 중립화는 미합격 또는 부분 일치입니다.</p>
+    <p>동작 보존 지시 한 단락을 추가한 <a href="preview-other-staff-motion-diagnostic.png">별도 진단 이미지</a>도 정적인 선 자세였습니다. 이 그림은 원본 옷자락이 무릎과 다리 윤곽을 가립니다.</p>
+    <p>이 결과는 다른 원본의 범용성 확인입니다. 이전 작은 검 원본의 가려진 손잡이 문제를 해결한 증거로 세지 않습니다.</p>
+    <p><a href="app-exported-pose-prompt-staff.txt">앱 요청문</a> · <a href="flow-other-2d-staff-20261105.md">실사용 혼잣말·실행 결과·기준별 판정</a> · <a href="handle9-review.html">작은 검 원본의 선택형 축 보정 검토</a></p>
+  </section>
+</main></body></html>

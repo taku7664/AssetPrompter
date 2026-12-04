@@ -1,0 +1,601 @@
+{
+  "verifiedAt": "2026-11-04T09:37:34.390Z",
+  "versions": [
+    {
+      "id": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+      "revision": 1,
+      "draft": {
+        "schemaVersion": 1,
+        "id": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+        "name": "실사용 검증 · 웃는 표정 기준",
+        "kind": "expression",
+        "text": "",
+        "target": "인물 A",
+        "supplement": "",
+        "references": [
+          {
+            "id": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+            "fileId": "ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg",
+            "region": "EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴"
+          }
+        ],
+        "candidates": [
+          {
+            "id": "8188e0df-ae81-47c8-8e7b-25c3d7d74e54",
+            "fileId": "3cef910809a1abd754145c161b905e1263952d49073c2316ec95b4f2a641e850.png",
+            "note": "미채택: 얼굴 아래 의상·가슴까지 포함되어 표정 참조 범위가 넓음. 결과 2로 얼굴 영역을 좁힘.",
+            "definitionKey": "[\"expression\",\"인물 A\",\"\",\"\",[{\"id\":\"f79cac3d-b400-4cba-8de8-5033c1ca4632\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴\"}]]",
+            "sourceReferenceId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+            "crop": {
+              "left": 111,
+              "top": 626,
+              "width": 104,
+              "height": 148
+            }
+          },
+          {
+            "id": "3be9fcad-5b45-4bb6-a3d1-6a5c1978aac2",
+            "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+            "note": "원본의 왼쪽 두 번째 표정을 그대로 잘랐습니다. 가늘게 뜬 눈, 올라간 입꼬리, 볼의 홍조가 일치합니다. 낮은 원본 해상도는 유지하며 얼굴 정체성·머리색은 적용 대상에서 제외합니다.",
+            "definitionKey": "[\"expression\",\"인물 A\",\"\",\"\",[{\"id\":\"f79cac3d-b400-4cba-8de8-5033c1ca4632\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴\"}]]",
+            "sourceReferenceId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+            "crop": {
+              "left": 114,
+              "top": 626,
+              "width": 99,
+              "height": 97
+            }
+          }
+        ],
+        "acceptedCandidateId": "3be9fcad-5b45-4bb6-a3d1-6a5c1978aac2"
+      }
+    },
+    {
+      "id": "b367d859-732a-4121-92c1-a0e59ff1dad4",
+      "revision": 1,
+      "draft": {
+        "schemaVersion": 1,
+        "id": "b367d859-732a-4121-92c1-a0e59ff1dad4",
+        "name": "실사용 검증 · 한쪽 무릎을 굽힌 포즈",
+        "kind": "pose_composition",
+        "text": "",
+        "target": "인물 A",
+        "supplement": "",
+        "references": [
+          {
+            "id": "4e17839d-d002-4433-8b67-d9844d4edc4e",
+            "fileId": "ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg",
+            "region": "오른쪽 아래 ACTION / POSE EXAMPLES의 가운데 인물. 한쪽 다리를 들고 무릎을 굽힌 자세와 사선 시점."
+          }
+        ],
+        "candidates": [
+          {
+            "id": "6709fc82-4ef1-4fda-b9e9-aa684b2bd7ae",
+            "fileId": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85.png",
+            "note": "원본 중앙 포즈의 사선 몸 방향, 검을 내민 팔, 반대팔과 굽힌 무릎을 같은 픽셀로 보존했습니다. 원본 자체가 종아리 아래를 잘라 보여 발의 접지·발끝 방향은 확인 불가입니다. 얼굴·체형·의상은 포즈 기준에서 제외합니다.",
+            "definitionKey": "[\"pose_composition\",\"인물 A\",\"\",\"\",[{\"id\":\"4e17839d-d002-4433-8b67-d9844d4edc4e\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"오른쪽 아래 ACTION / POSE EXAMPLES의 가운데 인물. 한쪽 다리를 들고 무릎을 굽힌 자세와 사선 시점.\"}]]",
+            "sourceReferenceId": "4e17839d-d002-4433-8b67-d9844d4edc4e",
+            "crop": {
+              "left": 456,
+              "top": 783,
+              "width": 153,
+              "height": 311
+            }
+          }
+        ],
+        "acceptedCandidateId": "6709fc82-4ef1-4fda-b9e9-aa684b2bd7ae"
+      }
+    },
+    {
+      "id": "1efbfd2d-3427-40ae-b12d-73cebc3582e8",
+      "revision": 1,
+      "draft": {
+        "schemaVersion": 1,
+        "id": "1efbfd2d-3427-40ae-b12d-73cebc3582e8",
+        "name": "실사용 검증 · 파스텔 스케치 스타일",
+        "kind": "style",
+        "text": "",
+        "target": "장면 전체",
+        "supplement": "",
+        "references": [
+          {
+            "id": "d199786c-c05c-4096-8f23-00dabe768721",
+            "fileId": "bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg",
+            "region": "이미지 전체의 가는 스케치 선, 옅은 분홍·크림색 채색, 부드러운 음영과 종이 같은 바탕"
+          }
+        ],
+        "candidates": [
+          {
+            "id": "9895a803-86b2-4933-a18a-92990d43b2a4",
+            "fileId": "bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg",
+            "note": "원본 전체를 그대로 사용하므로 가는 선, 옅은 채색, 음영과 바탕이 일치합니다. 얼굴·머리색·분홍 의상·두 인물 배치는 스타일 적용 대상에서 제외합니다.",
+            "definitionKey": "[\"style\",\"장면 전체\",\"\",\"\",[{\"id\":\"d199786c-c05c-4096-8f23-00dabe768721\",\"fileId\":\"bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg\",\"region\":\"이미지 전체의 가는 스케치 선, 옅은 분홍·크림색 채색, 부드러운 음영과 종이 같은 바탕\"}]]",
+            "sourceReferenceId": "d199786c-c05c-4096-8f23-00dabe768721"
+          }
+        ],
+        "acceptedCandidateId": "9895a803-86b2-4933-a18a-92990d43b2a4"
+      }
+    },
+    {
+      "id": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+      "revision": 2,
+      "draft": {
+        "schemaVersion": 1,
+        "id": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+        "name": "실사용 검증 · 웃는 표정 기준",
+        "kind": "expression",
+        "text": "",
+        "target": "인물 A",
+        "supplement": "",
+        "references": [
+          {
+            "id": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+            "fileId": "ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg",
+            "region": "EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴"
+          }
+        ],
+        "candidates": [
+          {
+            "id": "8188e0df-ae81-47c8-8e7b-25c3d7d74e54",
+            "fileId": "3cef910809a1abd754145c161b905e1263952d49073c2316ec95b4f2a641e850.png",
+            "note": "미채택: 얼굴 아래 의상·가슴까지 포함되어 표정 참조 범위가 넓음. 결과 2로 얼굴 영역을 좁힘.",
+            "definitionKey": "[\"expression\",\"인물 A\",\"\",\"\",[{\"id\":\"f79cac3d-b400-4cba-8de8-5033c1ca4632\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴\"}]]",
+            "sourceReferenceId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+            "crop": {
+              "left": 111,
+              "top": 626,
+              "width": 104,
+              "height": 148
+            }
+          },
+          {
+            "id": "3be9fcad-5b45-4bb6-a3d1-6a5c1978aac2",
+            "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+            "note": "원본의 왼쪽 두 번째 표정을 그대로 잘랐습니다. 가늘게 뜬 눈, 올라간 입꼬리, 볼의 홍조가 일치합니다. 낮은 원본 해상도는 유지하며 얼굴 정체성·머리색은 적용 대상에서 제외합니다.",
+            "definitionKey": "[\"expression\",\"인물 A\",\"\",\"\",[{\"id\":\"f79cac3d-b400-4cba-8de8-5033c1ca4632\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴\"}]]",
+            "sourceReferenceId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+            "crop": {
+              "left": 114,
+              "top": 626,
+              "width": 99,
+              "height": 97
+            }
+          },
+          {
+            "id": "e2a339b7-27f4-48ca-bcdd-854dbd22a096",
+            "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+            "note": "붙여넣기 등록 검증용 동일 이미지입니다. 자동 채택하지 않고 기존 결과 2를 유지합니다.",
+            "definitionKey": "[\"expression\",\"인물 A\",\"\",\"\",[{\"id\":\"f79cac3d-b400-4cba-8de8-5033c1ca4632\",\"fileId\":\"ee060197467802f52bb535b890fdf6cd625494758c5c04d843314feca821dccd.jpg\",\"region\":\"EXPRESSIONS 줄에서 왼쪽 두 번째 웃는 얼굴\"}]]"
+          }
+        ],
+        "acceptedCandidateId": "3be9fcad-5b45-4bb6-a3d1-6a5c1978aac2"
+      }
+    }
+  ],
+  "scene": {
+    "id": "7b9a8333-dbe0-4a24-9cd7-62c263b4d78f",
+    "revision": 1,
+    "draft": {
+      "schemaVersion": 1,
+      "id": "7b9a8333-dbe0-4a24-9cd7-62c263b4d78f",
+      "name": "실사용 검증 · 세 기준 이미지 첨부",
+      "goal": "인물 A의 포즈·표정과 장면 스타일에 각 채택 기준 이미지를 적용합니다. 원본에서 보이지 않는 발의 접지는 확정하지 않습니다.",
+      "subjects": [
+        {
+          "id": "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1",
+          "name": "인물 A"
+        }
+      ],
+      "assets": [],
+      "guides": [
+        {
+          "id": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+          "guideId": "b367d859-732a-4121-92c1-a0e59ff1dad4",
+          "revision": 1,
+          "subjectIds": [
+            "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1"
+          ],
+          "sceneWide": false,
+          "reviewed": true
+        },
+        {
+          "id": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+          "guideId": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+          "revision": 1,
+          "subjectIds": [
+            "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1"
+          ],
+          "sceneWide": false,
+          "reviewed": true
+        },
+        {
+          "id": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+          "guideId": "1efbfd2d-3427-40ae-b12d-73cebc3582e8",
+          "revision": 1,
+          "subjectIds": [],
+          "sceneWide": true,
+          "reviewed": true
+        }
+      ],
+      "relations": []
+    }
+  },
+  "runs": [
+    {
+      "id": "9a326bb6-b34e-45a1-b6d5-83e4d6f6bc04",
+      "sceneId": "7b9a8333-dbe0-4a24-9cd7-62c263b4d78f",
+      "revision": 1,
+      "snapshot": {
+        "schemaVersion": 1,
+        "id": "7b9a8333-dbe0-4a24-9cd7-62c263b4d78f",
+        "name": "실사용 검증 · 세 기준 이미지 첨부",
+        "goal": "인물 A의 포즈·표정과 장면 스타일에 각 채택 기준 이미지를 적용합니다. 원본에서 보이지 않는 발의 접지는 확정하지 않습니다.",
+        "subjects": [
+          {
+            "id": "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1",
+            "name": "인물 A"
+          }
+        ],
+        "assets": [],
+        "guides": [
+          {
+            "id": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+            "guideId": "b367d859-732a-4121-92c1-a0e59ff1dad4",
+            "revision": 1,
+            "subjectIds": [
+              "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1"
+            ],
+            "sceneWide": false,
+            "reviewed": true
+          },
+          {
+            "id": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+            "guideId": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+            "revision": 1,
+            "subjectIds": [
+              "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1"
+            ],
+            "sceneWide": false,
+            "reviewed": true
+          },
+          {
+            "id": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+            "guideId": "1efbfd2d-3427-40ae-b12d-73cebc3582e8",
+            "revision": 1,
+            "subjectIds": [],
+            "sceneWide": true,
+            "reviewed": true
+          }
+        ],
+        "relations": []
+      },
+      "preparedAt": "2026-11-04T09:29:08.059Z",
+      "compilerVersion": "scene-4",
+      "prompt": "[이번 생성 목표]\n인물 A의 포즈·표정과 장면 스타일에 각 채택 기준 이미지를 적용합니다. 원본에서 보이지 않는 발의 접지는 확정하지 않습니다.\n[참조 역할]\n이미지 1: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 자세·카메라 시점·화면 배치 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴·체형·의상.\n이미지 2: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 눈썹·눈·볼·입·턱의 표정 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴 정체성·머리·장식.\n이미지 3: 장면 전체의 선·채색·명암·질감의 표현 방식 기준. 적용하지 않을 내용: 장면 전체의 이 참조 역할에서 참조의 인물·사물·의상·구도.\n참조의 여러 패널은 같은 대상의 설명 자료입니다. 최종 장면을 여러 시점이나 디테일 시트로 만들라는 뜻이 아닙니다.\n가중치 문법: {내용}은 강조, [내용]은 약화이며 중첩할 수 있습니다. 수치::내용::은 해당 구간의 가중치 표기입니다. 약화는 제외가 아니며, 0·음수도 삭제 명령으로 치환하지 마세요. 이 수치가 GPT에서 같은 강도로 작동한다고 보장하지 않습니다.\n[포즈·구도 / 이번 적용 대상: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)]\n채택한 기준 이미지: 이미지 1\n원문에 적힌 대상: 인물 A\n\n[표정 / 이번 적용 대상: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)]\n채택한 기준 이미지: 이미지 2\n원문에 적힌 대상: 인물 A\n\n[스타일 / 이번 적용 대상: 장면 전체]\n채택한 기준 이미지: 이미지 3\n원문에 적힌 대상: 장면 전체\n",
+      "promptSha256": "a4229fd8b3d719b647937b81c5646a2a6a1a81b466cad37395bea9f4791b3c51",
+      "images": [
+        {
+          "number": 1,
+          "fileId": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85.png",
+          "role": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 자세·카메라 시점·화면 배치 기준",
+          "ignore": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴·체형·의상"
+        },
+        {
+          "number": 2,
+          "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+          "role": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 눈썹·눈·볼·입·턱의 표정 기준",
+          "ignore": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴 정체성·머리·장식"
+        },
+        {
+          "number": 3,
+          "fileId": "bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg",
+          "role": "장면 전체의 선·채색·명암·질감의 표현 방식 기준",
+          "ignore": "장면 전체의 이 참조 역할에서 참조의 인물·사물·의상·구도"
+        }
+      ],
+      "report": [
+        {
+          "selectionId": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+          "conditionId": "accepted-image",
+          "status": "included",
+          "reason": "선택한 저장 버전의 채택 기준 이미지를 첨부"
+        },
+        {
+          "selectionId": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+          "conditionId": "text",
+          "status": "included",
+          "reason": "확인한 버전의 원문·보완문 유지"
+        },
+        {
+          "selectionId": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+          "conditionId": "4e17839d-d002-4433-8b67-d9844d4edc4e",
+          "status": "excluded",
+          "reason": "작성 근거이며 최종 첨부로 선택하지 않음"
+        },
+        {
+          "selectionId": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+          "conditionId": "accepted-image",
+          "status": "included",
+          "reason": "선택한 저장 버전의 채택 기준 이미지를 첨부"
+        },
+        {
+          "selectionId": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+          "conditionId": "text",
+          "status": "included",
+          "reason": "확인한 버전의 원문·보완문 유지"
+        },
+        {
+          "selectionId": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+          "conditionId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+          "status": "excluded",
+          "reason": "작성 근거이며 최종 첨부로 선택하지 않음"
+        },
+        {
+          "selectionId": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+          "conditionId": "accepted-image",
+          "status": "included",
+          "reason": "선택한 저장 버전의 채택 기준 이미지를 첨부"
+        },
+        {
+          "selectionId": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+          "conditionId": "text",
+          "status": "included",
+          "reason": "확인한 버전의 원문·보완문 유지"
+        },
+        {
+          "selectionId": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+          "conditionId": "d199786c-c05c-4096-8f23-00dabe768721",
+          "status": "excluded",
+          "reason": "작성 근거이며 최종 첨부로 선택하지 않음"
+        }
+      ],
+      "reviewTargets": [
+        {
+          "id": "goal",
+          "label": "이번 생성 목표",
+          "target": "인물 A의 포즈·표정과 장면 스타일에 각 채택 기준 이미지를 적용합니다. 원본에서 보이지 않는 발의 접지는 확정하지 않습니다.",
+          "required": true
+        },
+        {
+          "id": "[\"reference\",\"caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85.png\"]",
+          "label": "이미지 1의 역할",
+          "target": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 자세·카메라 시점·화면 배치 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴·체형·의상",
+          "required": true
+        },
+        {
+          "id": "[\"reference\",\"a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png\"]",
+          "label": "이미지 2의 역할",
+          "target": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 눈썹·눈·볼·입·턱의 표정 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴 정체성·머리·장식",
+          "required": true
+        },
+        {
+          "id": "[\"reference\",\"bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg\"]",
+          "label": "이미지 3의 역할",
+          "target": "장면 전체의 선·채색·명암·질감의 표현 방식 기준. 적용하지 않을 내용: 장면 전체의 이 참조 역할에서 참조의 인물·사물·의상·구도",
+          "required": true
+        },
+        {
+          "id": "[\"guide\",\"4d5122b9-fe32-48b5-9af9-d6c4a98e42e5\"]",
+          "label": "포즈·구도 · 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)",
+          "target": "",
+          "required": true
+        },
+        {
+          "id": "[\"guide\",\"69abd729-a5c9-4739-a4f9-162c306c80e0\"]",
+          "label": "표정 · 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)",
+          "target": "",
+          "required": true
+        },
+        {
+          "id": "[\"guide\",\"ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03\"]",
+          "label": "스타일 · 장면 전체",
+          "target": "",
+          "required": true
+        }
+      ],
+      "maxCharacters": null,
+      "submission": null,
+      "outcome": null
+    },
+    {
+      "id": "e2c55845-9027-4f9f-a83b-dc5465b53f30",
+      "sceneId": "7b9a8333-dbe0-4a24-9cd7-62c263b4d78f",
+      "revision": 1,
+      "snapshot": {
+        "schemaVersion": 1,
+        "id": "7b9a8333-dbe0-4a24-9cd7-62c263b4d78f",
+        "name": "실사용 검증 · 세 기준 이미지 첨부",
+        "goal": "인물 A의 포즈·표정과 장면 스타일에 각 채택 기준 이미지를 적용합니다. 원본에서 보이지 않는 발의 접지는 확정하지 않습니다.",
+        "subjects": [
+          {
+            "id": "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1",
+            "name": "인물 A"
+          }
+        ],
+        "assets": [],
+        "guides": [
+          {
+            "id": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+            "guideId": "b367d859-732a-4121-92c1-a0e59ff1dad4",
+            "revision": 1,
+            "subjectIds": [
+              "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1"
+            ],
+            "sceneWide": false,
+            "reviewed": true
+          },
+          {
+            "id": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+            "guideId": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+            "revision": 1,
+            "subjectIds": [
+              "102621fd-d2c5-4ba6-9fe4-310c3e56c2d1"
+            ],
+            "sceneWide": false,
+            "reviewed": true
+          },
+          {
+            "id": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+            "guideId": "1efbfd2d-3427-40ae-b12d-73cebc3582e8",
+            "revision": 1,
+            "subjectIds": [],
+            "sceneWide": true,
+            "reviewed": true
+          }
+        ],
+        "relations": []
+      },
+      "preparedAt": "2026-11-04T09:36:53.341Z",
+      "compilerVersion": "scene-4",
+      "prompt": "[이번 생성 목표]\n인물 A의 포즈·표정과 장면 스타일에 각 채택 기준 이미지를 적용합니다. 원본에서 보이지 않는 발의 접지는 확정하지 않습니다.\n[참조 역할]\n이미지 1: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 자세·카메라 시점·화면 배치 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴·체형·의상.\n이미지 2: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 눈썹·눈·볼·입·턱의 표정 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴 정체성·머리·장식.\n이미지 3: 장면 전체의 선·채색·명암·질감의 표현 방식 기준. 적용하지 않을 내용: 장면 전체의 이 참조 역할에서 참조의 인물·사물·의상·구도.\n참조의 여러 패널은 같은 대상의 설명 자료입니다. 최종 장면을 여러 시점이나 디테일 시트로 만들라는 뜻이 아닙니다.\n[포즈·구도 / 이번 적용 대상: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)]\n채택한 기준 이미지: 이미지 1\n원문에 적힌 대상: 인물 A\n\n[표정 / 이번 적용 대상: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)]\n채택한 기준 이미지: 이미지 2\n원문에 적힌 대상: 인물 A\n\n[스타일 / 이번 적용 대상: 장면 전체]\n채택한 기준 이미지: 이미지 3\n원문에 적힌 대상: 장면 전체\n",
+      "promptSha256": "5bb06195141486794210727eb6feec2647aaa33d33c3005d2abcfca8bfcc6676",
+      "images": [
+        {
+          "number": 1,
+          "fileId": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85.png",
+          "role": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 자세·카메라 시점·화면 배치 기준",
+          "ignore": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴·체형·의상"
+        },
+        {
+          "number": 2,
+          "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+          "role": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 눈썹·눈·볼·입·턱의 표정 기준",
+          "ignore": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴 정체성·머리·장식"
+        },
+        {
+          "number": 3,
+          "fileId": "bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg",
+          "role": "장면 전체의 선·채색·명암·질감의 표현 방식 기준",
+          "ignore": "장면 전체의 이 참조 역할에서 참조의 인물·사물·의상·구도"
+        }
+      ],
+      "report": [
+        {
+          "selectionId": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+          "conditionId": "accepted-image",
+          "status": "included",
+          "reason": "선택한 저장 버전의 채택 기준 이미지를 첨부"
+        },
+        {
+          "selectionId": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+          "conditionId": "text",
+          "status": "included",
+          "reason": "확인한 버전의 원문·보완문 유지"
+        },
+        {
+          "selectionId": "4d5122b9-fe32-48b5-9af9-d6c4a98e42e5",
+          "conditionId": "4e17839d-d002-4433-8b67-d9844d4edc4e",
+          "status": "excluded",
+          "reason": "작성 원본 역할은 제외하고 채택한 기준 이미지의 역할만 사용"
+        },
+        {
+          "selectionId": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+          "conditionId": "accepted-image",
+          "status": "included",
+          "reason": "선택한 저장 버전의 채택 기준 이미지를 첨부"
+        },
+        {
+          "selectionId": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+          "conditionId": "text",
+          "status": "included",
+          "reason": "확인한 버전의 원문·보완문 유지"
+        },
+        {
+          "selectionId": "69abd729-a5c9-4739-a4f9-162c306c80e0",
+          "conditionId": "f79cac3d-b400-4cba-8de8-5033c1ca4632",
+          "status": "excluded",
+          "reason": "작성 원본 역할은 제외하고 채택한 기준 이미지의 역할만 사용"
+        },
+        {
+          "selectionId": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+          "conditionId": "accepted-image",
+          "status": "included",
+          "reason": "선택한 저장 버전의 채택 기준 이미지를 첨부"
+        },
+        {
+          "selectionId": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+          "conditionId": "text",
+          "status": "included",
+          "reason": "확인한 버전의 원문·보완문 유지"
+        },
+        {
+          "selectionId": "ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03",
+          "conditionId": "d199786c-c05c-4096-8f23-00dabe768721",
+          "status": "excluded",
+          "reason": "작성 원본 역할은 제외하고 채택한 기준 이미지의 역할만 사용"
+        }
+      ],
+      "reviewTargets": [
+        {
+          "id": "goal",
+          "label": "이번 생성 목표",
+          "target": "인물 A의 포즈·표정과 장면 스타일에 각 채택 기준 이미지를 적용합니다. 원본에서 보이지 않는 발의 접지는 확정하지 않습니다.",
+          "required": true
+        },
+        {
+          "id": "[\"reference\",\"caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85.png\"]",
+          "label": "이미지 1의 역할",
+          "target": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 자세·카메라 시점·화면 배치 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴·체형·의상",
+          "required": true
+        },
+        {
+          "id": "[\"reference\",\"a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png\"]",
+          "label": "이미지 2의 역할",
+          "target": "인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 눈썹·눈·볼·입·턱의 표정 기준. 적용하지 않을 내용: 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)의 이 참조 역할에서 참조 인물의 얼굴 정체성·머리·장식",
+          "required": true
+        },
+        {
+          "id": "[\"reference\",\"bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg\"]",
+          "label": "이미지 3의 역할",
+          "target": "장면 전체의 선·채색·명암·질감의 표현 방식 기준. 적용하지 않을 내용: 장면 전체의 이 참조 역할에서 참조의 인물·사물·의상·구도",
+          "required": true
+        },
+        {
+          "id": "[\"guide\",\"4d5122b9-fe32-48b5-9af9-d6c4a98e42e5\"]",
+          "label": "포즈·구도 · 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)",
+          "target": "이미지 1의 포즈·구도 기준과 비교\n",
+          "required": true
+        },
+        {
+          "id": "[\"guide\",\"69abd729-a5c9-4739-a4f9-162c306c80e0\"]",
+          "label": "표정 · 인물 A (102621fd-d2c5-4ba6-9fe4-310c3e56c2d1)",
+          "target": "이미지 2의 표정 기준과 비교\n",
+          "required": true
+        },
+        {
+          "id": "[\"guide\",\"ef5b0af1-5ae8-4d46-a7e6-4c2c001ceb03\"]",
+          "label": "스타일 · 장면 전체",
+          "target": "이미지 3의 스타일 기준과 비교\n",
+          "required": true
+        }
+      ],
+      "maxCharacters": null,
+      "submission": null,
+      "outcome": null
+    }
+  ],
+  "embeddedUniqueImageCount": 3,
+  "checks": [
+    {
+      "kind": "pose_composition",
+      "guideId": "b367d859-732a-4121-92c1-a0e59ff1dad4",
+      "revision": 1,
+      "fileId": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85.png",
+      "downloadedImageMatches": true
+    },
+    {
+      "kind": "expression",
+      "guideId": "5c0b21ba-65bc-4ead-a37a-ee8ab42fdce7",
+      "revision": 1,
+      "fileId": "a1bacd58f0f24446d3d654e5cec8e2eef4d0e0a8eea6cf3e50ab47fe5f08ff8a.png",
+      "downloadedImageMatches": true
+    },
+    {
+      "kind": "style",
+      "guideId": "1efbfd2d-3427-40ae-b12d-73cebc3582e8",
+      "revision": 1,
+      "fileId": "bd289b3b1fc55fe342cd68c93e18e6feaf14a1654fd57f8ff02a74be011b3bbd.jpg",
+      "downloadedImageMatches": true
+    }
+  ]
+}

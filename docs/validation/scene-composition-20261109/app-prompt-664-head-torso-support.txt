@@ -1,0 +1,15 @@
+[선택한 결과 편집 — 전체 조건 합격이나 기준 자산 채택을 뜻하지 않음]
+이미지 1을 출발점으로 편집하세요. 지정한 변경에 필요한 부분만 바꾸고 유지 조건을 지키세요.
+[이번에 바꿀 내용]
+Create one fully clothed two-panel turnaround of the same adult elf from image 1. Left panel: full-body side profile. Right panel: full-body rear three-quarter view. Preserve the same person, blonde hair and pointed ears, pink asymmetric cable-knit sweater, black asymmetric skirt, brown tights and black heeled shoes in both panels. The skirt must follow image 3: broad overlapping black panel with fuller layered back flounces and only a narrow ruffled hem; do not flatten its rear layers. Keep the arms slightly away from the waist so the visible outfit silhouette can be inspected. White background, no labels. This is supporting evidence only.
+[유지할 내용]
+Same adult elf identity and visible proportions as images 1 and 2.
+Same complete outfit structure and colors as images 1 and 3.
+Same thin ink lines and sparse hatching as image 4.
+Fully clothed in every view; no new accessories.
+[첨부 역할]
+이미지 1: 사용자가 선택한 편집 출발 이미지. 적용하지 않을 내용: 없음.
+이미지 2: A accepted character identity, hair and visible side and rear proportions. 적용하지 않을 내용: Gray base outfit and panel dividers.
+이미지 3: B accepted pink sweater, skirt, tights and shoes, including rear garment construction. 적용하지 않을 내용: Detached garment sheet layout and labels.
+이미지 4: F thin ink and sparse hatching style. 적용하지 않을 내용: Reference subjects and composition.
+가중치 문법: {내용}은 강조, [내용]은 약화이며 중첩할 수 있습니다. 수치::내용::은 해당 구간의 가중치 표기입니다. 약화는 제외가 아니며, 0·음수도 삭제 명령으로 치환하지 마세요. 이 수치가 GPT에서 같은 강도로 작동한다고 보장하지 않습니다.

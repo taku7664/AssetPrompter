@@ -1,0 +1,32 @@
+{
+  "image": "preview-v25-axis-failed.png",
+  "coordinateSpace": {
+    "width": 880,
+    "height": 1788
+  },
+  "method": "Manual visual landmark estimates; not automatic segmentation or precision metrology",
+  "handlePoints": [
+    [
+      111,
+      787
+    ],
+    [
+      210,
+      896
+    ]
+  ],
+  "bladePoints": [
+    [
+      230,
+      931
+    ],
+    [
+      676,
+      1640
+    ]
+  ],
+  "handleAngleDegrees": 47.75248540026868,
+  "bladeAngleDegrees": 57.82784898536355,
+  "differenceDegrees": 10.07536358509487,
+  "limitation": "Endpoint uncertainty not calibrated; use as approximate diagnostic only"
+}

@@ -1,0 +1,14 @@
+[style]  
+anime_coloring
+
+[unc]  
+varied_line_weight, grainy_line_edges, cool_gray_shading
+
+[unknowns]  
+[unc]의 세 표현은 Danbooru 대표 표기를 확인하지 못한 묘사어임. 선과 명암은 첨부한 `01.webp`를 확대해 확인했고, `anime_coloring` 표기는 Danbooru 위키에서 확인함. [Anime Coloring Wiki](https://shima.donmai.us/wiki_pages/anime_coloring)
+
+[style_description]  
+먹빛 남색과 탁한 적갈색 선은 마른 펜촉으로 그은 듯 가장자리가 까슬하고, 한 획 안에서도 굵고 짙은 자국이 가늘게 잦아들며 군데군데 끊긴다.  
+밝은 바탕색은 넓고 고르게 깔고, 옅은 분홍과 푸른 회색이 감도는 일부 구간에서만 색을 부드럽게 잇는다.  
+그림자는 청회색과 회보라색을 경계가 또렷한 덩어리로 얹고, 깊어지는 곳에는 한층 짙은 색면을 겹친다.  
+색면에는 종이의 요철이나 붓털이 쓸고 간 자국이 드러나지 않고, 고운 낟알처럼 성긴 결은 주로 선을 따라 남는다.

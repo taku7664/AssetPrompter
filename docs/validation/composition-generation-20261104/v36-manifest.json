@@ -1,0 +1,15 @@
+{
+  "experiment": "v36",
+  "verdict": "failed; extra transverse held bar and axial grip both appear",
+  "inputRoles": [
+    "original pose reference",
+    "manually authored dorsal grip diagnostic drawing"
+  ],
+  "files": {
+    "reference.png": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85",
+    "grip-dorsal-diagnostic.png": "4ab4d8214a6f69a3a04629e9cd380ba839ab2a65838fc1fe4e1dd016ea1f8fa0",
+    "grip-dorsal-diagnostic.svg": "85675cdca121fb7b6a8a236fb6891dd669c9b03905f48ebc9eec9b1a88172126",
+    "experiment-v34-structure.txt": "513dc3c7e90539594f9046f402b180926ba828fb75e71bc128112ddb99a28629",
+    "preview-v36-dorsal-failed.png": "2e23fadd3fb6ea8bd17f785d1c4f91144be03383a7cb8dabf03837acfd648134"
+  }
+}

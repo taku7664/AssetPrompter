@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "composition-live",
+  "name": "구도 재현 시험",
+  "kind": "pose_composition",
+  "target": "인물 A",
+  "text": "",
+  "supplement": "",
+  "references": [
+    {
+      "id": "source",
+      "fileId": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85.png",
+      "region": "이미지 중앙 인물 한 명의 자세와 화면 구도"
+    }
+  ]
+}

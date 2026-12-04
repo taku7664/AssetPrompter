@@ -1,0 +1,70 @@
+const { chromium } = require('playwright');
+const path = require('path');
+
+const root = __dirname;
+const sourceName = '포즈 진단 · 수동 축 보정 결과 · 사본';
+const copyName = '포즈 진단 · 이미지 축 먼저 지정';
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await page.goto('http://127.0.0.1:4317/pose');
+    await page.getByRole('button', { name: '열기', exact: true }).click();
+    await page.locator('button').filter({ hasText: sourceName }).first().click();
+    await page.getByText('저장한 가이드를 열었습니다.').waitFor();
+    await page.getByRole('button', { name: /결과 비교·보관/ }).click();
+    await page.locator('.guide-result-row').nth(1).getByRole('button', { name: '소품 축 보정' }).click();
+    const dialog = page.getByRole('dialog', { name: '소품 축 보정' });
+    await dialog.waitFor();
+    const canvas = dialog.locator('.prop-axis-canvas');
+    await canvas.waitFor();
+    await page.getByText('이미지에서 가드 위치를 먼저 찍으세요.').waitFor();
+    const map = (x, y, box) => ({ x: box.x + x / 880 * box.width, y: box.y + y / 1787 * box.height });
+    const box = await canvas.boundingBox();
+    const a = map(215, 916, box);
+    const b = map(680, 1640, box);
+    await page.mouse.click(a.x, a.y);
+    await page.mouse.click(b.x, b.y);
+    await page.getByText('축을 표시했습니다. 소품이 없는 바탕을 선택하면 보정 결과를 볼 수 있습니다.').waitFor();
+    const button = page.getByRole('button', { name: '보정 이미지를 새 결과로 등록' });
+    if (!(await button.isDisabled())) throw new Error('Correction can be registered before choosing a clean base.');
+    await page.screenshot({ path: path.join(root, 'axis-first-before-clean-base.png'), fullPage: true });
+    await dialog.locator('summary').click();
+    await page.getByLabel('소품을 지운 이미지').setInputFiles(path.join(root, 'preview-v56-neutral-no-prop.png'));
+    await page.getByText('축을 다시 잡으려면 이미지에서 새 시작점을 찍으세요.').waitFor();
+    if (await button.isDisabled()) throw new Error('Axis points were lost when clean base was added.');
+    await page.screenshot({ path: path.join(root, 'axis-first-after-clean-base.png'), fullPage: true });
+    await page.getByRole('button', { name: '확대해서 찍기' }).click();
+    if (!(await dialog.locator('.prop-axis-stage').evaluate((element) => element.classList.contains('prop-axis-stage-zoom')))) throw new Error('Zoom did not activate.');
+    await page.getByRole('button', { name: '전체 보기' }).click();
+    await page.getByRole('button', { name: '손 영역 드래그' }).click();
+    await page.waitForFunction(() => document.querySelector('.prop-axis-stage')?.scrollTop > 0);
+    const zoom = await canvas.boundingBox();
+    const handA = map(119, 758, zoom);
+    const handB = map(238, 912, zoom);
+    await page.mouse.move(handA.x, handA.y);
+    await page.mouse.down();
+    await page.mouse.move(handB.x, handB.y, { steps: 8 });
+    await page.mouse.up();
+    await button.click();
+    await page.getByText('보정 이미지를 새 결과로 등록했습니다. 비교한 뒤 저장하세요.').waitFor();
+    await page.locator('.guide-result-row').nth(2).waitFor();
+    await page.getByLabel('결과 3 비교 메모').fill('원본 이미지에서 축 두 점을 먼저 표시하고 소품 없는 바탕을 나중에 넣은 진단 결과입니다.');
+    await page.locator('input').first().fill(copyName);
+    await page.getByRole('button', { name: '사본 저장', exact: true }).click();
+    await page.getByText('사본으로 저장했습니다.').waitFor();
+    await page.getByRole('button', { name: '열기', exact: true }).click();
+    await page.locator('button').filter({ hasText: `${copyName} · 사본` }).first().click();
+    await page.getByText('저장한 가이드를 열었습니다.').waitFor();
+    await page.getByRole('button', { name: /결과 비교·보관/ }).click();
+    const rows = await page.locator('.guide-result-row').count();
+    await page.getByLabel('비교할 결과').selectOption({ label: '결과 3' });
+    const image = await page.getByRole('img', { name: '비교할 결과 이미지' }).evaluate((element) => element.complete && element.naturalWidth > 0);
+    await page.screenshot({ path: path.join(root, 'axis-first-reopened.png'), fullPage: true });
+    console.log(JSON.stringify({ sourceVisible: true, axisPreserved: true, zoomWorks: true, rows, image }));
+    if (rows !== 3 || !image) throw new Error('Saved corrected candidate did not reopen.');
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => { console.error(error); process.exitCode = 1; });

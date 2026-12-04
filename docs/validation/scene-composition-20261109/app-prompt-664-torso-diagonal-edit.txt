@@ -1,0 +1,17 @@
+[선택한 결과 편집 — 전체 조건 합격이나 기준 자산 채택을 뜻하지 않음]
+이미지 1을 출발점으로 편집하세요. 지정한 변경에 필요한 부분만 바꾸고 유지 조건을 지키세요.
+[이번에 바꿀 내용]
+Edit only the shoulder-to-hip orientation of the adult elf in image 1 to match the pose geometry in photo image 4. Turn the torso slightly into a natural three-quarter angle: the screen-right shoulder sits a little farther back and slightly higher than the screen-left shoulder, while the belt and hip line counter-tilt gently. Show one side of the waist receding, as in the photo, without moving the feet or changing body size. Keep the face plane looking down. Keep the screen-left hand raised and screen-right hand on the waist, with a visible white gap between the right elbow and flank. Do not copy the photo person, cup or outfit.
+[유지할 내용]
+Keep the accepted A elf face, blonde hair with a broad rear braid, green eyes, full hip and upper-thigh silhouette from images 1 and 2.
+Keep the fully worn B pink asymmetric cable-knit sweater, black asymmetric panel skirt with narrow hem ruffles, brown tights and black heels from images 1 and 3.
+Keep the surprised wide-eyed expression and small open mouth from image 1.
+Keep the thin ink outlines, sparse hatching and original colors of images 1 and 5.
+Keep one full-body adult elf on white background; no new objects.
+[첨부 역할]
+이미지 1: 사용자가 선택한 편집 출발 이미지. 적용하지 않을 내용: 없음.
+이미지 2: A accepted elf identity, braid and body silhouette. 적용하지 않을 내용: Gray base outfit and sheet dividers.
+이미지 3: B exact fully worn costume structure and colors. 적용하지 않을 내용: Detached garment layout and labels.
+이미지 4: D 664 torso rotation, shoulder and hip tilt, arm spacing only. 적용하지 않을 내용: Photo person, face, cup and clothing.
+이미지 5: F thin ink lines and sparse hatching. 적용하지 않을 내용: Reference subjects and composition.
+가중치 문법: {내용}은 강조, [내용]은 약화이며 중첩할 수 있습니다. 수치::내용::은 해당 구간의 가중치 표기입니다. 약화는 제외가 아니며, 0·음수도 삭제 명령으로 치환하지 마세요. 이 수치가 GPT에서 같은 강도로 작동한다고 보장하지 않습니다.

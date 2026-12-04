@@ -1,0 +1,14 @@
+입력 이미지: preview-other-kick-app-prompt.png
+도구: built-in image_gen 이미지 편집
+
+편집 v1 요청문:
+Use case: precise-object-edit. Edit target: the attached grayscale neutral pose-reference mannequin image. Keep the canvas aspect ratio, camera viewpoint, huge foreground kicking foot, all joint locations, exact limb silhouettes, bent arms, head orientation, lighting, background and lower edge crop. Only refine two defects: (1) reshape the upper chest into a smooth, gender-neutral cylindrical mannequin torso with no isolated breast-like mound or narrow-waist emphasis; keep the chest and shoulder orientation unchanged. (2) refine the foreground foot into one plausible sole with exactly five toes arranged along the existing front edge, integrated into the same foot, avoiding separate marble-like balls or an extra toe. Do not add costume, face, hair, anatomy detail, props or scene. Output one polished image.
+
+편집 v2 요청문:
+Use case: precise-object-edit. Edit this neutral gray pose-reference mannequin image in place. Keep every pose, camera, framing, limb placement, silhouette and crop. Fix only the protruding upper chest to a smooth gender-neutral neutral mannequin torso, and the large close foot so five toes grow naturally from its front edge rather than separate round blobs. Preserve plain white background. No identity, hair or costume.
+
+입력 이미지: reference-other-2d-kick.jpg
+도구: built-in image_gen 이미지 생성
+기본 요청문: app-exported-pose-prompt-kick.txt 전체
+끝에 추가한 문장:
+보이는 발은 발바닥·발등의 방향과 각 발가락의 개수·인접 관계를 원본대로 유지하세요. 발가락을 분리된 둥근 구슬이나 추가 돌기로 만들지 마세요.

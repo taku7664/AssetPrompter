@@ -1,0 +1,13 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
+import { fileURLToPath } from 'node:url';
+const dir = new URL('./', import.meta.url);
+const data = JSON.parse(await readFile(new URL('reference-landmarks-manual.json',dir),'utf8'));
+const p = data.landmarks;
+const edges = [['holdingShoulder','holdingElbow'],['holdingElbow','holdingWrist'],['holdingWrist','holdingHandCenter'],['freeShoulder','freeElbow'],['freeElbow','freeWrist'],['freeWrist','freeHandCenter'],['holdingShoulder','freeShoulder'],['holdingShoulder','pelvisCenter'],['freeShoulder','pelvisCenter'],['headCenter','holdingShoulder'],['headCenter','freeShoulder'],['pelvisCenter','supportKnee'],['pelvisCenter','bentKnee'],['bentKnee','bentAnkle'],['bentAnkle','bentFootCenter']];
+const lines=edges.map(([a,b])=>`<line x1="${p[a][0]}" y1="${p[a][1]}" x2="${p[b][0]}" y2="${p[b][1]}"/>`).join('');
+const dots=Object.entries(p).map(([k,[x,y]])=>`<circle cx="${x}" cy="${y}" r="${k.includes('Hand')?3:2}" fill="${k.includes('Hand')?'#b14c32':'#286c93'}"/>`).join('');
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="612" height="1244" viewBox="0 0 ${data.width} ${data.height}"><rect width="100%" height="100%" fill="white"/><g stroke="#286c93" stroke-width="1.4" stroke-linecap="round">${lines}</g>${dots}</svg>`;
+await writeFile(new URL('reference-landmarks-guide.svg',dir),svg);
+await sharp(Buffer.from(svg)).png().toFile(fileURLToPath(new URL('reference-landmarks-guide.png',dir)));
+console.log('Rendered per-image landmark guide; hidden supporting ankle omitted');

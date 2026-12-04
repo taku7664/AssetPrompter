@@ -1,0 +1,22 @@
+{
+  "v32": {
+    "prompt": "experiment-v32-articulated.txt",
+    "input": "reference.png",
+    "output": "preview-v32-articulated-failed.png",
+    "variable": "v22 compared with articulated mannequin representation",
+    "promptSha256": "4531380ddbbe090f74c96171857d94b9992ec73328dc190c0fec8ce1092e6467",
+    "inputSha256": "caa34aed9987c7c28043a50f384fe8cc03fd0d873c63b63d73c3290ac44cba85",
+    "outputSha256": "ccbe5835342b15361b25102882a66820d8c6f9a15c1b3f81b476ff66d69f4188"
+  },
+  "v33": {
+    "prompt": "experiment-v32-articulated.txt",
+    "input": "reference-resampled-4x.png",
+    "output": "preview-v33-resampled-failed.png",
+    "variable": "input Lanczos resize 153x311 to 612x1244 only; no added detail",
+    "promptSha256": "4531380ddbbe090f74c96171857d94b9992ec73328dc190c0fec8ce1092e6467",
+    "inputSha256": "39f3e544e087a8ff124ed17412b6817054c7016766b2642d7e8452372ffe0b3b",
+    "outputSha256": "24f27692e93a7ba5de13c68ce7517af3ca288bed1dfed851381e4e15ef1647fa"
+  },
+  "method": "built-in image_gen, no code correction applied to generated outputs",
+  "verdict": "both fail grip topology; not accepted; app unchanged"
+}

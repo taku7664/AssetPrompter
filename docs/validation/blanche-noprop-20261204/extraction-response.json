@@ -1,0 +1,44 @@
+{
+  "format": "assetprompter-character-extraction-v2",
+  "items": [
+    {
+      "section": "체형",
+      "bodyAspect": "headCount",
+      "label": "머리 대비 전신 높이",
+      "scope": "네 시점 공통",
+      "value": {
+        "state": "unknown",
+        "reason": "사선 전신상에서 턱끝은 보이지만 두개골 윗점은 머리카락에, 맨발의 발바닥은 신발에 가려져 있다. 두 기준점을 특정할 수 없어 등신을 산출할 수 없다."
+      },
+      "imageNumber": 1,
+      "region": "앞쪽 사선 전신의 정수리·턱끝·발바닥",
+      "unit": ""
+    },
+    {
+      "section": "체형",
+      "bodyAspect": "silhouette",
+      "label": "몸통과 팔다리의 비례",
+      "scope": "정면",
+      "value": {
+        "state": "value",
+        "value": "앞쪽 사선에서 화면 오른쪽의 가슴 높이 외곽은 허리선보다 바깥에 있다. 허리선에서 허벅지 위쪽으로 내려가면 외곽이 다시 넓어진다. 이 시점에서 허리선부터 발목까지는 목 밑부터 허리선까지보다 길어 하체가 길게 보인다. 가슴과 골반의 양쪽 경계, 팔과 다리의 실제 굵기는 옷에 가려져 정면 폭이나 굵기 비율을 판독할 수 없다."
+      },
+      "imageNumber": 1,
+      "region": "정면에서 비껴 본 가슴·허리·골반 높이의 외곽과 팔·다리",
+      "unit": ""
+    },
+    {
+      "section": "체형",
+      "bodyAspect": "profile",
+      "label": "가슴과 등·허리·둔부의 측면 굴곡",
+      "scope": "네 시점 공통",
+      "value": {
+        "state": "unknown",
+        "reason": "앞쪽 사선 한 장만 있어 가슴 앞끝과 가슴 아래 몸통의 앞선을 측면에서 비교할 수 없다. 등에서 허리와 둔부로 이어지는 뒤쪽 외곽도 보이지 않아 굴곡을 판독할 수 없다."
+      },
+      "imageNumber": 1,
+      "region": "앞쪽 사선에서 확인할 수 없는 가슴·몸통의 측면과 등·허리·둔부의 뒤쪽 외곽",
+      "unit": ""
+    }
+  ]
+}

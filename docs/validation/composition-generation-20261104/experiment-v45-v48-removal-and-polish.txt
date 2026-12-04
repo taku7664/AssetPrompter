@@ -1,0 +1,11 @@
+v45 input: preview-v43-unmasked-structure-partial.png
+Edit this image in place. Remove only the long sword blade below the crossguard, restoring the light background and the gray mannequin legs that were behind that blade. Keep the hand, pommel, grip, crossguard, entire mannequin, camera, line work, shading and canvas framing pixel-faithful. Do not change the figure's anatomy, pose, contours, or crop. Return one image.
+
+v46 input: preview-v45-blade-removed-diagnostic.png
+Edit this exact image in place. Remove only the remaining sword pommel, exposed handle, and crossguard near the left hand. Keep the left hand in the same clenched grip pose and at the same pixel position, as if invisibly gripping an object. Restore the pale empty background around it. Preserve all other pixels of the mannequin, pose, facial blankness, linework, shading, camera and crop as closely as possible. Return a single image with no weapon.
+
+v47 input: preview-v46-prop-removed-diagnostic.png
+Manually compose one rigid prop using compose-straight-prop-diagnostic.py. Coordinates are manually selected for this image.
+
+v48 input: preview-v47-manual-composite-diagnostic.png
+Polish this exact neutral gray pose-reference drawing in place. The sword is a rigid prop already drawn on one straight long axis from pommel, through the clenched hand and crossguard, to the blade tip. Preserve that existing axis, all component positions, lengths and straight contours exactly. Blend only the sword's flat vector shading and tiny edges near the gripping fingers into the same soft hand-drawn rendering as the mannequin. Keep the single connected smooth mannequin, all joints, body proportions, pose, camera, framing, blank face and light background unchanged. Do not add hair, ears, anatomy, costume or any second prop. Return one image.

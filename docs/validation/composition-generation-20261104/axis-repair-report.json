@@ -1,0 +1,15 @@
+{
+  "input": "preview-v24-partial.png",
+  "output": "preview-code-axis-v8.png",
+  "rotationDegrees": 12.863231987494125,
+  "inputPreserved": true,
+  "scope": "manual diagnostic; visual contact/seam review required",
+  "specifiedAxisOffsetPixels": 0.2855485934867019,
+  "changedPixelCount": 4808,
+  "changedBounds": [
+    83,
+    745,
+    225,
+    901
+  ]
+}
