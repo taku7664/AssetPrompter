@@ -13,6 +13,7 @@ import {
   type CharacterReviewInput,
 } from '../src/core/character-review.ts';
 import { compileCharacterProduction } from '../src/core/character-production.ts';
+import type { CharacterViewCrop } from '../src/core/character-view-crops.ts';
 import {
   submissionSchema,
   outcomeSchema,
@@ -49,6 +50,9 @@ export class CharacterStore {
       );
       CREATE TABLE IF NOT EXISTS character_decisions (
         run_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id, revision)
+      );
+      CREATE TABLE IF NOT EXISTS character_view_crops (
+        run_id TEXT NOT NULL, view TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(run_id, view)
       );`);
   }
   list() {
@@ -235,6 +239,37 @@ export class CharacterStore {
       if (!latest.has(decision.candidateFileId)) latest.set(decision.candidateFileId, decision);
     }
     return fileIds.filter((id) => latest.get(id)?.status === 'rejected');
+  }
+  /** 결과 이미지와 제출 당시 시점 순서입니다. 결과가 없으면 자를 수 없습니다. */
+  viewCropSources(runId: string) {
+    const saved = this.runDraft(runId);
+    const row = this.db.prepare('SELECT data FROM character_outcomes WHERE run_id=?').get(runId);
+    if (!saved || !row) return null;
+    const outcome = JSON.parse(String(row.data)) as CharacterOutcome;
+    return {
+      views: saved.draft.views,
+      fileIds: outcome.status === 'images' ? outcome.fileIds : [],
+    };
+  }
+  viewCrops(runId: string): CharacterViewCrop[] {
+    return this.db
+      .prepare('SELECT data FROM character_view_crops WHERE run_id=? ORDER BY rowid')
+      .all(runId)
+      .map((row) => JSON.parse(String(row.data)));
+  }
+  /** 같은 시점을 다시 자르면 조각만 바꿉니다. 결과 이미지와 검수 기록은 건드리지 않습니다. */
+  saveViewCrop(runId: string, crop: Omit<CharacterViewCrop, 'recordedAt'>) {
+    const sources = this.viewCropSources(runId);
+    if (!sources) return { error: '결과 이미지를 등록한 제출 기록을 찾지 못했습니다.' };
+    if (!sources.fileIds.includes(crop.sourceFileId))
+      return { error: '이 제출의 결과 이미지가 아닙니다.' };
+    if (!(sources.views as readonly string[]).includes(crop.view))
+      return { error: '이 제출에 없는 시점입니다.' };
+    const value: CharacterViewCrop = { ...crop, recordedAt: new Date().toISOString() };
+    this.db
+      .prepare('INSERT OR REPLACE INTO character_view_crops VALUES (?, ?, ?)')
+      .run(runId, crop.view, JSON.stringify(value));
+    return { crop: value };
   }
   runDraft(runId: string) {
     const row = this.db

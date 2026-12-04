@@ -67,7 +67,7 @@ test('텍스트 붙여넣기를 보존하고 변경 전 제출문 복사를 차�
   await expect(page.getByText(/버전 1 저장/).first()).toBeVisible();
 });
 
-test('이미지 붙여넣기와 파일 드롭을 받아 참조 순서를 바꾼다', async ({ page }) => {
+test('이미지 붙여넣기와 파일 드롭 뒤 참조 순서와 제외를 조작한다', async ({ page }) => {
   await page.goto('/');
   const png = (await readFile('public/ui/panel-border-001.png')).toString('base64');
   await page.evaluate(async (base64) => {
@@ -92,6 +92,12 @@ test('이미지 붙여넣기와 파일 드롭을 받아 참조 순서를 바꾼�
   }, png);
   await panel.dispatchEvent('drop', { dataTransfer: transfer });
   await expect(page.getByLabel('참조 2 역할')).toHaveValue('drop.png');
-  await page.getByRole('button', { name: '참조 2 순서 이동', exact: true }).press('Alt+ArrowUp');
+  await page.screenshot({ path: '.cache/playwright/results/reference-actions.png' });
+  await expect(page.getByRole('button', { name: '참조 1 위로 이동' })).toBeDisabled();
+  await page.getByRole('button', { name: '참조 2 위로 이동' }).click();
+  await expect(page.getByLabel('참조 1 역할')).toHaveValue('drop.png');
+  await page.getByRole('button', { name: '참조 1 목록에서 제외' }).click();
+  await expect(page.getByLabel('참조 1 역할')).toHaveValue('붙여넣은 원본');
+  await page.getByRole('button', { name: '되돌리기', exact: true }).click();
   await expect(page.getByLabel('참조 1 역할')).toHaveValue('drop.png');
 });

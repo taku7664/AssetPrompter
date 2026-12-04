@@ -1,0 +1,505 @@
+/*
+ * 모든 화면이 같은 바깥 틀을 씁니다: 왼쪽 레일 · 이동 메뉴 · 작업 막대 · 내용.
+ * 화면을 오갈 때 메뉴와 작업 막대가 같은 자리에 있도록 치수는 여기서만 정합니다.
+ * 화면별 CSS에 남은 틀 규칙보다 앞서도록 #root에서 시작합니다.
+ */
+#root > .workspace-shell {
+  --ui-canvas: #f6f8f5;
+  --ui-surface: #fff;
+  --ui-raised: #f8faf8;
+  --ui-border: #dfe8e1;
+  --ui-text: #26352c;
+  --ui-text-muted: #5f7067;
+  --ui-accent: #307854;
+  --ui-accent-strong: #245c40;
+  --ui-accent-soft: #eaf5ec;
+  --ui-accent-line: #b8d9c3;
+  --ui-danger: #a33f35;
+  --ui-danger-soft: #fff2ef;
+  --ui-danger-line: #efc9c2;
+  --ui-warning: #8a5a12;
+  --ui-warning-soft: #fdf6e7;
+  --ui-warning-line: #ecd9ae;
+  --ui-scroll-track: rgb(220 233 222 / 50%);
+  --ui-scroll-thumb: #91b79b;
+  --ui-scroll-thumb-active: #5f946d;
+  --bg: var(--ui-canvas);
+  --panel: var(--ui-surface);
+  --raised: var(--ui-raised);
+  --line: var(--ui-border);
+  --muted: var(--ui-text-muted);
+  --accent: var(--ui-accent);
+  --soft: var(--ui-accent-soft);
+  --danger: var(--ui-danger);
+  --shell-rail: 280px;
+  --shell-gutter: 32px;
+  color-scheme: light;
+  color: var(--ui-text);
+  background: var(--ui-canvas);
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: var(--shell-rail) minmax(0, 1fr);
+  gap: 0;
+}
+#root > .workspace-shell [hidden] {
+  display: none !important;
+}
+#root > .workspace-shell > .flow-rail {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  min-height: 0;
+  padding: 24px 20px;
+  border-right: 1px solid var(--ui-border);
+  background: #fdfefd;
+}
+#root > .workspace-shell > .workspace-header {
+  grid-column: 2;
+  grid-row: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 56px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--shell-gutter);
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+#root > .workspace-shell .workspace-nav {
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin: 0 0 0 -11px;
+}
+#root > .workspace-shell .workspace-nav a {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-image: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #4d5e54;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#root > .workspace-shell .workspace-nav a:hover {
+  background: #f0f7f1;
+  color: var(--ui-accent-strong);
+}
+#root > .workspace-shell .workspace-nav a[aria-current='page'] {
+  border-color: var(--ui-accent-line);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
+  font-weight: 700;
+}
+/* 묶음(기준 자산 · 가이드 · 조합 · 태그)이 바뀌는 자리의 구분선입니다. */
+#root > .workspace-shell .workspace-nav a.nav-group-start {
+  position: relative;
+  margin-left: 17px;
+}
+#root > .workspace-shell .workspace-nav a.nav-group-start::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: #cfdcd2;
+}
+#root > .workspace-shell .workspace-toolbar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: end;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  min-height: 78px;
+  margin: 0;
+  padding: 11px var(--shell-gutter);
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  container-type: inline-size;
+}
+#root > .workspace-shell > .workspace-toolbar {
+  grid-column: 2;
+  grid-row: 2;
+}
+#root > .workspace-shell .workspace-toolbar .work-title {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 100px;
+  max-width: 280px;
+  color: var(--ui-text-muted);
+}
+#root > .workspace-shell .workspace-toolbar .work-title input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  border-color: #dce7de;
+  background: #f9fbf9;
+  color: var(--ui-text);
+  font-weight: 700;
+}
+#root > .workspace-shell .workspace-toolbar button {
+  flex: 0 0 auto;
+  height: 34px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid #d6e4d9;
+  border-image: none;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: #365041;
+  box-shadow: none;
+  white-space: nowrap;
+  font-size: 12px;
+}
+#root > .workspace-shell .workspace-toolbar button:hover:not(:disabled) {
+  border-color: #b4d4bc;
+  background: var(--ui-accent-soft);
+}
+#root > .workspace-shell .workspace-toolbar button.primary {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: #fff;
+  font-weight: 700;
+}
+#root > .workspace-shell .workspace-toolbar button.primary:hover:not(:disabled) {
+  border-color: var(--ui-accent-strong);
+  background: var(--ui-accent-strong);
+}
+#root > .workspace-shell .workspace-toolbar .workspace-save-state {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  min-width: 0;
+  max-width: 260px;
+  height: 34px;
+  overflow: hidden;
+  color: var(--ui-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@container (max-width: 850px) {
+  #root > .workspace-shell .workspace-toolbar .toolbar-action-text {
+    display: none;
+  }
+  #root > .workspace-shell .workspace-toolbar button {
+    width: 34px;
+    min-width: 34px;
+    padding: 7px;
+  }
+}
+@media (max-width: 900px) {
+  #root > .workspace-shell {
+    --shell-rail: 220px;
+    --shell-gutter: 20px;
+  }
+  #root > .workspace-shell > .flow-rail {
+    padding: 20px 10px;
+  }
+}
+/* 좁은 폭에서는 메뉴 · 작업 막대 · 단계 줄 · 내용 순서로 세로로 쌓습니다. */
+@media (max-width: 680px) {
+  #root > .workspace-shell {
+    --shell-gutter: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  #root > .workspace-shell > * {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  #root > .workspace-shell > .workspace-header {
+    order: -3;
+    height: 48px;
+  }
+  #root > .workspace-shell > .workspace-toolbar,
+  #root > .workspace-shell > .shell-toolbar-row {
+    order: -2;
+  }
+  #root > .workspace-shell .workspace-toolbar {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding-block: 8px;
+  }
+  #root > .workspace-shell .workspace-toolbar .work-title {
+    flex: 1 1 90px;
+    min-width: 90px;
+    max-width: none;
+  }
+  /* 저장 상태는 좁은 폭에서도 숨기지 않고 작업 막대 아래 줄에 둡니다. */
+  #root > .workspace-shell .workspace-toolbar .workspace-save-state {
+    position: static;
+    display: block;
+    flex: 1 0 100%;
+    width: auto;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    clip-path: none;
+    font-size: 12px;
+  }
+  #root > .workspace-shell > .flow-rail {
+    order: -1;
+    padding: 8px var(--shell-gutter);
+    border-right: 0;
+    border-bottom: 1px solid var(--ui-border);
+  }
+  #root > .workspace-shell > .flow-rail .flow-brand,
+  #root > .workspace-shell > .flow-rail .flow-rail-intro {
+    display: none;
+  }
+  #root > .workspace-shell > .flow-rail .flow-rail-scroll {
+    max-height: none;
+  }
+  #root > .workspace-shell > .flow-rail .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  #root > .workspace-shell > .flow-rail .flow-steps::before {
+    display: none;
+  }
+  #root > .workspace-shell > .flow-rail .flow-step {
+    min-width: 0;
+    min-height: 42px;
+    gap: 6px;
+    padding: 6px;
+    align-items: center;
+  }
+  #root > .workspace-shell > .flow-rail .flow-step-copy small {
+    display: none;
+  }
+  #root > .workspace-shell > .flow-rail .flow-step-copy strong {
+    font-size: 12px;
+    word-break: keep-all;
+  }
+  #root > .workspace-shell > .flow-rail .flow-step-number {
+    flex-basis: 22px;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  #root > .workspace-shell .workspace-nav {
+    display: flex;
+    width: auto;
+    margin: 0;
+  }
+  #root > .workspace-shell .workspace-nav-links {
+    display: none;
+  }
+  #root > .workspace-shell .workspace-nav-select {
+    display: block;
+    width: 170px;
+    height: 34px;
+    min-height: 34px;
+    padding: 4px 8px;
+    border: 1px solid #d3e0d6;
+    border-radius: 8px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  #root > .workspace-shell > .custom-scroll-area,
+  #root > .workspace-shell > .shell-body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+/*
+ * 밝은 테마의 기본 부품입니다. 화면별 CSS가 따로 없는 장면 조합과 태그 화면이 씁니다.
+ * 캐릭터·의상·가이드 화면은 자기 CSS가 같은 값을 이미 정하고 있어 이 묶음을 쓰지 않습니다.
+ */
+.light-kit button:not(.icon-button, .group-pill, .flow-step),
+.light-kit .file-button {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #d6e4d9;
+  border-image: none;
+  border-radius: 8px;
+  background: var(--ui-surface);
+  color: #365041;
+  box-shadow: none;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.light-kit button:not(.icon-button, .group-pill, .flow-step):hover:not(:disabled),
+.light-kit .file-button:hover {
+  border-color: #b4d4bc;
+  background: var(--ui-accent-soft);
+}
+.light-kit button.primary:not(.icon-button, .group-pill, .flow-step) {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: #fff;
+  font-weight: 700;
+}
+.light-kit button.primary:not(.icon-button, .group-pill, .flow-step):hover:not(:disabled) {
+  border-color: var(--ui-accent-strong);
+  background: var(--ui-accent-strong);
+}
+.light-kit button.ghost:not(.icon-button, .group-pill, .flow-step) {
+  border-color: transparent;
+  background: transparent;
+}
+.light-kit button.ghost:not(.icon-button, .group-pill, .flow-step):hover:not(:disabled) {
+  border-color: #dce7de;
+  background: #f0f7f1;
+}
+.light-kit button.danger:not(.icon-button, .group-pill, .flow-step) {
+  color: var(--ui-danger);
+}
+.light-kit button:disabled {
+  opacity: 0.5;
+}
+.light-kit .icon-button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #4d5e54;
+}
+.light-kit .icon-button:hover:not(:disabled) {
+  border-color: #dce7de;
+  background: #f0f7f1;
+}
+.light-kit input:not([type='checkbox'], [type='radio'], [type='file']),
+.light-kit select,
+.light-kit textarea {
+  border: 1px solid #d3e0d6;
+  border-radius: 8px;
+  background: #f9fbf9;
+  color: var(--ui-text);
+}
+.light-kit input::placeholder,
+.light-kit textarea::placeholder {
+  color: #7d8c83;
+}
+.light-kit input[type='file'] {
+  border: 1px dashed #c6d8ca;
+  border-radius: 8px;
+  background: #f9fbf9;
+  color: var(--ui-text-muted);
+}
+.light-kit input[type='file']::file-selector-button {
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid #d6e4d9;
+  border-image: none;
+  border-radius: 7px;
+  background: var(--ui-surface);
+  color: #365041;
+}
+.light-kit button:focus-visible,
+.light-kit textarea:focus-visible,
+.light-kit input:focus-visible,
+.light-kit select:focus-visible,
+.light-kit summary:focus-visible,
+.light-kit a:focus-visible,
+.light-kit [tabindex]:focus-visible {
+  outline: 2px solid #1f6f9c;
+  outline-offset: 2px;
+}
+.light-kit a {
+  color: var(--ui-accent);
+}
+.light-kit .panel,
+.light-kit .costume-card,
+.light-kit .dialog {
+  border: 1px solid var(--ui-border);
+  border-image: none;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  box-shadow: 0 6px 20px #17482a0a;
+}
+.light-kit .dialog {
+  color: var(--ui-text);
+  box-shadow: 0 24px 60px #1b3a2733;
+}
+.light-kit .dialog::backdrop {
+  background: #1d2b2380;
+}
+.light-kit .costume-card h2,
+.light-kit .panel h2,
+.light-kit .dialog-head h2 {
+  color: var(--ui-text);
+}
+.light-kit .workspace-issues {
+  border: 1px solid var(--ui-danger-line);
+  border-radius: 9px;
+  background: var(--ui-danger-soft);
+  color: #743e37;
+}
+.light-kit .workspace-issues strong {
+  color: #71362f;
+}
+.light-kit .muted,
+.light-kit .costume-hint {
+  color: var(--ui-text-muted);
+}
+.light-kit .work-card {
+  border-color: var(--ui-border);
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-kit * {
+    transition: none !important;
+  }
+}
+
+/* 레일의 보조 글자는 밝은 바탕에서 4.5:1을 넘는 색과 12px 이상으로 둡니다. */
+#root > .workspace-shell > .flow-rail .flow-rail-intro p {
+  color: var(--ui-text-muted);
+  font-size: 13px;
+}
+#root > .workspace-shell > .flow-rail .flow-step-copy small {
+  color: #566a5e;
+  font-size: 12px;
+}
+#root > .workspace-shell > .flow-rail .flow-step-number {
+  color: #4d6b5a;
+}
+#root > .workspace-shell > .flow-rail .flow-step[aria-current='step'] .flow-step-number {
+  color: #fff;
+}
+/* 단계 제목 주변의 보조 글자도 같은 기준(4.5:1 {
+  color: #4a6b58;
+  font-size: 12px;
+}
+#root > .workspace-shell .character-panel-head small {
+  font-size: 12px;
+}
+
+/* 레일의 단계 버튼은 어느 화면에서든 같은 모양입니다. */
+#root > .workspace-shell > .flow-rail .flow-step {
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-image: none;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  white-space: normal;
+}
+#root > .workspace-shell > .flow-rail .flow-step:hover:not(:disabled) {
+  border-color: #e1eee4;
+  background: #f0f7f1;
+}
+#root > .workspace-shell > .flow-rail .flow-step[aria-current='step'] {
+  border-color: var(--ui-accent-line);
+  background: #eaf5ee;
+  color: var(--ui-accent-strong);
+}
+@media (max-width: 680px) {
+  #root > .workspace-shell > .flow-rail .flow-step {
+    padding: 6px;
+  }
+}

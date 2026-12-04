@@ -1,6 +1,13 @@
 import { useState } from 'react';
+import { NATURAL_COMPLETION_LABEL } from '../core/character-baseline.ts';
+import { measurementModes } from '../core/character-measurements.ts';
+import { PlacementSelect } from './shared/PlacementSelect.tsx';
 import {
   CHARACTER_SECTIONS,
+  CURRENT_VIEWS,
+  MEASUREMENT_VIEWS,
+  VIEW_LABELS,
+  unresolvedPrompt,
   type CharacterDocument,
   type CharacterField,
 } from '../core/character.ts';
@@ -126,13 +133,19 @@ function ValueEditor({
         </div>
       )}
       {value.state === 'unknown' && (
-        <label>
-          {prefix}확인할 수 없는 이유
-          <input
-            value={value.reason}
-            onChange={(e) => onChange({ state: 'unknown', reason: e.target.value })}
-          />
-        </label>
+        <>
+          <label>
+            {prefix}확인할 수 없는 이유
+            <input
+              value={value.reason}
+              onChange={(e) => onChange({ state: 'unknown', reason: e.target.value })}
+            />
+          </label>
+          <p className="muted">
+            이유는 기록과 검수 목표에만 남습니다. 요청문에는 ‘원본에서 확인되지 않음’과 처리 방침만
+            나갑니다.
+          </p>
+        </>
       )}
     </div>
   );
@@ -216,7 +229,7 @@ function CandidateEditor({
   const [showPrompt, setShowPrompt] = useState(false);
   const prompt =
     showPrompt && proposeEstimates && ['unknown', 'empty'].includes(field.original.state)
-      ? `첨부 이미지에서 다음 항목의 추정 후보를 제안하세요.\n항목: ${field.label}\n적용 범위: ${field.scope}\n확인할 수 없는 이유: ${field.original.state === 'unknown' ? field.original.reason : '미입력: 추정 대상을 사용자가 직접 선택함'}\n${images.map((img, i) => `이미지 ${i + 1}: ${img.role}; 제외: ${img.ignore || '지정 없음'}`).join('\n')}\n값 또는 범위, 근거 이미지 번호와 영역, 추정 이유와 남은 불확실성을 구분하세요. 근거가 없으면 미확정으로 남기고 새 설정은 별도 제안하세요. 확인된 다른 특징은 바꾸지 마세요. 네 시점이 공유할 하나의 구조로 제안하세요. 채택 여부는 사용자가 정합니다.`
+      ? `첨부 이미지에서 다음 항목의 추정 후보를 제안하세요.\n항목: ${field.label}\n적용 범위: ${field.scope}\n확인할 수 없는 이유: ${field.original.state === 'unknown' ? field.original.reason : '미입력: 추정 대상을 사용자가 직접 선택함'}\n${images.map((img, i) => `이미지 ${i + 1}: ${img.role}; 제외: ${img.ignore || '지정 없음'}`).join('\n')}\n확인된 다른 특징은 바꾸지 마세요. 네 시점이 공유할 하나의 구조로 제안하세요. 채택 여부는 사용자가 정합니다.\n아래 다섯 줄 형식으로만 답하세요. 해당 없는 줄은 '없음'으로 적으세요.\n추정값: 값 하나 또는 최소~최대 범위${field.unit ? ` (단위: ${field.unit})` : ''}. 근거가 없으면 '미확정'\n근거: 이미지 번호와 그 이미지 안의 영역\n추정 이유: 어떤 주변 형태·다른 시점·연결 구조에서 추정했는지\n남은 불확실성: 추정값이 틀릴 수 있는 조건\n새 설정 제안: 근거 없이 새로 정해야 하는 경우에만, 추정값과 섞지 말고 따로 적음`
       : '';
   const kindLabels = { inferred: '추정', designed: '새 설정', specified: '직접 지정' };
   const valueText = (v: Value) =>
@@ -528,6 +541,18 @@ export function CharacterFieldEditor({
             />
           </label>
         </div>
+        {(f.section === '고유 특징' || f.placement) && (
+          <PlacementSelect
+            label="인물 기준 위치"
+            value={f.placement}
+            onChange={(placement) =>
+              update((n) => {
+                if (placement) n.placement = placement;
+                else delete n.placement;
+              })
+            }
+          />
+        )}
         <strong className="character-original-label">원본에서 확인한 정보</strong>
         <ValueEditor
           value={f.original}
@@ -538,17 +563,53 @@ export function CharacterFieldEditor({
           }
         />
         {f.original.state === 'unknown' && (
-          <label>
-            이번 처리 방침
-            <input
-              value={f.unresolvedAction}
-              onChange={(e) =>
-                update((n) => {
-                  n.unresolvedAction = e.target.value;
-                })
-              }
-            />
-          </label>
+          <>
+            <label
+              className="check-label"
+              title="이 항목에 적은 보이지 않는 범위만 생성기가 자연스럽게 완성합니다. 보이는 원본 특징은 유지합니다. 생성한 설정으로 구분하고 네 시점의 구조·표식 연결과 자연스러움을 검수합니다. 켜도 원본의 미확정 값은 바뀌지 않습니다."
+            >
+              <input
+                type="checkbox"
+                checked={f.naturalCompletion ?? false}
+                onChange={(e) =>
+                  update((n) => {
+                    n.naturalCompletion = e.target.checked;
+                  })
+                }
+              />
+              {NATURAL_COMPLETION_LABEL}
+            </label>
+            {f.naturalCompletion ? (
+              <p className="muted">
+                이 항목의 적용 범위만 맡깁니다. 원본 일치가 아니라 보완한 구조의 자연스러움·연결·네
+                시점 일관성으로 검수합니다.
+              </p>
+            ) : (
+              <>
+                <label>
+                  이번 처리 방침
+                  <input
+                    value={f.unresolvedAction}
+                    onChange={(e) =>
+                      update((n) => {
+                        n.unresolvedAction = e.target.value;
+                      })
+                    }
+                  />
+                </label>
+                <p className="muted">
+                  요청문에 그대로 나갑니다. 생성 모델이 따를 지시만 적고, 채택 전에 할 일 같은 작업
+                  메모는 적지 마세요.
+                </p>
+                {unresolvedPrompt(f.unresolvedAction) !== f.unresolvedAction && (
+                  <p className="muted">
+                    위 문장은 이전 판독 적용이 넣은 작업 메모입니다. 요청문에는 대신 ‘
+                    {unresolvedPrompt(f.unresolvedAction)}’이 나갑니다.
+                  </p>
+                )}
+              </>
+            )}
+          </>
         )}
         <label>
           단위
@@ -577,6 +638,121 @@ export function CharacterFieldEditor({
             </label>
           ))}
         </div>
+        <details className="character-subdetails">
+          <summary>수치 측정·허용 오차</summary>
+          <label>
+            <input
+              type="checkbox"
+              checked={!!f.measurementRule}
+              onChange={(e) =>
+                update((n) => {
+                  if (e.target.checked)
+                    n.measurementRule = {
+                      mode: 'widthRatio',
+                      views: ['front'],
+                      tolerance: 0,
+                      maxPanelSpread: 0,
+                      context: '',
+                    };
+                  else delete n.measurementRule;
+                })
+              }
+            />
+            수치 검수 기준 사용
+          </label>
+          {f.measurementRule && (
+            <>
+              <label>
+                측정 방식
+                <select
+                  value={f.measurementRule.mode}
+                  onChange={(e) =>
+                    update((n) => {
+                      if (n.measurementRule)
+                        n.measurementRule.mode = e.target.value as NonNullable<
+                          CharacterField['measurementRule']
+                        >['mode'];
+                    })
+                  }
+                >
+                  {Object.entries(measurementModes).map(([key, value]) => (
+                    <option key={key} value={key}>
+                      {value.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {MEASUREMENT_VIEWS.filter(
+                (view) =>
+                  (CURRENT_VIEWS as readonly string[]).includes(view) ||
+                  f.measurementRule!.views.includes(view),
+              ).map((view) => (
+                <label key={view}>
+                  <input
+                    type="checkbox"
+                    checked={f.measurementRule!.views.includes(view)}
+                    onChange={(e) =>
+                      update((n) => {
+                        if (n.measurementRule)
+                          n.measurementRule.views = e.target.checked
+                            ? [...n.measurementRule.views, view]
+                            : n.measurementRule.views.filter((v) => v !== view);
+                      })
+                    }
+                  />
+                  {VIEW_LABELS[view]}
+                </label>
+              ))}
+              <label>
+                목표 허용 오차
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={f.measurementRule.tolerance}
+                  onChange={(e) =>
+                    update((n) => {
+                      if (n.measurementRule)
+                        n.measurementRule.tolerance =
+                          e.target.value === '' ? NaN : Number(e.target.value);
+                    })
+                  }
+                />
+              </label>
+              <label>
+                패널 간 최대 편차
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={f.measurementRule.maxPanelSpread}
+                  onChange={(e) =>
+                    update((n) => {
+                      if (n.measurementRule)
+                        n.measurementRule.maxPanelSpread =
+                          e.target.value === '' ? NaN : Number(e.target.value);
+                    })
+                  }
+                />
+              </label>
+              <label>
+                좌표·단위·시점과 허용값의 근거
+                <textarea
+                  value={f.measurementRule.context}
+                  onChange={(e) =>
+                    update((n) => {
+                      if (n.measurementRule) n.measurementRule.context = e.target.value;
+                    })
+                  }
+                />
+              </label>
+              <p>
+                확인할 근거가 없으면 수치를 만들지 말고 미확정으로 남기세요. 생성 결과에 맞춰 허용
+                오차를 넓히지 않습니다.
+              </p>
+            </>
+          )}
+        </details>
         <details className="character-subdetails">
           <summary>전달 방식·원본 근거·계산 관계</summary>
           <label>

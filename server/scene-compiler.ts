@@ -3,7 +3,7 @@ import { sceneSchema } from '../src/core/scene.ts';
 import { compileSceneEdit } from './scene-edit.ts';
 import { compileCharacter } from '../src/core/character.ts';
 import { compileCostume } from '../src/core/costume.ts';
-import { weightMeaning } from '../src/core/weighted-guide.ts';
+import { inspectWeights, supplementSection, weightMeaning } from '../src/core/weighted-guide.ts';
 import { applySceneChanges } from './scene-changes.ts';
 import type { SceneReviewTarget } from '../src/core/scene-review.ts';
 import type { SceneStore } from './scenes.ts';
@@ -17,6 +17,7 @@ export type SceneReport = {
   status: 'included' | 'excluded' | 'repeated';
   reason: string;
 };
+export type ScenePromptSource = { text: string; source: string };
 
 /** 저장소에서 검증한 기준만 최종 장면 입력으로 조립합니다. 제작 문구를 이어 붙이지 않습니다. */
 export function compileScene(
@@ -37,6 +38,7 @@ export function compileScene(
   const selected = resolveSceneSelection(input, stores, availableFiles);
   const errors = [...selected.errors];
   const report: SceneReport[] = [];
+  const sourceMap: ScenePromptSource[] = [];
   const reviewTargets: SceneReviewTarget[] = [];
   const images: { number: number; fileId: string; role: string; ignore: string }[] = [];
   const empty = () => ({
@@ -45,6 +47,7 @@ export function compileScene(
     prompt: '',
     images: [],
     report,
+    sourceMap,
     reviewTargets: [],
     characters: 0,
     bytes: 0,
@@ -74,7 +77,17 @@ export function compileScene(
   report.push(...changed.report);
   if (errors.length) return empty();
   const assets = changed.assets;
-  const subject = (id: string) => `${scene.subjects.find((s) => s.id === id)!.name} (${id})`;
+  // 요청문과 검수 목표에는 대상 이름만 씁니다. 내부 식별자는 생성 모델과 검수자에게 뜻이 없습니다.
+  // 이름으로만 구분하므로 같은 이름의 대상이 둘이면 어느 조건이 누구 것인지 알 수 없어 막습니다.
+  const subjectNames = scene.subjects.map((s) => s.name.normalize('NFKC').trim());
+  const repeated = [...new Set(subjectNames.filter((name, i) => subjectNames.indexOf(name) !== i))];
+  if (repeated.length) {
+    errors.push(
+      `대상 이름이 겹칩니다: ${repeated.join(', ')}. 요청문에서 이름으로 구분하므로 '왼쪽 병사', '오른쪽 병사'처럼 서로 다르게 적으세요.`,
+    );
+    return empty();
+  }
+  const subject = (id: string) => scene.subjects.find((s) => s.id === id)!.name;
   const order = scene.imageOrder ?? assets.map((a) => a.selectionId);
   if (
     order.length !== assets.length ||
@@ -129,15 +142,92 @@ export function compileScene(
       numbers.set(id, number);
     }
   }
-  const lines = [
-    ...(scene.mode === 'original_trial' ? ['[원본 시험: 기준 제작·검수 완료를 뜻하지 않음]'] : []),
-    `[이번 생성 목표]\n${scene.goal}`,
-    '[참조 역할]',
-    ...images.map((i) => `이미지 ${i.number}: ${i.role}. 적용하지 않을 내용: ${i.ignore}.`),
-  ];
+  const guideNumbers = new Map<string, number>();
+  for (const { selection, draft } of guides) {
+    const candidate = draft.candidates?.find((c) => c.id === draft.acceptedCandidateId);
+    if (!candidate) continue; // 선택 검사에서 채택 이미지의 존재를 이미 확인합니다.
+    const target = selection.sceneWide ? '장면 전체' : selection.subjectIds.map(subject).join(', ');
+    const roles = {
+      pose_composition: [
+        '자세·카메라 시점·화면 배치',
+        '참조 인물의 얼굴 정체성·머리카락 형태·체형·의상',
+      ],
+      expression: ['눈썹·눈·볼·입·턱의 표정', '참조 인물의 얼굴 정체성·머리·장식'],
+      style: ['선·채색·명암·질감의 표현 방식', '참조의 인물·사물·의상·구도'],
+    }[draft.kind];
+    const role = `${target}의 ${roles[0]} 기준`;
+    const ignore = `${target}의 이 참조 역할에서 ${roles[1]}`;
+    const found = images.find((image) => image.fileId === candidate.fileId);
+    if (found) {
+      found.role += `; ${role}`;
+      found.ignore += `; ${ignore}`;
+      guideNumbers.set(selection.id, found.number);
+    } else {
+      const number = images.length + 1;
+      images.push({ number, fileId: candidate.fileId, role, ignore });
+      guideNumbers.set(selection.id, number);
+    }
+  }
+  if (scene.referenceOrder) {
+    const selections = [
+      ...assets.map((asset) => asset.selectionId),
+      ...guides.map(({ selection }) => selection.id),
+    ];
+    const order = scene.referenceOrder;
+    if (
+      order.length !== selections.length ||
+      new Set(order).size !== order.length ||
+      order.some((id) => !selections.includes(id))
+    ) {
+      errors.push('참조 첨부 순서에 선택한 캐릭터·의상·가이드를 각각 한 번씩 지정하세요.');
+      return empty();
+    }
+    const oldNumbers: number[] = [];
+    for (const id of order) {
+      const assetNumbers = originalNumbers.get(id);
+      const values = assetNumbers
+        ? Object.values(assetNumbers)
+        : numbers.has(id)
+          ? [numbers.get(id)!]
+          : guideNumbers.has(id)
+            ? [guideNumbers.get(id)!]
+            : [];
+      for (const number of values) if (!oldNumbers.includes(number)) oldNumbers.push(number);
+    }
+    if (oldNumbers.length !== images.length) {
+      errors.push('참조 첨부 순서와 실제 이미지가 일치하지 않습니다.');
+      return empty();
+    }
+    const renumber = new Map(oldNumbers.map((number, index) => [number, index + 1]));
+    const reordered = oldNumbers.map((number, index) => ({
+      ...images[number - 1],
+      number: index + 1,
+    }));
+    images.splice(0, images.length, ...reordered);
+    for (const [id, number] of numbers) numbers.set(id, renumber.get(number)!);
+    for (const mapping of originalNumbers.values())
+      for (const [imageId, number] of Object.entries(mapping))
+        mapping[imageId] = renumber.get(number)!;
+    for (const [id, number] of guideNumbers) guideNumbers.set(id, renumber.get(number)!);
+  }
+  const lines: string[] = [];
+  const add = (text: string, source: string) => {
+    lines.push(text);
+    sourceMap.push({ text, source });
+  };
+  if (scene.mode === 'original_trial')
+    add('[원본 시험: 기준 제작·검수 완료를 뜻하지 않음]', '앱 조합 규칙');
+  add(`[이번 생성 목표]\n${scene.goal}`, `장면 ${scene.id}의 생성 목표`);
+  add('[참조 역할]', '앱 조합 규칙');
+  for (const image of images)
+    add(
+      `이미지 ${image.number}: ${image.role}. 적용하지 않을 내용: ${image.ignore}.`,
+      `첨부 이미지 ${image.number} · ${image.fileId}의 역할 지정과 앱 조합 규칙`,
+    );
   if (images.length)
-    lines.push(
+    add(
       '참조의 여러 패널은 같은 대상의 설명 자료입니다. 최종 장면을 여러 시점이나 디테일 시트로 만들라는 뜻이 아닙니다.',
+      '앱 조합 규칙',
     );
   for (const image of images)
     reviewTargets.push({
@@ -147,12 +237,15 @@ export function compileScene(
       required: true,
     });
   for (const asset of assets) {
-    lines.push(
+    const assetSource = `${asset.kind === 'character' ? '캐릭터' : '의상'} ${asset.assetId} v${asset.revision}`;
+    add(
       `[${subject(asset.subjectId)} / ${asset.kind === 'character' ? '캐릭터' : '의상'} 조건]`,
+      '앱 조합 규칙',
     );
-    lines.push(
-      ...changed.instructions.filter((c) => c.selectionId === asset.selectionId).map((c) => c.text),
-    );
+    for (const instruction of changed.instructions.filter(
+      (c) => c.selectionId === asset.selectionId,
+    ))
+      add(instruction.text, `장면 ${scene.id}의 작업별 변경 · ${assetSource}`);
     for (const [index, instruction] of changed.instructions
       .filter((c) => c.selectionId === asset.selectionId)
       .entries())
@@ -171,7 +264,7 @@ export function compileScene(
         original ? { originalNumbers: original } : { number: numbers.get(asset.selectionId)! },
       );
       errors.push(...result.errors.map((e) => `${asset.selectionId}: ${e}`));
-      if (result.prompt) lines.push(result.prompt);
+      if (result.prompt) add(result.prompt, `${assetSource}의 확정 장면 조건`);
       for (const condition of result.conditions)
         reviewTargets.push({
           id: JSON.stringify(['character', asset.selectionId, condition.id]),
@@ -198,7 +291,8 @@ export function compileScene(
           : undefined,
       );
       errors.push(...result.errors.map((e) => `${asset.selectionId}: ${e}`));
-      lines.push(...result.conditions.map((c) => c.text));
+      for (const condition of result.conditions)
+        add(condition.text, `${assetSource}의 의상 조건 ${condition.id}`);
       for (const condition of result.conditions)
         reviewTargets.push({
           id: JSON.stringify(['costume', asset.selectionId, condition.id]),
@@ -228,21 +322,34 @@ export function compileScene(
       reason: '제작 시점·기준복·패널 제작 지시 제외',
     });
   }
-  if (guides.length) lines.push(weightMeaning);
+  if (guides.some(({ draft }) => inspectWeights(draft.text).scopes.length > 0))
+    add(weightMeaning, '앱 가중치 문법 안내');
   const labels = { pose_composition: '포즈·구도', style: '스타일', expression: '표정' };
   for (const { selection, draft } of guides) {
     const target = selection.sceneWide ? '장면 전체' : selection.subjectIds.map(subject).join(', ');
-    lines.push(
+    const guideSource = `${labels[draft.kind]} 가이드 ${selection.guideId} v${selection.revision}`;
+    add(
       `[${labels[draft.kind]} / 이번 적용 대상: ${target}]`,
-      `원문에 적힌 대상: ${draft.target}`,
-      draft.text,
+      `장면 ${scene.id}의 가이드 적용 범위`,
     );
-    if (draft.supplement.trim()) lines.push(`[관계·범위 보완]\n${draft.supplement}`);
+    add(
+      `채택한 기준 이미지: 이미지 ${guideNumbers.get(selection.id)}`,
+      `${guideSource}의 채택 이미지`,
+    );
+    add(`원문에 적힌 대상: ${draft.target}`, `${guideSource}의 원래 대상`);
+    add(draft.text, `${guideSource}의 태그 원문`);
+    if (draft.supplement.trim()) add(supplementSection(draft), `${guideSource}의 부연설명`);
     reviewTargets.push({
       id: JSON.stringify(['guide', selection.id]),
       label: `${labels[draft.kind]} · ${target}`,
-      target: `${draft.text}${draft.supplement.trim() ? `\n${draft.supplement}` : ''}`,
+      target: `이미지 ${guideNumbers.get(selection.id)}의 ${labels[draft.kind]} 기준과 비교\n${draft.text}${draft.supplement.trim() ? `\n${draft.supplement}` : ''}`,
       required: true,
+    });
+    report.push({
+      selectionId: selection.id,
+      conditionId: 'accepted-image',
+      status: 'included',
+      reason: '선택한 저장 버전의 채택 기준 이미지를 첨부',
     });
     report.push({
       selectionId: selection.id,
@@ -255,13 +362,13 @@ export function compileScene(
         selectionId: selection.id,
         conditionId: ref.id,
         status: 'excluded',
-        reason: '작성 근거이며 최종 첨부로 선택하지 않음',
+        reason: '작성 원본 역할은 제외하고 채택한 기준 이미지의 역할만 사용',
       });
   }
-  if (scene.relations.length) lines.push('[대상 간 관계]');
+  if (scene.relations.length) add('[대상 간 관계]', '앱 조합 규칙');
   for (const r of scene.relations) {
     const text = `${subject(r.subjectId)}${r.subjectPart ? `의 ${r.subjectPart}` : ''} → ${subject(r.targetId)}${r.targetPart ? `의 ${r.targetPart}` : ''}: ${r.action}`;
-    lines.push(text);
+    add(text, `장면 ${scene.id}의 대상 관계 ${r.id}`);
     reviewTargets.push({
       id: JSON.stringify(['relation', r.id]),
       label: '대상 간 관계',
@@ -271,8 +378,9 @@ export function compileScene(
   }
   const activeFollowups = followups.filter((f) => f.included);
   if (activeFollowups.length) {
-    lines.push('[검수 후 이번 시도에서 보완할 지시]');
-    lines.push(...activeFollowups.map((f) => f.instruction));
+    add('[검수 후 이번 시도에서 보완할 지시]', '앱 조합 규칙');
+    for (const followup of activeFollowups)
+      add(followup.instruction, `장면 ${scene.id}의 검수 후 보완 ${followup.id}`);
   }
   for (const followup of followups) {
     report.push({
@@ -306,6 +414,7 @@ export function compileScene(
     prompt,
     images,
     report,
+    sourceMap,
     reviewTargets,
     characters,
     bytes: new TextEncoder().encode(prompt).length,

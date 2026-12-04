@@ -59,6 +59,8 @@ body {
   font-size: 12px;
   line-height: 1.6;
 }
+.workspace-nav-links { display: contents; }
+.workspace-nav-select { display: none; }
 .workspace-nav a {
   display: inline-flex;
   align-items: center;
@@ -116,8 +118,6 @@ body {
 .work-list {
   display: grid;
   gap: 8px;
-  max-height: 60vh;
-  overflow: auto;
 }
 .work-list button {
   justify-content: space-between;
@@ -143,6 +143,15 @@ body {
   display: grid;
   gap: 8px;
   padding-left: 20px;
+}
+.work-card .work-adoption {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.work-card .work-adoption[data-state='usable'] {
+  color: inherit;
+  font-weight: 650;
 }
 .work-card li > span {
   display: block;
@@ -251,10 +260,8 @@ input[type='file']:hover::file-selector-button {
   background: var(--panel);
   box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
 }
-
 /* 이미지 전체를 늘리던 빈 화면 장식과 기존 가짜 테두리가 새 프레임에 겹치지 않게 합니다. */
-.editor-panel::before,
-.character-empty::before {
+.editor-panel::before {
   content: none;
 }
 
@@ -334,18 +341,6 @@ a:focus-visible {
   .character-app,
   .costume-app {
     padding: 12px;
-  }
-  .workspace-nav {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .workspace-nav a {
-    min-height: 36px;
-  }
-  .workspace-nav a:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
   .workspace-toolbar .work-title {
     max-width: none;

@@ -92,3 +92,25 @@ it('기울기는 이미지 가로세로 크기를 반영하고 기준점 오류�
   ).toBe(false);
   expect(measurementSchema.safeParse({ ...invalid, landmarksVisible: false }).success).toBe(false);
 });
+it('측면 외곽 돌출은 수평 픽셀 차이를 머리 높이로 나누고 측면만 허용한다', () => {
+  const measurement = {
+    id: 'profile',
+    fileId: 'a'.repeat(64) + '.png',
+    label: '가슴 앞 외곽 / 가슴 아래 몸통 앞 외곽',
+    mode: 'profileOffset' as const,
+    view: 'side' as const,
+    width: 1000,
+    height: 2000,
+    landmarksVisible: true as const,
+    points: [
+      { x: 0.60, y: 0.4 },
+      { x: 0.55, y: 0.5 },
+      { x: 0.4, y: 0.1 },
+      { x: 0.4, y: 0.2 },
+    ],
+  };
+  expect(measure(measurement)).toBeCloseTo(0.25);
+  expect(measurementSchema.safeParse(measurement).success).toBe(true);
+  expect(measurementSchema.safeParse({ ...measurement, view: 'quarter' }).success).toBe(false);
+  expect(measure({ ...measurement, points: [measurement.points[0], measurement.points[1], measurement.points[2], measurement.points[2]] })).toBeNull();
+});

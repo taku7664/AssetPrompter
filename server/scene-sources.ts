@@ -1,6 +1,6 @@
 import type { Scene } from '../src/core/scene.ts';
 import type { SceneAssetSource, SceneSources } from '../src/core/scene-sources.ts';
-import { inspectWeightedGuide } from '../src/core/weighted-guide.ts';
+import { guideAcceptanceIssues, inspectWeightedGuide } from '../src/core/weighted-guide.ts';
 import { resolveSceneSelection } from './scene-selection.ts';
 
 /** 과거 버전과 미채택 자료도 보여 주되 실제 조합 검사에 통과한 자료만 선택할 수 있게 합니다. */
@@ -50,6 +50,7 @@ export function sceneSources(
             );
             continue;
           }
+          row.accepted = true;
           const selection = {
             kind,
             assetId,
@@ -87,12 +88,20 @@ export function sceneSources(
       const revision = Number(version.revision);
       const saved = stores.guides.load(guideId, revision);
       if (!saved) continue;
-      const files = new Set(saved.draft.references.map((ref) => ref.fileId).filter(fileExists));
+      const files = new Set(
+        [
+          ...saved.draft.references.map((ref) => ref.fileId),
+          ...(saved.draft.candidates ?? []).map((candidate) => candidate.fileId),
+        ].filter(fileExists),
+      );
       result.guides.push({
         guideId,
         revision,
         draft: saved.draft,
-        reasons: inspectWeightedGuide(saved.draft, files).errors,
+        reasons: [
+          ...inspectWeightedGuide(saved.draft, files).errors,
+          ...guideAcceptanceIssues(saved.draft, files),
+        ],
       });
     }
   }

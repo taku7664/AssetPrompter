@@ -557,6 +557,27 @@ p {
   border-radius: 10px;
   box-shadow: 0 24px 80px #0009;
 }
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dialog .dialog-head {
+  flex: 0 0 auto;
+}
+.dialog .dialog-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.dialog .dialog-scroll .custom-scroll-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+.dialog .dialog-scroll .custom-scroll-content {
+  padding-right: 13px;
+}
 .dialog::backdrop {
   background: #071115b8;
 }

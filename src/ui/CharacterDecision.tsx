@@ -4,23 +4,28 @@ import type { CharacterReview } from '../core/character-review.ts';
 import { request } from './api.ts';
 
 const names = { accepted: '기준 자료로 채택', rejected: '반려', preview: '미리보기로 보관' };
+/** 검수 창 위쪽에 보여 줄 현재 판정입니다. stale은 판정한 뒤 검수가 바뀐 경우입니다. */
+export type CurrentDecision = { name: string; reviewRevision: number; stale: boolean } | null;
 export function CharacterDecision({
   runId,
   review,
   disabled,
   onBusy,
   onDirty,
+  onCurrent,
 }: {
   runId: string;
   review?: CharacterReview;
   disabled: boolean;
   onBusy: (busy: boolean) => void;
   onDirty: (dirty: boolean) => void;
+  onCurrent?: (current: CurrentDecision) => void;
 }) {
   const [history, setHistory] = useState<Decision[]>([]);
   const [status, setStatus] = useState<DecisionInput['status']>('preview');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
@@ -32,13 +37,26 @@ export function CharacterDecision({
         if (alive) setError(e.message);
       })
       .finally(() => {
-        if (alive) setBusy(false);
+        if (!alive) return;
+        setBusy(false);
+        setLoaded(true);
       });
     return () => {
       alive = false;
     };
   }, [runId]);
   const latest = history.find((d) => d.candidateFileId === review?.candidateFileId);
+  const latestStatus = latest?.status;
+  const latestReview = latest?.reviewRevision;
+  const stale = latestReview !== undefined && latestReview !== review?.revision;
+  useEffect(() => {
+    if (!loaded || !onCurrent) return;
+    onCurrent(
+      latestStatus && latestReview !== undefined
+        ? { name: names[latestStatus], reviewRevision: latestReview, stale }
+        : null,
+    );
+  }, [loaded, onCurrent, latestStatus, latestReview, stale]);
   return (
     <section className="character-decision">
       <h3>검수 후 처리</h3>

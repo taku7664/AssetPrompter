@@ -6,6 +6,7 @@ import {
   type CharacterMeasurement as Measurement,
   type MeasurementMode,
 } from '../core/character-measurements.ts';
+import { CURRENT_VIEWS, VIEW_LABELS } from '../core/character.ts';
 
 export function MeasurementEvidence({ measurement: m }: { measurement: Measurement }) {
   return (
@@ -51,6 +52,7 @@ export function CharacterMeasurement({
 }) {
   const [fileId, setFileId] = useState(files[0].fileId);
   const [mode, setMode] = useState<MeasurementMode>('headCount');
+  const [view, setView] = useState<NonNullable<Measurement['view']>>('front');
   const [points, setPoints] = useState<{ x: number | null; y: number | null }[]>([]);
   const [active, setActive] = useState(0);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -79,6 +81,23 @@ export function CharacterMeasurement({
   return (
     <section className="measurement-editor">
       <h4>이미지에서 기준점 측정</h4>
+      <label>
+        측정 시점
+        <select
+          aria-label="측정 시점"
+          value={view}
+          onChange={(e) => {
+            setView(e.target.value as NonNullable<Measurement['view']>);
+            reset();
+          }}
+        >
+          {(mode === 'profileOffset' ? (['left', 'right'] as const) : CURRENT_VIEWS).map((v) => (
+            <option key={v} value={v}>
+              {VIEW_LABELS[v]}
+            </option>
+          ))}
+        </select>
+      </label>
       <p>
         보이는 신체 기준점을 직접 찍으세요. 머리카락·옷·갑옷의 외곽을 신체선으로 대신하지 마세요.
         가려져 구분할 수 없으면 측정을 취소하고 확인 불가로 기록하세요.
@@ -107,7 +126,10 @@ export function CharacterMeasurement({
           aria-label="측정 방식"
           value={mode}
           onChange={(e) => {
-            setMode(e.target.value as MeasurementMode);
+            const nextMode = e.target.value as MeasurementMode;
+            setMode(nextMode);
+            if (nextMode === 'profileOffset' && view !== 'left' && view !== 'right')
+              setView('left');
             reset();
           }}
         >
@@ -130,6 +152,8 @@ export function CharacterMeasurement({
       <p>
         {mode === 'widthRatio'
           ? '앞의 두 점 사이 수평 너비를 뒤의 두 점 사이 수평 너비로 나눕니다. 두개골 너비를 기준으로 잴 때는 머리카락과 귀를 제외하세요.'
+          : mode === 'profileOffset'
+            ? '측면에서 보이는 외곽 두 점의 수평 거리 ÷ 두개골 윗점부터 턱까지의 픽셀 높이입니다. 가슴·골반·둔부의 비교 기준을 측정 이름에 적으세요. 실제 신체 깊이는 아닙니다.'
           : mode === 'headCount'
             ? '전신 세로 높이 ÷ 두개골 윗점부터 턱까지의 세로 길이입니다.'
             : mode === 'widthToHeight'
@@ -251,6 +275,7 @@ export function CharacterMeasurement({
             ...dimensions,
             points: readyPoints,
             landmarksVisible: visible,
+            view,
           });
           if (parsed.success) onSave(parsed.data);
           else setError('좌표 범위와 기준점을 확인하세요.');

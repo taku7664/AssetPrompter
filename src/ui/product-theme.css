@@ -1,0 +1,53 @@
+:root {
+  --ui-canvas: var(--bg);
+  --ui-surface: var(--panel);
+  --ui-raised: var(--panel);
+  --ui-border: var(--line);
+  --ui-text-muted: var(--muted);
+  --ui-accent: var(--accent);
+  --ui-accent-soft: var(--soft);
+  --ui-danger: var(--danger);
+  --ui-scroll-track: rgb(111 137 126 / 24%);
+  --ui-scroll-thumb: #78988a;
+  --ui-scroll-thumb-active: #98dec5;
+}
+
+.character-flow-app,
+.costume-flow-app,
+.guide-flow-app {
+  --ui-canvas: #f6f8f5;
+  --ui-surface: #fff;
+  --ui-raised: #f8faf8;
+  --ui-border: #dfe8e1;
+  --ui-text-muted: #718179;
+  --ui-accent: #307854;
+  --ui-accent-soft: #eaf5ec;
+  --ui-danger: #a33f35;
+  --ui-scroll-track: rgb(220 233 222 / 50%);
+  --ui-scroll-thumb: #91b79b;
+  --ui-scroll-thumb-active: #5f946d;
+  --bg: var(--ui-canvas);
+  --panel: var(--ui-surface);
+  --raised: var(--ui-raised);
+  --line: var(--ui-border);
+  --muted: var(--ui-text-muted);
+  --accent: var(--ui-accent);
+  --soft: var(--ui-accent-soft);
+  --danger: var(--ui-danger);
+}
+
+@media (max-width: 750px) {
+  .workspace-nav { display: flex; width: auto; }
+  .workspace-nav-links { display: none; }
+  .workspace-nav-select {
+    display: block;
+    width: min(190px, 40vw);
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--ui-border);
+    border-radius: 7px;
+    background: var(--ui-surface);
+    color: inherit;
+    font-size: 12px;
+  }
+}

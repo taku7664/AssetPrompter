@@ -67,6 +67,151 @@ function example(): Costume {
 }
 const files = new Set(['source.jpg', 'back.png']);
 
+it('새 의상은 투구·목깃·장갑을 합치지 않고 구성품마다 앞뒤를 따로 배치한다', () => {
+  const draft = example();
+  draft.schemaVersion = 2;
+  draft.components = [
+    { id: 'helmet', name: '투구' },
+    { id: 'collar', name: '털 목깃' },
+    { id: 'glove', name: '장갑' },
+    { id: 'boot', name: '장화' },
+  ];
+  draft.constraints = [];
+  draft.unknowns = [
+    {
+      id: 'hidden-collar',
+      targetId: 'collar',
+      reason: '뒷면 여밈이 보이지 않음',
+      action: 'do-not-infer',
+    },
+    {
+      id: 'hidden-boot',
+      targetId: 'boot',
+      reason: '뒤꿈치 장식이 보이지 않음',
+      action: 'do-not-infer',
+    },
+  ];
+  draft.panels = draft.components.flatMap((component) => [
+    { title: '앞면', componentIds: [component.id], unknownIds: [] },
+    { title: '뒷면', componentIds: [component.id], unknownIds: [] },
+  ]);
+  const result = compileCostume(draft, files);
+  expect(result.ok).toBe(true);
+  expect(result.prompt).toContain('상세 시트 2장');
+  expect(result.prompt).toContain('1번째 시트 1행 — 투구: 왼쪽 앞면, 오른쪽 뒷면');
+  expect(result.prompt).toContain('1번째 시트 2행 — 털 목깃: 왼쪽 앞면, 오른쪽 뒷면');
+  expect(result.prompt).toContain('1번째 시트 3행 — 장갑: 왼쪽 앞면, 오른쪽 뒷면');
+  expect(result.prompt).toContain('2번째 시트 1행 — 장화: 왼쪽 앞면, 오른쪽 뒷면');
+  expect(result.sheetPrompts).toHaveLength(2);
+  expect(result.sheetPrompts[0]).toContain('1행 1열: 투구 앞면 / 1행 2열: 같은 투구 뒷면');
+  expect(result.sheetPrompts[0]).not.toContain('장화');
+  expect(result.sheetPrompts[0]).toContain('털 목깃: 뒷면 여밈이 보이지 않음');
+  expect(result.sheetPrompts[0]).toContain('2열: 빈 칸. 털 목깃 뒷면 자료 없음');
+  expect(result.sheetPrompts[0]).not.toContain('단색 윤곽으로 표시');
+  expect(result.sheetPrompts[0]).not.toContain('뒤꿈치 장식이 보이지 않음');
+  expect(result.sheetPrompts[1]).toContain('1행 1열: 장화 앞면 / 1행 2열: 같은 장화 뒷면');
+  expect(result.sheetPrompts[1]).toContain('장화: 뒤꿈치 장식이 보이지 않음');
+  expect(result.sheetPrompts[1]).not.toContain('투구:');
+  expect(costumeReviewTargets(draft).some((target) => target.id === 'panel:3:absence')).toBe(true);
+  expect(costumeReviewTargets(draft).some((target) => target.id === 'panel:3:detail')).toBe(false);
+  draft.unknowns[0].naturalCompletion = true;
+  const completed = compileCostume(draft, files);
+  expect(completed.sheetPrompts[0]).toContain('보이지 않는 범위만 자연스럽게 보완하세요');
+  expect(completed.sheetPrompts[0]).not.toContain('털 목깃 뒷면 자료 없음');
+  expect(costumeReviewTargets(draft).some((target) => target.id === 'panel:3:detail')).toBe(true);
+  expect(costumeReviewTargets(draft)[0].target).toContain('독립된 앞면과 뒷면 또는 자료 없음 칸');
+  draft.panels[0].componentIds.push('collar');
+  expect(compileCostume(draft, files).errors.join()).toContain('이 구성품만');
+});
+
+it('새 배치는 구성품 다섯 개를 한 장에 담고 일곱 번째부터 다음 장으로 넘긴다', () => {
+  const draft = example();
+  draft.schemaVersion = 2;
+  draft.sheetCapacity = 6;
+  draft.components = ['투구', '털 목깃', '갑옷', '장갑', '장화'].map((name, index) => ({
+    id: `item-${index}`,
+    name,
+  }));
+  draft.constraints = [];
+  const syncPanels = () => {
+    draft.panels = draft.components.flatMap((component) => [
+      { title: '앞면', componentIds: [component.id], unknownIds: [] },
+      { title: '뒷면', componentIds: [component.id], unknownIds: [] },
+    ]);
+  };
+  syncPanels();
+  const one = compileCostume(draft, files);
+  expect(one.ok).toBe(true);
+  expect(one.sheetPrompts).toHaveLength(1);
+  expect(one.sheetPrompts[0]).toContain('4열×3행');
+  expect(one.sheetPrompts[0]).toContain('비대칭과 기울기');
+  expect(one.sheetPrompts[0]).toContain('매끈하고 대칭적인 일반 의상으로 바꾸거나');
+  expect(one.sheetPrompts[0]).toContain('피부·손가락·몸통');
+  expect(one.sheetPrompts[0]).not.toContain('벨트 두 개');
+  expect(one.sheetPrompts[0]).toContain('1행 1열: 투구 앞면 / 1행 2열: 같은 투구 뒷면');
+  expect(one.sheetPrompts[0]).toContain('3행 1열: 장화 앞면 / 3행 2열: 같은 장화 뒷면');
+  expect(one.sheetPrompts[0]).toContain('3행 3~4열은 빈 칸');
+  expect(costumeReviewTargets(draft)[0].target).toContain('최대 6개');
+  draft.components.push({ id: 'item-5', name: '허리띠' }, { id: 'item-6', name: '망토' });
+  syncPanels();
+  const two = compileCostume(draft, files);
+  expect(two.sheetPrompts).toHaveLength(2);
+  expect(two.sheetPrompts[0]).not.toContain('망토');
+  expect(two.sheetPrompts[1]).toContain('2열×1행');
+  expect(two.sheetPrompts[1]).toContain('망토');
+});
+
+it('보완 조건이 없으면 제목과 표기 안내를 요청문에 넣지 않는다', () => {
+  const draft = example();
+  draft.schemaVersion = 2;
+  draft.components = ['투구', '털 목깃', '장갑', '장화'].map((name, index) => ({
+    id: `item-${index}`,
+    name,
+  }));
+  draft.panels = draft.components.flatMap((component) => [
+    { title: '앞면', componentIds: [component.id], unknownIds: [] },
+    { title: '뒷면', componentIds: [component.id], unknownIds: [] },
+  ]);
+  draft.constraints = [];
+  const empty = compileCostume(draft, files);
+  expect(empty.ok).toBe(true);
+  expect(empty.sheetPrompts).toHaveLength(2);
+  for (const text of [empty.prompt, ...empty.sheetPrompts]) {
+    expect(text).not.toContain('[보완 조건]');
+    expect(text).not.toContain('출처 표시이며');
+    expect(text.endsWith('[참조]\n1번째 이미지: 의상 앞면만')).toBe(true);
+  }
+  // 조건이 둘째 장의 구성품에만 있으면 첫 장에는 제목을 넣지 않습니다.
+  draft.constraints = [
+    {
+      id: 'boots',
+      targetId: 'item-3',
+      value: { kind: 'count', count: 2 },
+      source: 'specified',
+      evidence: [],
+      accepted: false,
+      included: true,
+      required: true,
+    },
+  ];
+  const partial = compileCostume(draft, files);
+  expect(partial.prompt).toContain('출처 표시이며');
+  expect(partial.prompt).toContain('[보완 조건]\n장화: 총 2개 (사용자 지정, 필수)');
+  expect(partial.sheetPrompts[0]).not.toContain('[보완 조건]');
+  expect(partial.sheetPrompts[0]).not.toContain('출처 표시이며');
+  expect(partial.sheetPrompts[1]).toContain('[보완 조건]\n장화: 총 2개 (사용자 지정, 필수)');
+  // 제외한 조건만 남아도 제목은 나가지 않습니다.
+  draft.constraints[0].included = false;
+  draft.constraints[0].required = false;
+  expect(compileCostume(draft, files).prompt).not.toContain('[보완 조건]');
+  const legacy = example();
+  legacy.constraints = [];
+  expect(compileCostume(legacy, files).prompt).not.toContain('[보완 조건]');
+  expect(compileCostume(example(), files).prompt).toContain(
+    '[보완 조건]\n벨트: 총 1개 (관찰, 필수)',
+  );
+});
+
 it('최종 장면에 전달할 보완 조건은 패널 제작 지시와 별도로 반환한다', () => {
   const result = compileCostume(example(), files);
   expect(result.ok).toBe(true);
@@ -268,4 +413,153 @@ it('의상 구조 조건은 제작·장면·검수에 남고 근거 없는 관�
   expect(compileCostume(draft, files).ok).toBe(true);
   draft.constraints.at(-1)!.included = false;
   expect(compileCostume(draft, files).errors.join()).toContain('필수 조건');
+});
+
+it('시트 요청문은 표현 방식·칸 배치·조건 표기를 정하고 뒷면 미확정을 한 가지로 처리한다', () => {
+  const draft = example();
+  draft.schemaVersion = 2;
+  draft.sheetCapacity = 6;
+  draft.panels = draft.components.flatMap((component) => [
+    { title: '앞면', componentIds: [component.id], unknownIds: [] },
+    { title: '뒷면', componentIds: [component.id], unknownIds: [] },
+  ]);
+  draft.constraints.push({
+    ...draft.constraints[1],
+    id: 'hook',
+    value: { kind: 'attachment', otherId: 'coat', relation: '왼쪽 고리에 매달림' },
+  });
+  draft.constraints.push({
+    ...draft.constraints[1],
+    id: 'wear',
+    value: {
+      kind: 'body_use',
+      wearer: '인물 A',
+      bodyPart: '허리',
+      side: 'center',
+      relation: '허리에 두름',
+    },
+  });
+  draft.unknowns.push({
+    id: 'coat-back',
+    targetId: 'coat',
+    reason: '등쪽 여밈이 보이지 않음',
+    action: 'block',
+    naturalCompletion: false,
+  });
+  draft.unknowns[0].action = 'do-not-infer';
+  const output = compileCostume(draft, files);
+  const sheet = output.sheetPrompts[0];
+  expect(sheet).toContain('고스트 마네킹 방식');
+  expect(sheet).not.toContain('빈 의복의 개구부로 표현');
+  expect(sheet).toContain('먼저 닿는 쪽의 약 85%');
+  expect(sheet).toContain('시트 배경은 흰색 단색');
+  expect(sheet).toContain('몸에 입지 않는 소품과 장비는 손이나 몸 없이 단독 물체로');
+  expect(sheet).toContain('"자료 없음" 표시만 예외');
+  expect(sheet).toContain('출처 표시이며 모두 같은 강도로');
+  expect(sheet).toContain('착용 부위 조건은 구성품의 방향');
+  expect(sheet).toContain('벨트: 외투와의 결합 — 왼쪽 고리에 매달림');
+  expect(sheet).toContain('1행 2열: 빈 칸. 외투 뒷면 자료 없음');
+  expect(sheet).not.toContain('임의 보완을 선택한 경우에만');
+});
+
+function frontOnly(names: string[]): Costume {
+  const draft: Costume = {
+    schemaVersion: 2,
+    sheetCapacity: 6,
+    emptyBack: 'omit',
+    id: 'front-only',
+    name: '앞면만 있는 의상',
+    references: [{ id: 'front', fileId: 'source.jpg', useFor: '의상 전체' }],
+    components: names.map((name, index) => ({ id: `c${index}`, name })),
+    constraints: [],
+    exclusions: [],
+    unknowns: names.map((_, index) => ({
+      id: `u${index}`,
+      targetId: `c${index}`,
+      reason: '원본에서 뒷면이 보이지 않음',
+      action: 'do-not-infer' as const,
+      naturalCompletion: false,
+    })),
+    panels: [],
+  };
+  draft.panels = draft.components.flatMap((component) => [
+    { title: '앞면', componentIds: [component.id], unknownIds: [] },
+    { title: '뒷면', componentIds: [component.id], unknownIds: [] },
+  ]);
+  return draft;
+}
+
+it('뒷면 칸을 빼는 의상은 뒷면 자료가 없는 구성품을 앞면 한 칸만 그리고 자료 없음 칸을 만들지 않는다', () => {
+  const draft = frontOnly(['셔츠', '바지', '벨트', '신발', '귀걸이']);
+  const output = compileCostume(draft, files);
+  expect(output.ok).toBe(true);
+  const sheet = output.sheetPrompts[0];
+  expect(sheet).toContain('3열×2행. 구성품마다 앞면 한 칸씩 놓고');
+  expect(sheet).toContain('1행 1열: 셔츠 앞면. 뒷면 자료가 없어 이 한 칸만 그립니다.');
+  expect(sheet).toContain('2행 2열: 귀걸이 앞면.');
+  expect(sheet).toContain('2행 3열은 비워 두세요. 그림도 글자도 넣지 않습니다.');
+  expect(sheet).toContain('시트 어디에도 "자료 없음" 같은 글자를 넣지 마세요.');
+  expect(sheet).not.toContain('빈 칸.');
+  expect(sheet).not.toContain('표시만 예외');
+  expect(output.prompt).toContain('1번째 시트 1행 1열 — 셔츠: 앞면만.');
+  const targets = costumeReviewTargets(draft);
+  expect(targets[0].target).toContain(
+    '뒷면 자료가 없는 구성품은 앞면 한 칸만, "자료 없음" 칸 없음',
+  );
+  expect(targets.find((t) => t.id === 'panel:1:absence')?.target).toBe(
+    '셔츠 뒷면: 뒷면 칸을 만들지 않고 이 구성품의 뒷면을 시트 어디에도 그리지 않음',
+  );
+  expect(targets.some((t) => t.id === 'panel:1:structure')).toBe(false);
+  // 패널 번호가 아니라 요청문과 같은 자리로 부릅니다.
+  expect(targets.find((t) => t.id === 'panel:0:structure')?.target).toContain(
+    '1행 1열 앞면 (셔츠): ',
+  );
+  expect(targets.find((t) => t.id === 'panel:8:detail')?.target).toContain('2행 2열 앞면: ');
+  expect(targets.some((t) => /^[0-9]+번 /.test(t.target))).toBe(false);
+
+  // 같은 내용이라도 이 설정이 없는 저장본은 이전 배치와 이전 검수 문구를 그대로 씁니다.
+  delete draft.emptyBack;
+  const legacy = compileCostume(draft, files).sheetPrompts[0];
+  expect(legacy).toContain('4열×3행');
+  expect(legacy).toContain('1행 2열: 빈 칸. 셔츠 뒷면 자료 없음');
+  expect(costumeReviewTargets(draft).find((t) => t.id === 'panel:1:absence')?.target).toBe(
+    '2번 뒷면 (셔츠): 자료 없음 칸에 의상·신체·실루엣을 그리지 않음',
+  );
+});
+
+it('뒷면 칸을 빼는 의상에서 앞뒤가 모두 있는 구성품은 나란한 두 칸을 쓰고 섞인 배치를 한 줄씩 채운다', () => {
+  const draft = frontOnly(['외투', '벨트', '장갑']);
+  // 외투와 장갑은 뒷면 자료가 있고, 벨트의 뒷면은 생성기에 맡깁니다.
+  draft.unknowns = [
+    { ...draft.unknowns[1], reason: '등쪽 버클이 보이지 않음', naturalCompletion: true },
+  ];
+  const all = compileCostume(draft, files).sheetPrompts[0];
+  expect(all).toContain('2열×3행. 확인된 구성품의 앞뒤를 나란히 놓고');
+  expect(all).toContain('2행 1열: 벨트 앞면 / 2행 2열: 같은 벨트 뒷면');
+  expect(all).not.toContain('비워 두세요');
+
+  draft.unknowns[0].naturalCompletion = false;
+  const mixed = compileCostume(draft, files).sheetPrompts[0];
+  expect(mixed).toContain(
+    '4열×2행. 뒷면 자료가 있는 구성품은 앞뒤를 나란히, 뒷면 자료가 없는 구성품은 앞면 한 칸만 놓고',
+  );
+  expect(mixed).toContain('1행 1열: 외투 앞면 / 1행 2열: 같은 외투 뒷면');
+  expect(mixed).toContain('1행 3열: 벨트 앞면. 뒷면 자료가 없어 이 한 칸만 그립니다.');
+  expect(mixed).toContain('1행 4열은 비워 두세요.');
+  expect(mixed).toContain('2행 1열: 장갑 앞면 / 2행 2열: 같은 장갑 뒷면');
+  expect(mixed).toContain('2행 3~4열은 비워 두세요.');
+  // 요청문이 뒷면 칸을 뺀 구성품은 검수 목표도 같은 구성품을 '그리지 않음'으로 봅니다.
+  const targets = costumeReviewTargets(draft);
+  expect(targets.some((t) => t.id === 'panel:3:absence')).toBe(true);
+  expect(targets.some((t) => t.id === 'panel:1:structure')).toBe(true);
+  // 뒷면 칸은 앞면 바로 옆 자리로 부릅니다.
+  expect(targets.find((t) => t.id === 'panel:1:structure')?.target).toContain(
+    '1행 2열 뒷면 (외투): ',
+  );
+  expect(targets.find((t) => t.id === 'panel:5:structure')?.target).toContain(
+    '2행 2열 뒷면 (장갑): ',
+  );
+  // 이전 저장본은 '등쪽'을 검수 목표에서 뒷면 자료 없음으로 보지 않던 그대로입니다.
+  delete draft.emptyBack;
+  expect(costumeReviewTargets(draft).some((t) => t.id === 'panel:3:absence')).toBe(false);
 });

@@ -3,6 +3,9 @@ import {
   CHARACTER_SECTIONS,
   characterSchema,
   compileCharacter,
+  DEFAULT_UNRESOLVED_ACTION,
+  NATURAL_COMPLETION_PROMPT,
+  UNKNOWN_PROMPT,
   type CharacterDocument,
   type CharacterField,
 } from '../../src/core/character.ts';
@@ -171,7 +174,51 @@ describe('캐릭터 출력 조립', () => {
       files,
     );
     expect(out.ok).toBe(true);
-    for (const v of [': 0', ': false', ': 없음', '미확정: 가림']) expect(out.prompt).toContain(v);
+    for (const v of [': 0', ': false', ': 없음']) expect(out.prompt).toContain(v);
+    // 미확정은 상태와 처리 방침만 싣고, 확인할 수 없는 이유는 요청문에 넣지 않습니다.
+    expect(out.prompt).toContain('후면 [정면·후면]: 원본에서 확인되지 않음; 추가 참조 요청');
+    expect(out.prompt).not.toContain('가림');
+  });
+  it('판독 이유와 채택 전 작업 메모를 생성 요청문에 싣지 않는다', () => {
+    const reason = '두개골 윗점은 머리카락에, 발바닥은 신발에 가려져 있어 등신을 산출할 수 없다.';
+    const memo = '원본에서 확인되지 않음. 새 관찰 사실로 취급하지 말고 기준 채택 전 보완할 것';
+    const head = field('머리 대비 전신 높이', { state: 'unknown', reason });
+    head.scope = '네 시점 공통';
+    head.delivery = 'both';
+    head.evidence = [{ imageId: 'ref', region: '앞쪽 사선 전신' }];
+    head.unresolvedAction = memo;
+    const doc = document([head]);
+    doc.images = [{ id: 'ref', fileId: 'file', role: '얼굴과 체형', ignore: '' }];
+    const available = new Set(['file']);
+
+    // 이전 판독 적용이 저장한 메모는 저장본에 그대로 두고 요청문에서만 생성용 지시로 바꿉니다.
+    const sheet = compileCharacter(doc, available);
+    expect(sheet.ok).toBe(true);
+    expect(sheet.prompt).toContain(
+      `머리 대비 전신 높이 [네 시점 공통]: ${UNKNOWN_PROMPT} (이미지 1 앞쪽 사선 전신); ${DEFAULT_UNRESOLVED_ACTION}`,
+    );
+    for (const text of ['산출할 수 없다', '신발에 가려져', '기준 채택 전', '미확정:'])
+      expect(sheet.prompt).not.toContain(text);
+    expect(head.unresolvedAction).toBe(memo);
+    expect(head.original).toEqual({ state: 'unknown', reason });
+
+    // 사용자가 직접 적은 처리 방침은 그대로 나갑니다.
+    head.unresolvedAction = '옆머리 길이에 맞춰 이어 그림';
+    expect(compileCharacter(doc, available).prompt).toContain(
+      `${UNKNOWN_PROMPT} (이미지 1 앞쪽 사선 전신); 옆머리 길이에 맞춰 이어 그림`,
+    );
+
+    // 보완을 맡긴 항목과 장면 조합에서도 이유 문장은 빠지고 보완 표시는 남습니다.
+    head.naturalCompletion = true;
+    const delegated = compileCharacter(doc, available).prompt;
+    expect(delegated).toContain(
+      `${UNKNOWN_PROMPT} (이미지 1 앞쪽 사선 전신); ${NATURAL_COMPLETION_PROMPT}`,
+    );
+    expect(delegated).not.toContain('산출할 수 없다');
+    const scene = compileCharacter(doc, available, undefined, { number: 2 });
+    expect(scene.conditions[0].text).toBe(
+      `머리 대비 전신 높이 [네 시점 공통]: ${UNKNOWN_PROMPT} (이미지 2의 검수된 머리 대비 전신 높이); 이 항목은 생성으로 보완한 설정. 채택한 기준 이미지에 검수된 형태를 그대로 유지하고 새로 설계하지 않음`,
+    );
   });
   it('필수 항목을 생략 옵션으로 숨기지 않는다', () => {
     const f = field('필수', { state: 'empty' });
@@ -238,7 +285,9 @@ describe('캐릭터 출력 조립', () => {
     doc.options.proposeEstimates = false;
     expect(compileCharacter(doc, available).prompt).toContain('아래에서 연결 (채택한 추정)');
     doc.options.includeAcceptedEstimates = false;
-    expect(compileCharacter(doc, available).prompt).toContain('미확정: 보이지 않음');
+    expect(compileCharacter(doc, available).prompt).toContain(
+      '후면 연결 [정면·후면]: 원본에서 확인되지 않음; 추가 자료 요청',
+    );
     expect(characterSchema.parse(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
   });
   it('참조 누락·근거 없는 이미지 전달·중복 ID·후보 연결 오류를 막는다', () => {

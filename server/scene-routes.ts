@@ -9,6 +9,7 @@ import { characterExport } from '../src/core/character-export.ts';
 import { compileScene } from './scene-compiler.ts';
 import { sceneSources } from './scene-sources.ts';
 import { sceneReviewSchema } from '../src/core/scene-review.ts';
+import { sceneDecisionSchema } from '../src/core/scene-decision.ts';
 import type { SceneStore } from './scenes.ts';
 import type { ImageStore } from './images.ts';
 
@@ -51,12 +52,11 @@ export function sceneRoutes(
             ?.draft.references.map((i) => i.fileId) ?? []),
         );
     }
-    for (const pick of scene.guides)
-      ids.push(
-        ...(sources.guides
-          .load(pick.guideId, pick.revision)
-          ?.draft.references.map((i) => i.fileId) ?? []),
-      );
+    for (const pick of scene.guides) {
+      const guide = sources.guides.load(pick.guideId, pick.revision)?.draft;
+      ids.push(...(guide?.references.map((i) => i.fileId) ?? []));
+      ids.push(...(guide?.candidates?.map((i) => i.fileId) ?? []));
+    }
     return files(ids);
   };
   const safe = (action: (req: Request, res: Response) => void) => (req: Request, res: Response) => {
@@ -184,6 +184,40 @@ export function sceneRoutes(
       res.json(store.reviews(id(req)));
     }),
   );
+  router.get(
+    '/scene-runs/:id/supporting-candidates',
+    safe((req, res) => {
+      if (!store.run(id(req))) {
+        res.status(404).json({ error: '조합 제출 기록이 없습니다.' });
+        return;
+      }
+      res.json(
+        store
+          .supportingCandidates(id(req))
+          .filter((candidate) => images?.path(candidate.candidateFileId)),
+      );
+    }),
+  );
+  router.get(
+    '/scene-runs/:id/decisions',
+    safe((req, res) => {
+      if (!store.run(id(req))) {
+        res.status(404).json({ error: '조합 제출 기록이 없습니다.' });
+        return;
+      }
+      res.json(store.decisions(id(req)));
+    }),
+  );
+  router.post(
+    '/scene-runs/:id/decisions',
+    safe((req, res) => {
+      const input = z
+        .object({ decision: sceneDecisionSchema, revision: z.number().int().nonnegative() })
+        .strict()
+        .parse(req.body);
+      res.status(201).json(store.decide(id(req), input.decision, input.revision));
+    }),
+  );
   router.post(
     '/scene-runs/:id/branch',
     safe((req, res) => {
@@ -209,7 +243,13 @@ export function sceneRoutes(
             id(req),
             input.review,
             input.revision,
-            files([input.review.candidateFileId, ...input.review.referenceFileIds]),
+            files([
+              input.review.candidateFileId,
+              ...input.review.referenceFileIds,
+              ...input.review.items.flatMap((item) =>
+                (item.supportingEvidence ?? []).map((entry) => entry.candidateFileId),
+              ),
+            ]),
           ),
         );
     }),

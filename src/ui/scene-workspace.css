@@ -76,17 +76,71 @@
 .scene-review fieldset {
   gap: 10px;
 }
+.scene-app {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+/* busy일 때 한꺼번에 잠그는 fieldset은 틀의 배치에 끼어들지 않게 합니다. */
+.scene-app > .scene-controls {
+  display: contents;
+}
+.scene-app > .scene-controls > .workspace-toolbar {
+  grid-column: 2;
+  grid-row: 2;
+}
+.scene-app > .scene-controls > .scene-scroll {
+  grid-column: 2;
+  grid-row: 3;
+  min-height: 0;
+}
 .scene-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
   gap: 20px;
   align-items: start;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px var(--shell-gutter) 48px;
 }
 .scene-layout main,
-.scene-layout aside {
+.scene-layout aside,
+.scene-layout div.scene-step {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
+}
+.scene-step {
+  scroll-margin-top: 20px;
+}
+.scene-app .costume-card {
+  padding: 22px 24px;
+}
+.scene-app .costume-card h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.scene-app .costume-card h3 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+.scene-app .costume-card fieldset {
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+}
+.scene-app .costume-card legend {
+  padding: 0 6px;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.scene-app .workspace-preview {
+  top: 24px;
+  max-height: calc(100dvh - 56px - 78px - 48px);
+}
+.scene-app figcaption {
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
 }
 .scene-app textarea {
   width: 100%;
@@ -99,9 +153,17 @@
   overflow-wrap: anywhere;
   max-height: 440px;
   overflow: auto;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-raised);
   font: inherit;
   font-size: 13px;
   line-height: 1.7;
+}
+.scene-app pre:empty {
+  display: none;
 }
 .scene-app p,
 .scene-app small,
@@ -111,7 +173,13 @@
 }
 .scene-app details summary {
   cursor: pointer;
-  padding: 12px 0;
+  padding: 10px 0;
+  color: #34463b;
+  font-size: 13px;
+  font-weight: 700;
+}
+.scene-app .costume-card > details {
+  border-top: 1px solid var(--ui-border);
 }
 .scene-app figure {
   margin: 12px 0;
@@ -132,8 +200,23 @@
 }
 .scene-notice,
 .scene-error {
-  color: #ffcf8f;
   white-space: pre-wrap;
+}
+.scene-scroll .scene-notice,
+.scene-scroll .scene-error,
+.scene-scroll .custom-scroll-content > .costume-hint {
+  max-width: 1400px;
+  margin: 16px auto 0;
+  padding: 0 var(--shell-gutter);
+  font-size: 13px;
+}
+.scene-app .scene-error {
+  color: var(--ui-danger);
+  font-weight: 700;
+}
+.scene-app .scene-notice,
+.scene-app .guide-notice {
+  color: var(--ui-warning);
 }
 .scene-app button {
   transition:
@@ -142,24 +225,56 @@
 }
 .scene-app button:focus-visible,
 .scene-app summary:focus-visible {
-  outline: 2px solid var(--accent, #7dd3fc);
-  outline-offset: 3px;
+  outline: 2px solid #1f6f9c;
+  outline-offset: 2px;
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .scene-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  .scene-app .workspace-preview {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
 }
-@media (max-width: 600px) {
-  .scene-app {
-    padding: 12px;
+@media (max-width: 680px) {
+  .scene-app > .scene-controls > .workspace-toolbar {
+    order: -2;
+    flex: 0 0 auto;
+  }
+  .scene-app > .scene-controls > .scene-scroll {
+    flex: 1 1 auto;
+  }
+  .scene-layout {
+    padding-top: 16px;
   }
   .scene-app .costume-card {
-    padding: 14px;
+    padding: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-app button {
     transition: none;
   }
+}
+.scene-source-group {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 4px;
+}
+.scene-source-group h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.scene-source-group .scene-source {
+  border-top: 0;
+  padding: 10px 0;
+}
+.scene-source-rest {
+  margin: 6px 0 8px;
+}
+.scene-source-rest > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
 }

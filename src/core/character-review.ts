@@ -11,7 +11,7 @@ export const characterReviewSchema = z
         z
           .object({
             id: z.string().min(1).max(100),
-            requirementId: z.string().min(1).max(120).optional(),
+            requirementId: z.string().min(1).max(160).optional(),
             inputConfirmed: z.boolean().optional(),
             inputMissing: z.boolean().optional(),
             label: z.string().trim().min(1).max(6000),

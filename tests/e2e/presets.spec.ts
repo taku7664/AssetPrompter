@@ -12,7 +12,7 @@ test('선택을 프리셋으로 저장하고 다른 대상에 적용·되돌리�
   work.tags[0].enabled = false;
   expect((await request.put('/api/draft', { data: { work, revision } })).ok()).toBe(true);
   const name = `검증용 프리셋 ${crypto.randomUUID()}`;
-  await page.goto('/legacy');
+  await page.goto('/tags');
   await page.getByRole('row').filter({ hasText: 'black_hair' }).click();
   await page.getByRole('button', { name: '선택을 프리셋으로', exact: true }).click();
   await page.getByLabel('프리셋 이름').fill(name);

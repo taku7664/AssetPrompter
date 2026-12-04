@@ -43,7 +43,16 @@ function fixture() {
     images: [{ id: 'ref', fileId: 'ref.png', role: '캐릭터', ignore: '' }],
     options: { ...CHARACTER_OUTPUT_DEFAULTS },
   });
-  draft.garment = '작업용 복장';
+  for (const field of draft.character.fields) {
+    field.evidence = [{ imageId: 'ref', region: '검사용 정면 기준점' }];
+    field.measurementRule = {
+      mode: 'widthRatio',
+      views: ['front'],
+      tolerance: 0,
+      maxPanelSpread: 0,
+      context: '작도 회귀 검사 전용 수치',
+    };
+  }
   draft.guide.drawing = {
     scaleFieldId: 'scale',
     rows: [

@@ -29,7 +29,7 @@ it('미완성 작업도 저장·재열기하고 이전 버전과 충돌 내용�
     second.garment = '작업별 복장';
     expect(store.save(second, 1)?.revision).toBe(2);
     expect(store.save(first, 1)).toBeNull();
-    expect(store.load(first.character.id, 1)?.draft.garment).toBe('');
+    expect(store.load(first.character.id, 1)?.draft.garment).toBe(first.garment);
     expect(store.load(first.character.id, 1)?.latestRevision).toBe(2);
     expect(store.versions(first.character.id).map((v) => v.revision)).toEqual([2, 1]);
     store.close();

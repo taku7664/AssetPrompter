@@ -11,6 +11,7 @@ export type SceneSubmission = z.infer<typeof sceneSubmissionSchema>;
 export type SceneRun = Omit<CharacterRun, 'characterId'> & {
   sceneId: string;
   snapshot: Scene;
+  sourceMap?: { text: string; source: string }[];
   reviewTargets?: SceneReviewTarget[];
   report: {
     selectionId: string;

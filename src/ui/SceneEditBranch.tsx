@@ -36,6 +36,15 @@ export function SceneEditBranch({
       action(n);
       n.editBranch!.confirmed = false;
     });
+  const submittedReferences =
+    parent?.submission &&
+    parent.submission.prompt === parent.prompt &&
+    parent.images.length <= 20 &&
+    !parent.images.some((image) => image.fileId === edit.candidateFileId) &&
+    parent.submission.fileIds.length === parent.images.length &&
+    parent.submission.fileIds.every((fileId, index) => fileId === parent.images[index].fileId)
+      ? parent.images
+      : null;
   return (
     <section className="costume-card" aria-label="선택한 결과 편집">
       <h2>선택한 결과에서 계속</h2>
@@ -102,6 +111,23 @@ export function SceneEditBranch({
         한 줄마다 별도의 검수 항목으로 저장합니다. 체형·얼굴·의상은 줄을 나눠 적으세요. 유지 조건은
         모델에 전달하는 요청이므로 수정하지 않은 부분도 결과에서 다시 확인하세요.
       </p>
+      {submittedReferences && edit.references.length === 0 && (
+        <button
+          type="button"
+          onClick={() =>
+            update((n) => {
+              n.editBranch!.references = submittedReferences.map(({ fileId, role, ignore }) => ({
+                fileId,
+                role,
+                ignore,
+              }));
+            })
+          }
+        >
+          이전 제출의 참조 {submittedReferences.length}장 다시 사용
+        </button>
+      )}
+      <p>편집 출발 이미지가 1번이고, 다시 사용한 참조는 이전 제출 순서대로 2번부터 이어집니다.</p>
       <label>
         보조 참조 이미지 추가
         <input

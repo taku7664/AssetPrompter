@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MEASUREMENT_VIEWS } from './character.ts';
 
 export const measurementModes = {
   headCount: { label: '등신', points: ['두개골 윗점', '턱 끝', '맨발 발바닥'] },
@@ -20,6 +21,10 @@ export const measurementModes = {
     ],
   },
   shoulderSlope: { label: '어깨 기울기', points: ['목 밑점', '어깨뼈 끝'] },
+  profileOffset: {
+    label: '측면 외곽 돌출 / 머리 높이',
+    points: ['돌출된 외곽', '비교할 몸통 외곽', '두개골 윗점', '턱 끝'],
+  },
 } as const;
 export type MeasurementMode = keyof typeof measurementModes;
 export type MeasurementPoint = { x: number; y: number };
@@ -31,14 +36,17 @@ export const measurementSchema = z
     id: z.string().min(1).max(100),
     fileId: z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/),
     label: z.string().trim().min(1).max(300),
-    mode: z.enum(['headCount', 'widthToHeight', 'verticalPosition', 'widthRatio', 'shoulderSlope']),
+    mode: z.enum(['headCount', 'widthToHeight', 'verticalPosition', 'widthRatio', 'shoulderSlope', 'profileOffset']),
     width: z.number().int().positive(),
     height: z.number().int().positive(),
     points: z.array(point).min(2).max(4),
     landmarksVisible: z.literal(true),
+    view: z.enum(MEASUREMENT_VIEWS).optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (value.mode === 'profileOffset' && !['left', 'right', 'side'].includes(value.view ?? ''))
+      ctx.addIssue({ code: 'custom', message: '외곽 돌출은 측면 시점에서만 측정하세요.' });
     if (
       value.points.length !== measurementModes[value.mode].points.length ||
       measure(value) === null
@@ -64,6 +72,10 @@ export function measure(input: {
   if (input.mode === 'verticalPosition')
     return b.y > a.y && c.y >= a.y && c.y <= b.y ? (c.y - a.y) / (b.y - a.y) : null;
   if (input.mode === 'widthRatio') return b.x > a.x && d.x > c.x ? (b.x - a.x) / (d.x - c.x) : null;
+  if (input.mode === 'profileOffset')
+    return d.y > c.y && a.x !== b.x
+      ? (Math.abs(a.x - b.x) * input.width) / ((d.y - c.y) * input.height)
+      : null;
   const dx = Math.abs(b.x - a.x) * input.width;
   const dy = (b.y - a.y) * input.height;
   return dx > 0 ? (Math.atan2(dy, dx) * 180) / Math.PI : null;

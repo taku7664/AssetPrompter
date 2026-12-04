@@ -1,7 +1,7 @@
 import type { Scene } from '../src/core/scene.ts';
 import type { SceneRun } from '../src/core/scene-runs.ts';
 import type { SceneReviewTarget } from '../src/core/scene-review.ts';
-import type { SceneReport } from './scene-compiler.ts';
+import type { ScenePromptSource, SceneReport } from './scene-compiler.ts';
 import { weightMeaning } from '../src/core/weighted-guide.ts';
 import type { SceneStore } from './scenes.ts';
 
@@ -17,6 +17,7 @@ export function compileSceneEdit(
   const errors: string[] = [];
   const images: { number: number; fileId: string; role: string; ignore: string }[] = [];
   const report: SceneReport[] = [];
+  const sourceMap: ScenePromptSource[] = [];
   const reviewTargets: SceneReviewTarget[] = [];
   if (
     !parent?.submission ||
@@ -66,28 +67,30 @@ export function compileSceneEdit(
       errors,
       images,
       report,
+      sourceMap,
       reviewTargets,
       prompt: '',
       characters: 0,
       bytes: 0,
     };
   images.push(...refs.map((r, index) => ({ number: index + 1, ...r })));
-  const prompt = [
-    '[선택한 결과 편집 — 전체 조건 합격이나 기준 자산 채택을 뜻하지 않음]',
-    '이미지 1을 출발점으로 편집하세요. 지정한 변경에 필요한 부분만 바꾸고 유지 조건을 지키세요.',
-    '[이번에 바꿀 내용]',
-    scene.goal,
-    '[유지할 내용]',
-    edit.preserve,
-    '[첨부 역할]',
-    ...images.map(
-      (r) => `이미지 ${r.number}: ${r.role}. 적용하지 않을 내용: ${r.ignore || '별도 지정 없음'}.`,
-    ),
-    weightMeaning,
-    ...(scene.reviewFollowups ?? [])
-      .filter((f) => f.included)
-      .map((f) => `[검수 후 보완]\n${f.instruction}`),
-  ].join('\n');
+  const add = (text: string, source: string) => sourceMap.push({ text, source });
+  add('[선택한 결과 편집 — 전체 조건 합격이나 기준 자산 채택을 뜻하지 않음]', '앱 편집 규칙');
+  add('이미지 1을 출발점으로 편집하세요. 지정한 변경에 필요한 부분만 바꾸고 유지 조건을 지키세요.', '앱 편집 규칙');
+  add('[이번에 바꿀 내용]', '앱 편집 규칙');
+  add(scene.goal, `장면 ${scene.id}의 변경 내용`);
+  add('[유지할 내용]', '앱 편집 규칙');
+  add(edit.preserve, `장면 ${scene.id}의 유지 조건`);
+  add('[첨부 역할]', '앱 편집 규칙');
+  for (const image of images)
+    add(
+      `이미지 ${image.number}: ${image.role}. 적용하지 않을 내용: ${image.ignore || '별도 지정 없음'}.`,
+      `편집 첨부 이미지 ${image.number} · ${image.fileId}의 역할 지정`,
+    );
+  add(weightMeaning, '앱 가중치 문법 안내');
+  for (const followup of (scene.reviewFollowups ?? []).filter((f) => f.included))
+    add(`[검수 후 보완]\n${followup.instruction}`, `장면 ${scene.id}의 검수 후 보완 ${followup.id}`);
+  const prompt = sourceMap.map((entry) => entry.text).join('\n');
   reviewTargets.push(
     { id: 'edit-change', label: '이번 변경', target: scene.goal, required: true },
     ...edit.preserve
@@ -137,6 +140,7 @@ export function compileSceneEdit(
     errors,
     images,
     report,
+    sourceMap,
     reviewTargets,
     prompt,
     characters,

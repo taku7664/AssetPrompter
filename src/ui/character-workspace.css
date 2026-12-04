@@ -142,20 +142,6 @@
 .character-fields .character-field-body {
   padding: 0 14px 14px;
 }
-.character-empty {
-  padding-top: 28px;
-  padding-bottom: 28px;
-}
-.settings-jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 8px;
-}
-.settings-jumps button {
-  padding: 4px 8px !important;
-  font-size: 11px;
-}
 .character-settings,
 .character-section-title {
   scroll-margin-top: 130px;
@@ -273,6 +259,92 @@
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+.character-runs {
+  gap: 14px;
+}
+.run-record-picker,
+.run-details {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.run-details > p,
+.run-details fieldset > p {
+  margin: 0;
+  line-height: 1.55;
+}
+.run-record-picker {
+  display: grid;
+  gap: 10px;
+}
+.run-record-picker > button,
+.run-details > button,
+.run-details fieldset > button {
+  width: fit-content;
+  justify-self: start;
+}
+.run-details h3,
+.run-details h4 {
+  margin: 0;
+}
+.run-details h4 {
+  margin-top: 12px;
+  font-size: 15px;
+}
+.run-details fieldset {
+  margin: 8px 0 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.run-details details {
+  min-width: 0;
+}
+.run-details details[open] {
+  display: grid;
+  gap: 12px;
+}
+.run-details summary {
+  cursor: pointer;
+}
+.run-result-drop {
+  min-height: 210px;
+  padding: 24px;
+  border: 1.5px dashed var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 5%, white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  outline-offset: 3px;
+}
+.run-result-drop.is-over,
+.run-result-drop:focus-visible {
+  background: color-mix(in srgb, var(--accent) 13%, white);
+}
+.run-result-drop strong {
+  font-size: 15px;
+}
+.run-result-drop p {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.run-result-drop button {
+  width: auto;
+}
+@media (max-width: 520px) {
+  .run-record-picker,
+  .run-details {
+    padding: 14px;
+  }
+  .run-details fieldset {
+    padding: 12px;
+  }
 }
 .run-details pre {
   white-space: pre-wrap;
@@ -397,34 +469,6 @@
   font-size: 11px;
   color: var(--muted);
 }
-.character-empty {
-  position: relative;
-  isolation: isolate;
-  padding: 64px 16px;
-  text-align: center;
-  color: var(--muted);
-}
-.character-empty::before {
-  content: '';
-  position: absolute;
-  inset: 8px;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.12;
-  background: url('/ui/panel-border-001.png') center/100% 100% no-repeat;
-}
-.character-empty h3 {
-  color: #e7edeb;
-  font-size: 14px;
-  margin-top: 22px;
-}
-.character-empty p {
-  font-size: 12px;
-  line-height: 1.9;
-}
-.character-empty button {
-  margin: 14px auto 0;
-}
 .character-reference {
   border-bottom: 1px solid var(--line);
 }
@@ -542,7 +586,7 @@
 }
 .view-order {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 .view-order > div {
@@ -567,11 +611,7 @@
 }
 .character-details {
   border-top: 1px solid var(--line);
-  padding: 14px 18px;
-}
-.character-details:not([open]) {
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding: 6px 18px;
 }
 .character-details summary {
   cursor: pointer;
@@ -678,10 +718,6 @@
   overflow: auto;
   user-select: text;
 }
-.character-preview-content > button {
-  width: 100%;
-}
-.character-preview-content ol,
 .character-preview-content ul {
   padding-left: 20px;
   font-size: 12px;
@@ -777,9 +813,6 @@
   .character-app .brand span {
     display: none;
   }
-  .character-empty {
-    padding: 28px 12px;
-  }
   .character-two {
     grid-template-columns: 1fr;
   }
@@ -792,4 +825,138 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* 가중치 조절은 고정된 한 줄에서 값과 초기화를 함께 확인합니다. */
+.character-app .body-adjustment-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 2.5rem 28px;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.character-app .body-adjustment-row label {
+  margin: 0;
+  font-size: 12px;
+}
+.character-app .body-adjustment-row input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.body-adjustment-row output {
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.character-app button.body-adjustment-reset {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+}
+.character-app button.body-adjustment-reset:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--soft);
+}
+
+.view-order .item-action-bar {
+  gap: 0;
+  padding: 2px;
+}
+.view-order .item-action-label {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.character-app .view-order .item-action-bar button {
+  flex-basis: 24px;
+  width: 24px;
+  min-width: 24px;
+  height: 28px;
+  min-height: 28px;
+  padding: 3px;
+}
+
+.character-app .extraction-confirm {
+  align-items: flex-start;
+  margin: 12px 0;
+}
+.character-app .extraction-confirm input {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.view-crop-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.view-crop-list li {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.view-crop-list img {
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid #c9d3d8;
+  background: #fff;
+}
+.view-crop-empty {
+  color: #5c6b73;
+}
+.review-status {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.review-status p {
+  margin: 0;
+  line-height: 1.6;
+}
+.review-status-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.review-status-groups button {
+  font-size: 12px;
+}
+.review-group {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.review-group > summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.review-group > summary span {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: normal;
+}
+.review-group .review-item {
+  margin-top: 12px;
 }

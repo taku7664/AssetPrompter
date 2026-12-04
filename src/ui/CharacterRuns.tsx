@@ -1,11 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import type { CharacterRun, CharacterSubmission } from '../core/character-runs.ts';
 import { api, request } from './api.ts';
-import { Dialog } from './Dialog.tsx';
+import { Dialog } from './shared/Dialog.tsx';
+import { CharacterViewCrops } from './CharacterViewCrops.tsx';
 import { CharacterReview } from './CharacterReview.tsx';
-import { downloadCharacterExport } from './character-export.ts';
-import type { CharacterProduction } from '../core/character-production.ts';
 import { CharacterAssembly } from './CharacterAssembly.tsx';
+
+function ResultImageDropzone({
+  disabled,
+  onFiles,
+}: {
+  disabled: boolean;
+  onFiles: (files: FileList) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  return (
+    <div
+      className={`run-result-drop ${dragging ? 'is-over' : ''}`}
+      tabIndex={0}
+      aria-label="결과 이미지 넣기"
+      onDragOver={(event) => {
+        if (disabled || !event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={(event) => {
+        setDragging(false);
+        if (disabled || !event.dataTransfer.files.length) return;
+        event.preventDefault();
+        onFiles(event.dataTransfer.files);
+      }}
+      onPaste={(event) => {
+        if (disabled || !event.clipboardData.files.length) return;
+        event.preventDefault();
+        onFiles(event.clipboardData.files);
+      }}
+    >
+      <ImagePlus size={30} aria-hidden="true" />
+      <strong>받은 결과 이미지를 넣으세요</strong>
+      <p>이곳에 끌어 놓거나 클릭한 뒤 Ctrl+V로 붙여넣으세요.</p>
+      <button type="button" disabled={disabled} onClick={() => input.current?.click()}>
+        이미지 선택
+      </button>
+      <input
+        ref={input}
+        hidden
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        multiple
+        aria-label="생성 결과 이미지 파일"
+        onChange={(event) => {
+          if (event.target.files?.length) onFiles(event.target.files);
+          event.target.value = '';
+        }}
+      />
+    </div>
+  );
+}
 
 function ImageList({ files, change }: { files: string[]; change?: (files: string[]) => void }) {
   return (
@@ -64,7 +120,6 @@ function RunDetails({
         note: '',
       },
   );
-  const [confirmed, setConfirmed] = useState(false);
   const [outcomeKind, setOutcomeKind] = useState<'images' | 'no_image'>('images');
   const [resultFiles, setResultFiles] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -103,115 +158,105 @@ function RunDetails({
       <h3>
         버전 {run.revision} · {new Date(run.preparedAt).toLocaleString('ko-KR')}
       </h3>
-      <button
-        disabled={busy}
-        onClick={() => void execute(() => downloadCharacterExport(run, 'prepared'))}
-      >
-        준비한 제출 자료 내려받기
-      </button>
-      {run.submission && (
-        <button
-          disabled={busy}
-          onClick={() => void execute(() => downloadCharacterExport(run, 'submitted'))}
-        >
-          기록한 실제 제출 자료 내려받기
-        </button>
-      )}
-      <p>
-        요청문과 참조 원본이 들어 있는 HTML 파일입니다. 열어서 요청문과 이미지를 각각 내려받으세요.
-        작성 중인 미기록 변경은 포함하지 않습니다.
-      </p>
-      <details>
-        <summary>준비 당시 입력·첨부 역할</summary>
-        <pre>{run.prompt}</pre>
-        <ol>
-          {run.images.map((i, index) => (
-            <li key={index}>
-              {i.role}
-              {i.ignore && ` · 제외: ${i.ignore}`}
-            </li>
-          ))}
-        </ol>
-        <p>분량 기준: {run.maxCharacters === null ? '제한 없음' : `${run.maxCharacters}자`}</p>
-      </details>
       {error && <p role="alert">{error}</p>}
       {!run.submission ? (
         <fieldset disabled={busy}>
-          <p>
-            외부 서비스에 직접 제출한 내용으로 맞춘 뒤 기록하세요. 이 버튼은 생성 요청을 보내지
-            않습니다.
-          </p>
-          <label>
-            실제 제출한 입력
-            <textarea
-              aria-label="실제 제출한 입력"
-              value={submission.prompt}
-              onChange={(e) => edit({ prompt: e.target.value })}
-            />
-          </label>
-          <ImageList files={submission.fileIds} change={(fileIds) => edit({ fileIds })} />
-          <label>
-            실제 첨부 이미지 추가
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              multiple
-              onChange={(e) => {
-                void upload(e.target.files, false);
-                e.target.value = '';
+          <h4>결과 이미지 붙여넣기</h4>
+          <p>생성된 이미지를 여기에 붙여넣거나 끌어 놓으세요.</p>
+          <ResultImageDropzone disabled={busy} onFiles={(files) => void upload(files, true)} />
+          {!!resultFiles.length && (
+            <ImageList
+              files={resultFiles}
+              change={(files) => {
+                setResultFiles(files);
+                onDirty(true);
               }}
             />
-          </label>
-          <label>
-            사용한 서비스
-            <input value={submission.service} onChange={(e) => edit({ service: e.target.value })} />
-          </label>
-          <label>
-            사용한 모델 · 모르면 비워 두세요
-            <input value={submission.model} onChange={(e) => edit({ model: e.target.value })} />
-          </label>
-          <label>
-            제출 메모
-            <textarea
-              aria-label="제출 메모"
-              value={submission.note}
-              onChange={(e) => edit({ note: e.target.value })}
-            />
-          </label>
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-            />
-            위 입력과 이미지 순서로 실제 제출했습니다
-          </label>
+          )}
           <button
             disabled={
-              !confirmed ||
-              !submission.service.trim() ||
-              !submission.prompt.trim() ||
-              !submission.fileIds.length
+              !resultFiles.length || !submission.prompt.trim() || !submission.fileIds.length
             }
             onClick={() =>
               void execute(async () => {
-                const result = await request<{
+                const actual = {
+                  ...submission,
+                  service: submission.service.trim() || '미기록',
+                };
+                const recorded = await request<{
                   submission: NonNullable<CharacterRun['submission']>;
                 }>(`/character-runs/${run.id}/submission`, {
                   method: 'POST',
-                  body: JSON.stringify(submission),
+                  body: JSON.stringify(actual),
                 });
-                changed({ ...run, submission: result.submission });
+                changed({ ...run, submission: recorded.submission });
+                const result = await request<{ outcome: NonNullable<CharacterRun['outcome']> }>(
+                  `/character-runs/${run.id}/outcome`,
+                  {
+                    method: 'POST',
+                    body: JSON.stringify({ status: 'images', fileIds: resultFiles, note: '' }),
+                  },
+                );
+                changed({ ...run, submission: recorded.submission, outcome: result.outcome });
                 onDirty(false);
               })
             }
           >
-            실제 제출 기록
+            결과 이미지 저장하고 검수하기
           </button>
+          <details className="run-advanced">
+            <summary>보낸 내용 수정·기록 (선택)</summary>
+            <details>
+              <summary>요청문이나 첨부를 바꿔 제출했다면 수정</summary>
+              <label>
+                실제 제출한 입력
+                <textarea
+                  aria-label="실제 제출한 입력"
+                  value={submission.prompt}
+                  onChange={(e) => edit({ prompt: e.target.value })}
+                />
+              </label>
+              <ImageList files={submission.fileIds} change={(fileIds) => edit({ fileIds })} />
+              <label>
+                실제 첨부 이미지 추가
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  multiple
+                  onChange={(e) => {
+                    void upload(e.target.files, false);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </details>
+            <label>
+              사용한 서비스
+              <input
+                value={submission.service}
+                onChange={(e) => edit({ service: e.target.value })}
+              />
+            </label>
+            <details>
+              <summary>모델·메모 추가</summary>
+              <label>
+                사용한 모델 · 모르면 비워 두세요
+                <input value={submission.model} onChange={(e) => edit({ model: e.target.value })} />
+              </label>
+              <label>
+                제출 메모
+                <textarea
+                  aria-label="제출 메모"
+                  value={submission.note}
+                  onChange={(e) => edit({ note: e.target.value })}
+                />
+              </label>
+            </details>
+          </details>
         </fieldset>
       ) : (
         <>
-          <h4>실제 제출 기록</h4>
+          <h4>3. 실제 제출 기록</h4>
           <p>
             {run.submission.service} · {run.submission.model || '모델 미확인'}
           </p>
@@ -226,6 +271,7 @@ function RunDetails({
               <p role="status">결과 이미지 없음 · {run.outcome.reason}</p>
             ) : (
               <>
+                <h4>4. 결과 이미지</h4>
                 <p role="status">결과 이미지 등록됨 · 아래 검수와 판정을 확인하세요</p>
                 <details>
                   <summary>후보 이미지 전체 보기</summary>
@@ -234,12 +280,21 @@ function RunDetails({
                   </div>
                 </details>
                 <p>{run.outcome.note}</p>
+                <CharacterViewCrops run={run} onBusy={onBusy} />
                 <CharacterAssembly run={run} onBusy={onBusy} />
                 <CharacterReview run={run} onDirty={onDirty} onBusy={onBusy} />
               </>
             )
           ) : (
-            <fieldset disabled={busy}>
+            <fieldset
+              disabled={busy}
+              onPaste={(event) => {
+                if (!event.clipboardData.files.length || event.defaultPrevented) return;
+                event.preventDefault();
+                void upload(event.clipboardData.files, true);
+              }}
+            >
+              <h4>4. 결과 이미지 등록</h4>
               <label>
                 생성 결과
                 <select
@@ -263,18 +318,10 @@ function RunDetails({
                       onDirty(true);
                     }}
                   />
-                  <label>
-                    생성 결과 이미지 추가
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      multiple
-                      onChange={(e) => {
-                        void upload(e.target.files, true);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
+                  <ResultImageDropzone
+                    disabled={busy}
+                    onFiles={(files) => void upload(files, true)}
+                  />
                 </>
               )}
               <label>
@@ -320,16 +367,12 @@ export function CharacterRuns({
   characterId,
   revision,
   canPrepare,
-  maxCharacters,
   onClose,
-  onRetry,
 }: {
   characterId: string;
   revision: number;
   canPrepare: boolean;
-  maxCharacters?: number;
   onClose: () => void;
-  onRetry: (draft: CharacterProduction) => void;
 }) {
   const [runs, setRuns] = useState<CharacterRun[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -337,14 +380,23 @@ export function CharacterRuns({
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
   const [working, setWorking] = useState(false);
+  const autoPrepared = useRef<Promise<CharacterRun> | null>(null);
   useEffect(() => {
     let alive = true;
     request<CharacterRun[]>(`/characters/${characterId}/runs`)
+      .then(async (result) => {
+        if (!canPrepare || result[0]?.revision === revision) return result;
+        autoPrepared.current ??= request<{ run: CharacterRun }>(`/characters/${characterId}/runs`, {
+          method: 'POST',
+          body: JSON.stringify({ revision }),
+        }).then(({ run }) => run);
+        const run = await autoPrepared.current;
+        return [run, ...result];
+      })
       .then((result) => {
-        if (alive) {
-          setRuns(result);
-          setSelected(result[0]?.id ?? null);
-        }
+        if (!alive) return;
+        setRuns(result);
+        setSelected(result[0]?.id ?? null);
       })
       .catch((e) => {
         if (alive) setError(e.message);
@@ -355,7 +407,7 @@ export function CharacterRuns({
     return () => {
       alive = false;
     };
-  }, [characterId]);
+  }, [characterId, revision, canPrepare]);
   useEffect(() => {
     if (!dirty && !working) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -369,98 +421,51 @@ export function CharacterRuns({
   const selectedRun = runs.find((r) => r.id === selected);
   return (
     <Dialog
-      title="제출과 결과 기록"
+      title="결과 이미지 저장"
       onClose={() => {
         if (!busy && !working && leave()) onClose();
       }}
     >
       <div className="character-runs">
-        <p>준비한 입력과 실제 제출한 내용을 따로 보관합니다.</p>
-        <button
-          disabled={busy || working || !selectedRun}
-          onClick={async () => {
-            if (!selectedRun || !leave()) return;
-            setBusy(true);
-            setError('');
-            try {
-              const { draft } = await request<{ draft: CharacterProduction }>(
-                `/character-runs/${selectedRun.id}/retry`,
-              );
-              onRetry(draft);
-            } catch (e) {
-              setError((e as Error).message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          이 제출 설정으로 수정·재시도
-        </button>
-        <p>
-          제출 당시 원본·설정으로 새 작업을 엽니다. 결과 후보나 외부에서 바꾼 입력은 자동으로
-          가져오지 않습니다.
-        </p>
-        <button
-          disabled={busy || working || !canPrepare}
-          onClick={async () => {
-            if (!leave()) return;
-            setBusy(true);
-            setError('');
-            try {
-              const { run } = await request<{ run: CharacterRun }>(
-                `/characters/${characterId}/runs`,
-                {
-                  method: 'POST',
-                  body: JSON.stringify({
-                    revision,
-                    ...(maxCharacters === undefined ? {} : { maxCharacters }),
-                  }),
-                },
-              );
-              setRuns((list) => [run, ...list]);
-              setSelected(run.id);
-              setDirty(false);
-            } catch (e) {
-              setError((e as Error).message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          현재 저장 버전으로 제출 준비
-        </button>
+        {runs.length > 1 && (
+          <details className="run-history">
+            <summary>이전 결과 보기</summary>
+            <div className="run-record-picker">
+              <label>
+                진행할 제출 기록
+                <select
+                  aria-label="제출 기록 선택"
+                  disabled={busy || working}
+                  value={selected ?? ''}
+                  onChange={(e) => {
+                    if (leave()) {
+                      setSelected(e.target.value);
+                      setDirty(false);
+                    }
+                  }}
+                >
+                  <option value="" disabled>
+                    {busy ? '불러오는 중…' : '아직 기록이 없습니다'}
+                  </option>
+                  {runs.map((r, i) => (
+                    <option key={r.id} value={r.id}>
+                      #{runs.length - i} · 버전 {r.revision} ·{' '}
+                      {r.outcome
+                        ? r.outcome.status === 'images'
+                          ? '결과 이미지 등록됨'
+                          : '이미지 없음'
+                        : r.submission
+                          ? '결과 미등록'
+                          : '제출 준비'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+        )}
         {!canPrepare && <p>작업을 저장하고 미리보기 오류를 해결한 뒤 제출을 준비하세요.</p>}
         {error && <p role="alert">{error}</p>}
-        <label>
-          제출 기록 선택
-          <select
-            aria-label="제출 기록 선택"
-            disabled={busy || working}
-            value={selected ?? ''}
-            onChange={(e) => {
-              if (leave()) {
-                setSelected(e.target.value);
-                setDirty(false);
-              }
-            }}
-          >
-            <option value="" disabled>
-              {busy ? '불러오는 중…' : '아직 기록이 없습니다'}
-            </option>
-            {runs.map((r, i) => (
-              <option key={r.id} value={r.id}>
-                #{runs.length - i} · 버전 {r.revision} ·{' '}
-                {r.outcome
-                  ? r.outcome.status === 'images'
-                    ? '검수 전 후보'
-                    : '이미지 없음'
-                  : r.submission
-                    ? '결과 미등록'
-                    : '제출 준비'}
-              </option>
-            ))}
-          </select>
-        </label>
         {selectedRun && (
           <RunDetails
             key={selectedRun.id}
@@ -469,6 +474,32 @@ export function CharacterRuns({
             onBusy={setWorking}
             changed={(next) => setRuns((list) => list.map((r) => (r.id === next.id ? next : r)))}
           />
+        )}
+        {selectedRun?.outcome && (
+          <button
+            disabled={busy || working || !canPrepare}
+            onClick={async () => {
+              setBusy(true);
+              setError('');
+              try {
+                const { run } = await request<{ run: CharacterRun }>(
+                  `/characters/${characterId}/runs`,
+                  {
+                    method: 'POST',
+                    body: JSON.stringify({ revision }),
+                  },
+                );
+                setRuns((list) => [run, ...list]);
+                setSelected(run.id);
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            새 결과 이미지 등록
+          </button>
         )}
       </div>
     </Dialog>

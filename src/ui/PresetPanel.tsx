@@ -3,7 +3,7 @@ import { BookmarkPlus, FolderOpen } from 'lucide-react';
 import { applyPreset, capturePreset, type Preset, type PresetPayload } from '../core/presets.ts';
 import type { Work } from '../core/model.ts';
 import { api } from './api.ts';
-import { Dialog } from './Dialog.tsx';
+import { Dialog } from './shared/Dialog.tsx';
 
 interface Props {
   work: Work;

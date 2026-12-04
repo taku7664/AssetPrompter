@@ -1,3 +1,4 @@
+import { completeBodyFixture } from '../character-fixture.ts';
 import { expect, it } from 'vitest';
 import { CharacterStore } from '../../server/characters.ts';
 import type { CharacterReviewInput } from '../../src/core/character-review.ts';
@@ -17,7 +18,7 @@ it('제출 준비·실제 제출을 분리하고 이후 편집·재기록으로 
     images: [{ id: 'ref', fileId, role: '얼굴', ignore: '옷' }],
     options: { ...CHARACTER_OUTPUT_DEFAULTS },
   });
-  draft.garment = '처음 지정한 기준복';
+  completeBodyFixture(draft);
   try {
     store.save(draft, 0);
     expect(store.prepareRun('character', 1, new Set()).error).toContain('파일 없음');
@@ -25,13 +26,14 @@ it('제출 준비·실제 제출을 분리하고 이후 편집·재기록으로 
     const { run } = store.prepareRun('character', 1, files);
     expect(run?.submission).toBeNull();
     expect(run?.promptSha256).toHaveLength(64);
-    draft.garment = '나중에 바꾼 기준복';
+    const firstGarment = draft.garment;
+    draft.conditions.neutralExpression = { enabled: false, alternative: '무표정 유지' };
     store.save(draft, 1);
     const prepared = store.runs('character')[0];
     expect(
       store.recordOutcome(prepared.id, { status: 'no_image', reason: '출력 없음' }, files).error,
     ).toContain('먼저');
-    expect(prepared.prompt).toContain('처음 지정한 기준복');
+    expect(prepared.prompt).toContain(firstGarment);
     expect(prepared.revision).toBe(1);
     const actual = {
       prompt: prepared.prompt + '\n실제로 추가한 조건',
@@ -116,12 +118,8 @@ it('제출 준비·실제 제출을 분리하고 이후 편집·재기록으로 
     expect(store.load('character', 2)?.draft).toEqual(draft);
     const originalTargets = store.reviewTargets(prepared.id)!;
     const latestTargets = store.reviewTargets(second.id)!;
-    expect(originalTargets.find((t) => t.id === 'production:garment')?.target).toBe(
-      '처음 지정한 기준복',
-    );
-    expect(latestTargets.find((t) => t.id === 'production:garment')?.target).toBe(
-      '나중에 바꾼 기준복',
-    );
+    expect(originalTargets.find((t) => t.id === 'production:garment')?.target).toBe(firstGarment);
+    expect(latestTargets.find((t) => t.id === 'production:garment')?.target).toBe(firstGarment);
     review.items[0].requirementId = 'production:garment';
     expect(store.saveReview(second.id, review, 2).error).toContain('원래 목표');
   } finally {

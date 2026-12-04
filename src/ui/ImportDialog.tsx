@@ -3,7 +3,7 @@ import { GROUPS, groupLabel, type GroupId } from '../core/groups.ts';
 import { previewImport } from '../core/import.ts';
 import { applyImport } from '../core/references.ts';
 import type { Work } from '../core/model.ts';
-import { Dialog } from './Dialog.tsx';
+import { Dialog } from './shared/Dialog.tsx';
 
 interface Props {
   work: Work;

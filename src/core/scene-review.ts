@@ -7,6 +7,20 @@ export type SceneReviewTarget = {
   required: boolean;
 };
 const fileId = z.string().regex(/^[a-f0-9]{64}\.(png|jpg|webp)$/);
+const supportingEvidenceSchema = z
+  .object({
+    runId: z.string().uuid(),
+    candidateFileId: fileId,
+    continuityNote: z.string().trim().min(1).max(5000),
+  })
+  .strict();
+export type SceneSupportingCandidate = {
+  runId: string;
+  candidateFileId: string;
+  parentCandidateFileId: string;
+  sceneName: string;
+  preparedAt: string;
+};
 export const sceneReviewSchema = z
   .object({
     candidateFileId: fileId,
@@ -37,6 +51,7 @@ export const sceneReviewSchema = z
             region: z.string().max(5000),
             observation: z.string().max(10000),
             nextChange: z.string().max(10000),
+            supportingEvidence: z.array(supportingEvidenceSchema).max(20).optional(),
           })
           .strict(),
       )

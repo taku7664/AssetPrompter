@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { SceneRun, SceneSubmission } from '../core/scene-runs.ts';
 import type { Scene } from '../core/scene.ts';
-import { Dialog } from './Dialog.tsx';
+import { Dialog } from './shared/Dialog.tsx';
 import { api, request } from './api.ts';
 import { SceneReviewPanel } from './SceneReviewPanel.tsx';
+import { SceneDecisionPanel } from './SceneDecisionPanel.tsx';
 
 function ImageList({
   files,
@@ -90,21 +91,23 @@ export function SceneRunDialog({
   const [dirty, setDirty] = useState(false);
   const [reviewDirty, setReviewDirty] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [decisionDirty, setDecisionDirty] = useState(false);
+  const [decisionBusy, setDecisionBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   useEffect(() => {
-    if (!dirty && !reviewDirty) return;
+    if (!dirty && !reviewDirty && !decisionDirty) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty, reviewDirty]);
+  }, [dirty, reviewDirty, decisionDirty]);
   const mayDiscard = () =>
-    (!dirty && !reviewDirty) || confirm('아직 기록하지 않은 입력을 버릴까요?');
+    (!dirty && !reviewDirty && !decisionDirty) || confirm('아직 기록하지 않은 입력을 버릴까요?');
   const close = () => {
-    if (!busy && !reviewBusy && mayDiscard()) onClose();
+    if (!busy && !reviewBusy && !decisionBusy && mayDiscard()) onClose();
   };
   const change = (next: SceneSubmission) => {
     setSubmission(next);
@@ -184,7 +187,7 @@ export function SceneRunDialog({
             {error}
           </p>
         )}
-        <fieldset disabled={busy || reviewBusy}>
+        <fieldset disabled={busy || reviewBusy || decisionBusy}>
           <details>
             <summary>준비 당시 입력과 첨부</summary>
             <pre>{record.prompt}</pre>
@@ -407,19 +410,27 @@ export function SceneRunDialog({
             )}
           </section>
           {record.outcome?.status === 'images' && (
-            <SceneReviewPanel
-              record={record}
-              onDirty={setReviewDirty}
-              onBusy={setReviewBusy}
-              onRetryReview={(revision) =>
-                void run(async () => {
-                  const retry = await request<Scene>(
-                    `/scene-runs/${record.id}/retry?reviewRevision=${revision}`,
-                  );
-                  onRetry(retry);
-                })
-              }
-            />
+            <>
+              <SceneReviewPanel
+                record={record}
+                onDirty={setReviewDirty}
+                onBusy={setReviewBusy}
+                onRetryReview={(revision) =>
+                  void run(async () => {
+                    const retry = await request<Scene>(
+                      `/scene-runs/${record.id}/retry?reviewRevision=${revision}`,
+                    );
+                    onRetry(retry);
+                  })
+                }
+              />
+              <SceneDecisionPanel
+                record={record}
+                reviewDirty={reviewDirty}
+                onDirty={setDecisionDirty}
+                onBusy={setDecisionBusy}
+              />
+            </>
           )}
           <section>
             <h3>다음 시도</h3>

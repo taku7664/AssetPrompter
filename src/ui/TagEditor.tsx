@@ -2,6 +2,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
@@ -33,7 +34,7 @@ import {
   writeClipboard,
   writeClipboardEvent,
 } from './clipboard.ts';
-import { Dialog } from './Dialog.tsx';
+import { Dialog } from './shared/Dialog.tsx';
 
 interface Props {
   work: Work;
@@ -413,8 +414,8 @@ export function TagEditor({
         {GROUPS.map((group) => (
           <button
             key={group.id}
-            style={{ color: group.color }}
-            className={`group-pill ${filter === group.id ? 'chosen' : ''}`}
+            style={{ '--group': group.color } as CSSProperties}
+            className={`group-pill group-swatch ${filter === group.id ? 'chosen' : ''}`}
             onClick={() => {
               setFilter(filter === group.id ? '' : group.id);
               onSelect([]);
@@ -555,7 +556,9 @@ export function TagEditor({
                     )
                   }
                 />
-                <span style={{ color: group.color }}>{group.label}</span>
+                <span className="group-swatch" style={{ '--group': group.color } as CSSProperties}>
+                  {group.label}
+                </span>
                 <small>{rows.length}</small>
                 <button
                   className="icon-button ghost"

@@ -43,6 +43,19 @@ it('준비와 실제 제출의 문구·첨부 순서를 구분하고 누락을 �
   expect(submitted).not.toContain('alert(1)');
   expect(submitted).toContain(`01-${b}`);
   expect(submitted).toContain(`02-${a}`);
+  const mapped = {
+    ...run,
+    sourceMap: [{ text: run.prompt, source: '장면 <script>원본</script>' }],
+  };
+  expect(characterExport(mapped, 'prepared', images)).toContain(
+    '장면 &lt;script&gt;원본&lt;/script&gt;',
+  );
+  expect(characterExport(mapped, 'submitted', images)).not.toContain('요청문 문구의 출처');
+  const sameSubmission = {
+    ...mapped,
+    submission: { ...run.submission!, prompt: run.prompt, fileIds: [a, b] },
+  };
+  expect(characterExport(sameSubmission, 'submitted', images)).toContain('요청문 문구의 출처');
   expect(JSON.stringify(run)).toBe(before);
   expect(() => characterExport(run, 'prepared', new Map([[a, images.get(a)!]]))).toThrow(
     '이미지 2',

@@ -1,4 +1,4 @@
-import { FilePlus2, FolderOpen, Redo2, Save, Undo2 } from 'lucide-react';
+import { FilePlus2, Files, FolderOpen, Redo2, Save, Undo2 } from 'lucide-react';
 
 type Step = { disabled?: boolean; onClick: () => void; shortcut?: string };
 
@@ -38,36 +38,38 @@ export function WorkspaceToolbar({
         {nameLabel}
         <input value={name} disabled={busy} onChange={(e) => onName(e.target.value)} />
       </label>
-      <button disabled={busy} onClick={onNew}>
-        <FilePlus2 size={16} />새 작업
+      <button aria-label="새 작업" title="새 작업" disabled={busy} onClick={onNew}>
+        <FilePlus2 size={16} /><span className="toolbar-action-text">새 작업</span>
       </button>
-      <button disabled={busy} onClick={onOpen}>
+      <button aria-label="열기" title="열기" disabled={busy} onClick={onOpen}>
         <FolderOpen size={16} />
-        열기
+        <span className="toolbar-action-text">열기</span>
       </button>
-      <button className="primary" disabled={busy || !canSave} onClick={onSave}>
+      <button className="primary" aria-label="저장" title="저장" disabled={busy || !canSave} onClick={onSave}>
         <Save size={16} />
-        저장
+        <span className="toolbar-action-text">저장</span>
       </button>
-      <button disabled={busy} onClick={onSaveCopy}>
-        사본 저장
+      <button aria-label="사본 저장" title="사본 저장" disabled={busy} onClick={onSaveCopy}>
+        <Files size={16} /><span className="toolbar-action-text">사본 저장</span>
       </button>
       <button
+        aria-label="되돌리기"
         disabled={busy || undo.disabled}
         title={undo.shortcut ? `되돌리기 · ${undo.shortcut}` : undefined}
         onClick={undo.onClick}
       >
         <Undo2 size={16} />
-        되돌리기
+        <span className="toolbar-action-text">되돌리기</span>
       </button>
       {redo && (
         <button
+          aria-label="다시 하기"
           disabled={busy || redo.disabled}
           title={redo.shortcut ? `다시 하기 · ${redo.shortcut}` : undefined}
           onClick={redo.onClick}
         >
           <Redo2 size={16} />
-          다시 하기
+          <span className="toolbar-action-text">다시 하기</span>
         </button>
       )}
       <span className="workspace-save-state" role="status">

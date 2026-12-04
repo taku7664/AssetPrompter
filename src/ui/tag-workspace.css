@@ -1,0 +1,289 @@
+/* 태그 화면: 공통 틀 안의 배치와, 기본 스타일의 어두운 색을 밝은 테마 값으로 바꾼 규칙입니다. */
+.tag-app {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.tag-app > .tag-scroll {
+  grid-column: 2;
+  grid-row: 3;
+  min-height: 0;
+}
+.tag-app .workspace {
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 380px);
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px var(--shell-gutter) 48px;
+}
+.tag-app .tag-loading,
+.tag-app .error-banner {
+  max-width: 1336px;
+  margin: 24px auto 0;
+}
+.tag-app .tag-scroll .custom-scroll-content > .tag-loading,
+.tag-app .tag-scroll .custom-scroll-content > .error-banner {
+  width: calc(100% - var(--shell-gutter) * 2);
+}
+
+/* 왼쪽 레일의 적용 대상 목록 */
+.light-kit.tag-app .tag-targets {
+  display: grid;
+  gap: 4px;
+}
+.tag-app .tag-targets h2 {
+  margin: 0 7px 6px;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.light-kit.tag-app .tag-targets button {
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-color: transparent;
+  background: transparent;
+  color: #46574d;
+  font-weight: 600;
+  text-align: left;
+}
+.light-kit.tag-app .tag-targets button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.light-kit.tag-app .tag-targets button:hover:not(:disabled) {
+  border-color: #e1eee4;
+  background: #f0f7f1;
+}
+.light-kit.tag-app .tag-targets button.active {
+  border-color: var(--ui-accent-line);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
+  font-weight: 700;
+}
+.tag-app .tag-targets small {
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.light-kit.tag-app .tag-targets .tag-target-add,
+.light-kit.tag-app .tag-targets .tag-goal {
+  justify-content: flex-start;
+  gap: 8px;
+  color: var(--ui-accent);
+}
+.light-kit.tag-app .tag-targets .tag-goal {
+  margin-top: 12px;
+}
+.tag-app .tag-targets .tag-target-add {
+  margin-top: 4px;
+}
+
+/* 패널과 편집 목록 */
+.tag-app .panel {
+  padding: 20px 22px;
+}
+.tag-app .panel-title {
+  color: var(--ui-text);
+}
+.tag-app .panel-title svg {
+  color: var(--ui-accent);
+}
+.tag-app .panel h2 {
+  font-size: 15px;
+}
+.tag-app .side-panel {
+  gap: 16px;
+}
+.tag-app .group-nav {
+  border-bottom-color: var(--ui-border);
+}
+.tag-app .group-pill {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #f1f6f2;
+  font-size: 12px;
+}
+.tag-app .group-pill:hover:not(:disabled) {
+  border-color: #cfe0d3;
+  background: #e9f2ea;
+}
+.tag-app .group-pill.chosen {
+  border-color: var(--ui-accent-line);
+  background: var(--ui-accent-soft);
+}
+.tag-app .group-heading {
+  background: #f4f8f5;
+}
+.tag-app .tag-row {
+  border-bottom-color: #e8efe9;
+}
+.tag-app .tag-row:hover {
+  background: #f5f9f6;
+}
+.tag-app .tag-row.selected {
+  border-color: var(--ui-accent-line);
+  background: var(--ui-accent-soft);
+}
+.tag-app .drag-handle {
+  color: #8a9a90;
+}
+.tag-app .tag-name strong {
+  color: var(--ui-text);
+}
+.tag-app .required-badge {
+  border-color: var(--ui-warning-line);
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.tag-app .warning-text {
+  color: var(--ui-warning);
+}
+.tag-app .editor-hint,
+.tag-app .muted {
+  color: var(--ui-text-muted);
+}
+.tag-app .field,
+.tag-app .detail-form label {
+  color: #34463b;
+}
+.tag-app .field input,
+.tag-app .field textarea,
+.tag-app .detail-form input,
+.tag-app .detail-form select,
+.tag-app .detail-form textarea {
+  color: var(--ui-text);
+}
+.tag-app .empty-state svg {
+  color: #7fa58f;
+}
+.tag-app .empty-state h3 {
+  color: var(--ui-text);
+}
+.tag-app .output-text {
+  background: var(--ui-raised);
+}
+.tag-app .local-badge {
+  gap: 0;
+  font-size: 12px;
+}
+.tag-app .local-badge.save-error {
+  color: var(--ui-danger);
+  font-weight: 700;
+}
+.tag-app .error-banner {
+  border-color: var(--ui-danger-line);
+  background: var(--ui-danger-soft);
+  color: #743e37;
+}
+.light-kit.tag-app .file-button {
+  border: 1px dashed #b4d4bc;
+}
+.tag-app .reference-strip span {
+  background: #ffffffe0;
+  color: var(--ui-text);
+}
+.tag-app .reference-preview {
+  background: #f1f5f2;
+}
+.tag-app .reference-preview > span {
+  background: #ffffffe6;
+  color: var(--ui-text);
+}
+.tag-app .context-menu {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  box-shadow: 0 12px 36px #1b3a2726;
+}
+.tag-app .toast {
+  border-color: #1f3a2c;
+  background: #1f3a2c;
+  color: #fff;
+  box-shadow: 0 8px 30px #1b3a2740;
+}
+.light-kit.tag-app .toast button {
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+}
+
+@media (max-width: 1000px) {
+  .tag-app .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 680px) {
+  .tag-app > .tag-scroll {
+    flex: 1 1 auto;
+  }
+  .light-kit.tag-app .tag-targets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tag-app .tag-targets h2 {
+    display: none;
+  }
+  .light-kit.tag-app .tag-targets button {
+    width: auto;
+    min-height: 36px;
+  }
+  .light-kit.tag-app .tag-targets .tag-goal,
+  .tag-app .tag-targets .tag-target-add {
+    margin-top: 0;
+  }
+  .tag-app .workspace {
+    padding-top: 16px;
+  }
+  .tag-app .panel {
+    padding: 16px;
+  }
+}
+
+/* 그룹 색은 글자 대신 앞의 점이 맡습니다. 글자는 밝은 바탕에서 읽히는 색을 유지합니다. */
+.tag-app .group-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #3f5146;
+}
+.tag-app .group-swatch::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--group) 78%, #2b3a31);
+}
+.tag-app .group-heading .group-swatch {
+  color: var(--ui-text);
+  font-weight: 700;
+}
+.tag-app .search-field {
+  border-color: #d3e0d6;
+  border-radius: 8px;
+  background: #f9fbf9;
+}
+.light-kit.tag-app .search-field input {
+  border: 0;
+  background: transparent;
+}
+.light-kit.tag-app .context-menu button {
+  justify-content: space-between;
+  width: 100%;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+}
+.light-kit.tag-app .context-menu button:hover:not(:disabled) {
+  background: #f0f7f1;
+}
+/* 12px 미만이던 보조 글자를 읽을 수 있는 크기로 올립니다. */
+.tag-app .group-pill small,
+.tag-app .group-heading small,
+.tag-app .tag-name span,
+.tag-app .tag-name small,
+.tag-app .editor-hint {
+  font-size: 12px;
+}

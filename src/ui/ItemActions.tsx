@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { GripVertical, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, GripVertical, MoreHorizontal, CopyPlus, Trash2 } from 'lucide-react';
 
 type Action = { label: string; run: () => void; disabled?: boolean };
 
@@ -10,6 +10,7 @@ export function ItemActions({
   label,
   caption,
   disabled,
+  direct = false,
   move,
   drop,
   actions = [],
@@ -20,6 +21,7 @@ export function ItemActions({
   label: string;
   caption?: string;
   disabled?: boolean;
+  direct?: boolean;
   move: (direction: number) => void;
   drop: (id: string) => void;
   actions?: Action[];
@@ -75,6 +77,7 @@ export function ItemActions({
       }}
       onContextMenu={(e) => {
         if (
+          !direct &&
           !disabled &&
           !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable]') &&
           !window.getSelection()?.toString()
@@ -84,7 +87,18 @@ export function ItemActions({
         }
       }}
     >
-      <div className="item-action-bar">
+      {direct ? (
+        <div className="item-action-bar item-action-bar-direct">
+          <button className="icon-button" disabled={disabled || actions.find((action) => action.label === '위로 이동')?.disabled} aria-label={`${label} 위로 이동`} title="위로 이동" onClick={() => move(-1)}><ChevronUp size={15} /></button>
+          <button className="icon-button" disabled={disabled || actions.find((action) => action.label === '아래로 이동')?.disabled} aria-label={`${label} 아래로 이동`} title="아래로 이동" onClick={() => move(1)}><ChevronDown size={15} /></button>
+          <span className="item-action-label">{caption ?? label}</span>
+          {actions.filter((action) => ['복사', '복제', '삭제'].includes(action.label)).map((action) => (
+            <button key={action.label} className="icon-button" disabled={disabled || action.disabled} aria-label={`${label} ${action.label}`} title={action.label} onClick={action.run}>
+              {action.label === '복사' ? <Copy size={14} /> : action.label === '복제' ? <CopyPlus size={14} /> : <Trash2 size={14} />}
+            </button>
+          ))}
+        </div>
+      ) : <div className="item-action-bar">
         <button
           className="icon-button item-grip"
           draggable={!disabled}
@@ -123,8 +137,8 @@ export function ItemActions({
         >
           <MoreHorizontal size={16} />
         </button>
-      </div>
-      {open && (
+      </div>}
+      {!direct && open && (
         <div
           ref={menu}
           className="item-menu"

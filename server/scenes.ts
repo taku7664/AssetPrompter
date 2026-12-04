@@ -4,7 +4,16 @@ import { sceneSchema } from '../src/core/scene.ts';
 import { sceneSubmissionSchema, type SceneRun } from '../src/core/scene-runs.ts';
 import { outcomeSchema } from '../src/core/character-runs.ts';
 import { compileScene } from './scene-compiler.ts';
-import { sceneReviewSchema, type SavedSceneReview } from '../src/core/scene-review.ts';
+import {
+  sceneReviewSchema,
+  type SavedSceneReview,
+  type SceneSupportingCandidate,
+} from '../src/core/scene-review.ts';
+import {
+  sceneAcceptanceIssues,
+  sceneDecisionSchema,
+  type SceneDecision,
+} from '../src/core/scene-decision.ts';
 
 /** 조합 버전과 준비·실제 제출·결과를 보관하며 원본 자산을 수정하지 않습니다. */
 export class SceneStore {
@@ -17,6 +26,9 @@ export class SceneStore {
         data TEXT NOT NULL, PRIMARY KEY(id, revision));
       CREATE TABLE IF NOT EXISTS scene_runs (id TEXT PRIMARY KEY, scene_id TEXT NOT NULL, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS scene_reviews (
+        run_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL,
+        PRIMARY KEY(run_id, revision));
+      CREATE TABLE IF NOT EXISTS scene_decisions (
         run_id TEXT NOT NULL, revision INTEGER NOT NULL, data TEXT NOT NULL,
         PRIMARY KEY(run_id, revision));`);
   }
@@ -109,6 +121,7 @@ export class SceneStore {
       promptSha256: createHash('sha256').update(output.prompt).digest('hex'),
       images: output.images,
       report: output.report,
+      ...('sourceMap' in output ? { sourceMap: output.sourceMap } : {}),
       reviewTargets: output.reviewTargets,
       maxCharacters: saved.draft.maxCharacters ?? null,
       submission: null,
@@ -214,6 +227,78 @@ export class SceneStore {
       .all(id)
       .map((row) => JSON.parse(String(row.data)));
   }
+  /** 원래 결과에서 직접 시작했고 실제 제출이 일치하는 보조 결과만 검수 후보로 보여 줍니다. */
+  supportingCandidates(id: string): SceneSupportingCandidate[] {
+    const parent = this.run(id);
+    const parentOutcome = parent?.outcome;
+    if (parentOutcome?.status !== 'images') return [];
+    return this.db
+      .prepare('SELECT data FROM scene_runs ORDER BY rowid DESC')
+      .all()
+      .flatMap((row): SceneSupportingCandidate[] => {
+        const run = JSON.parse(String(row.data)) as SceneRun;
+        const branch = run.snapshot.editBranch;
+        if (
+          branch?.runId !== id ||
+          !parentOutcome.fileIds.includes(branch.candidateFileId) ||
+          !run.submission ||
+          run.outcome?.status !== 'images' ||
+          run.submission.prompt !== run.prompt ||
+          run.submission.promptSha256 !== run.promptSha256 ||
+          run.submission.fileIds.length !== run.images.length ||
+          run.submission.fileIds.some((fileId, index) => fileId !== run.images[index].fileId)
+        )
+          return [];
+        return run.outcome.fileIds.map((candidateFileId) => ({
+          runId: run.id,
+          candidateFileId,
+          parentCandidateFileId: branch.candidateFileId,
+          sceneName: run.snapshot.name,
+          preparedAt: run.preparedAt,
+        }));
+      });
+  }
+  decisions(id: string): SceneDecision[] {
+    return this.db
+      .prepare('SELECT data FROM scene_decisions WHERE run_id=? ORDER BY revision DESC')
+      .all(id)
+      .map((row) => JSON.parse(String(row.data)));
+  }
+  /** 최신 검수에 묶어 결과 판정을 새 이력으로 남깁니다. 채택은 원래 요청과 모든 항목의 일치를 요구합니다. */
+  decide(id: string, input: unknown, expectedRevision: number) {
+    const value = sceneDecisionSchema.parse(input);
+    if (!Number.isInteger(expectedRevision) || expectedRevision < 0)
+      throw new Error('판정 기준 버전이 올바르지 않습니다.');
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const run = this.run(id);
+      if (!run) throw new Error('조합 제출 기록을 찾지 못했습니다.');
+      const latest = this.decisions(id)[0];
+      if ((latest?.revision ?? 0) !== expectedRevision)
+        throw new Error('다른 창에서 판정을 저장했습니다. 최신 판정을 확인하세요.');
+      const review = this.reviews(id)[0];
+      if (!review || review.revision !== value.reviewRevision)
+        throw new Error('최신 검수를 먼저 저장하고 다시 확인하세요.');
+      if (value.status === 'accepted') {
+        const issues = sceneAcceptanceIssues(run, review);
+        if (issues.length) throw new Error(`채택할 수 없습니다. ${issues.join(' / ')}`);
+      }
+      const decision: SceneDecision = {
+        ...value,
+        revision: (latest?.revision ?? 0) + 1,
+        candidateFileId: review.candidateFileId,
+        recordedAt: new Date().toISOString(),
+      };
+      this.db
+        .prepare('INSERT INTO scene_decisions VALUES (?, ?, ?)')
+        .run(id, decision.revision, JSON.stringify(decision));
+      this.db.exec('COMMIT');
+      return decision;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
   /** 고정된 검수 목표에 관찰만 연결합니다. 다른 창의 검수를 덮어쓰지 않고 새 버전을 남깁니다. */
   review(id: string, input: unknown, expectedRevision: number, files: ReadonlySet<string>) {
     const value = sceneReviewSchema.parse(input);
@@ -255,6 +340,19 @@ export class SceneStore {
         throw new Error('검수 항목이 중복되거나 제출 당시 목표에 없습니다.');
       if (value.items.some((item) => item.verdict !== 'unreviewed' && !item.observation.trim()))
         throw new Error('판정한 항목에는 관찰 내용 또는 확인하지 못한 이유를 적으세요.');
+      const supporting = new Set(
+        this.supportingCandidates(id)
+          .filter((candidate) => candidate.parentCandidateFileId === value.candidateFileId)
+          .map((candidate) => `${candidate.runId}:${candidate.candidateFileId}`),
+      );
+      for (const item of value.items) {
+        const evidence = item.supportingEvidence ?? [];
+        const keys = evidence.map((entry) => `${entry.runId}:${entry.candidateFileId}`);
+        if (new Set(keys).size !== keys.length || keys.some((key) => !supporting.has(key)))
+          throw new Error('이 결과에서 직접 시작한 보조 실행의 후보만 근거로 선택하세요.');
+        if (evidence.some((entry) => !files.has(entry.candidateFileId)))
+          throw new Error('보조 결과 파일을 찾지 못했습니다.');
+      }
       const latest = this.reviews(id)[0]?.revision ?? 0;
       if (latest !== expectedRevision)
         throw new Error('다른 창에서 검수를 저장했습니다. 최신 검수를 확인하세요.');

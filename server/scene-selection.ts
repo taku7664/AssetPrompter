@@ -1,5 +1,5 @@
 import { sceneSchema } from '../src/core/scene.ts';
-import { inspectWeightedGuide } from '../src/core/weighted-guide.ts';
+import { guideAcceptanceIssues, inspectWeightedGuide } from '../src/core/weighted-guide.ts';
 import { costumeCombinationConflicts } from '../src/core/costume-conflicts.ts';
 import { acceptanceIssues } from '../src/core/character-decision.ts';
 import { costumeAcceptanceIssues, costumeReviewTargets } from '../src/core/costume-runs.ts';
@@ -217,6 +217,9 @@ export function resolveSceneSelection(
       errors.push(`${pick.id}: 가이드 적용 대상이 중복되거나 없습니다.`);
     const checked = inspectWeightedGuide(saved.draft, availableFiles);
     errors.push(...checked.errors.map((e) => `${pick.id}: ${e}`));
+    errors.push(
+      ...guideAcceptanceIssues(saved.draft, availableFiles).map((e) => `${pick.id}: ${e}`),
+    );
     guides.push({ selection: pick, draft: saved.draft });
   }
   for (const relation of scene.relations) {

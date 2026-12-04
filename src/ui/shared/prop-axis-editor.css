@@ -1,0 +1,32 @@
+.prop-axis-dialog { max-height: 95vh; }
+.prop-axis-source-choice { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-size: 12px; color: #60736a; }
+.prop-axis-source-choice button { padding: 6px 9px; border: 1px solid var(--border, #cbded0); border-radius: 6px; background: transparent; color: #245f45; white-space: nowrap; }
+.prop-axis-source-choice button:hover, .prop-axis-source-choice button:focus-visible { background: #eff6f1; }
+.prop-axis-file { display: grid; gap: 7px; margin: 8px 0; }
+.prop-axis-existing-base { display: grid; justify-items: start; gap: 8px; padding: 10px 0; border-bottom: 1px solid #dce7df; }
+.prop-axis-existing-base label { display: grid; gap: 6px; width: 100%; }
+.prop-axis-existing-base select { max-width: 100%; }
+.prop-axis-existing-base p { margin: 0; color: #60736a; }
+.prop-axis-existing-base img { width: auto; max-width: 120px; max-height: 150px; object-fit: contain; border: 1px solid #dce7df; }
+.prop-axis-existing-base button { padding: 6px 9px; border: 1px solid var(--border, #cbded0); border-radius: 6px; background: transparent; color: inherit; }
+.prop-axis-active-base { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 7px 9px; border: 1px solid #dce7df; border-radius: 7px; color: #405e4e; font-size: 12px; line-height: 1.5; }
+.prop-axis-active-base img { width: 42px; height: 54px; object-fit: contain; flex: none; }
+.prop-axis-prep { margin: 8px 0; font-size: 13px; }
+.prop-axis-prep[open] { display: grid; gap: 8px; }
+.prop-axis-prep a { color: #246648; }
+.prop-axis-prompt { position: relative; padding: 12px 48px 12px 12px; border: 1px solid #dce7df; border-radius: 7px; background: #f8faf8; user-select: text; }
+.prop-axis-prompt .copy-icon-action { position: absolute; top: 6px; right: 6px; }
+.prop-axis-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.prop-axis-quick-tools { display: flex; justify-content: flex-end; margin: 8px 0 2px; }
+.prop-axis-tools button, .prop-axis-actions button { padding: 6px 9px; border: 1px solid var(--border, #cbded0); border-radius: 6px; background: transparent; color: inherit; }
+.prop-axis-quick-tools button { padding: 5px 8px; border: 1px solid var(--border, #cbded0); border-radius: 6px; background: transparent; color: inherit; }
+.prop-axis-tools button[aria-pressed='true'] { border-color: #398267; color: #206344; }
+.prop-axis-quick-tools button[aria-pressed='true'] { border-color: #398267; color: #206344; }
+.prop-axis-tools label { display: inline-flex; align-items: center; gap: 6px; }
+.prop-axis-tools input[type='range'] { width: 92px; }
+.prop-axis-tools output { min-width: 2em; font-variant-numeric: tabular-nums; }
+.prop-axis-hint { margin: 8px 0; font-size: 13px; }
+.prop-axis-stage { min-width: 0; }
+.prop-axis-canvas { display: block; max-width: 100%; max-height: 54vh; width: auto; height: auto; margin: auto; touch-action: none; border: 1px solid #dce7df; background: #f8faf8; cursor: crosshair; }
+.prop-axis-stage-zoom .prop-axis-canvas { width: 100%; max-height: none; }
+.prop-axis-actions { display: flex; justify-content: flex-end; margin: 8px 0; }

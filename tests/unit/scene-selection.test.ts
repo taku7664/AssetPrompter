@@ -1,3 +1,5 @@
+import { completeBodyFixture } from '../character-fixture.ts';
+import { acceptedGuideFixture } from '../guide-fixture.ts';
 import { expect, it } from 'vitest';
 import { CharacterStore } from '../../server/characters.ts';
 import { CostumeStore } from '../../server/costumes.ts';
@@ -206,7 +208,7 @@ it('가이드 목록은 과거 원문과 오류·누락 근거를 버전별로 �
     const list = sceneSources(s.stores, (id) => files.has(id));
     expect(list.guides.map((row) => row.revision)).toEqual([2, 1]);
     expect(list.guides[1].draft.text).toBe(draft.text);
-    expect(list.guides[1].reasons).toEqual([]);
+    expect(list.guides[1].reasons).toEqual(['채택한 기준 이미지가 없습니다.']);
     expect(list.guides[0].reasons.join()).toContain('닫히지');
     expect(sceneSources(s.stores, () => false).guides[1].reasons.join()).toContain('근거 파일');
     expect(s.stores.guides.load('guide', 1)?.draft.text).toBe(draft.text);
@@ -261,7 +263,7 @@ it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제
       images: [{ id: 'source', fileId: source, role: '원본', ignore: '' }],
       options: { ...CHARACTER_OUTPUT_DEFAULTS },
     });
-    draft.garment = '제작 전용 기준복';
+    completeBodyFixture(draft);
     s.stores.characters.save(draft, 0);
     const prepared = s.stores.characters.prepareRun('character', 1, allFiles);
     expect(prepared.error).toBeUndefined();
@@ -322,6 +324,11 @@ it('캐릭터 채택부터 최종 장면까지 연결하고 제작 지시를 제
     s.scene.imageOrder = [costume.pick.id, 'char'];
     const result = compileScene(s.scene, s.stores, allFiles);
     expect(result.errors).toEqual([]);
+    expect(result.sourceMap.map((entry) => entry.text).join('\n')).toBe(result.prompt);
+    expect(result.sourceMap.some((entry) => entry.source.includes('캐릭터 character v1'))).toBe(
+      true,
+    );
+    expect(result.sourceMap.some((entry) => entry.source.includes(candidate))).toBe(true);
     expect(result.images.map((i) => i.fileId)).toEqual([candidate, characterFile]);
     expect(result.prompt).toContain('이미지 2의 검수된 흉터');
     expect(result.prompt).not.toContain('제작 전용');
@@ -389,16 +396,19 @@ it('같은 파일의 역할을 합치고 가중치 원문·관계를 보존하�
     s.scene.assets.push(a.pick, { ...b.pick, subjectId: 'B' });
     const text = '  {{standing}}, [from above]\n1.3::holding hands::  ';
     s.stores.guides.save(
-      {
-        schemaVersion: 1,
-        id: 'g',
-        name: '동작',
-        kind: 'pose_composition',
-        text,
-        target: '인물 A와 인물 B',
-        supplement: '바닥에 접지',
-        references: [{ id: 'evidence', fileId: source, region: '동작만' }],
-      },
+      acceptedGuideFixture(
+        {
+          schemaVersion: 1,
+          id: 'g',
+          name: '동작',
+          kind: 'pose_composition',
+          text,
+          target: '인물 A와 인물 B',
+          supplement: '바닥에 접지',
+          references: [{ id: 'evidence', fileId: source, region: '동작만' }],
+        },
+        candidate,
+      ),
       0,
     );
     s.scene.guides.push({
@@ -423,15 +433,29 @@ it('같은 파일의 역할을 합치고 가중치 원문·관계를 보존하�
     expect(result.prompt).toContain(text);
     expect(
       result.reviewTargets.find((t) => t.id === JSON.stringify(['guide', 'guide']))?.target,
-    ).toBe(`${text}\n바닥에 접지`);
+    ).toBe(`이미지 1의 포즈·구도 기준과 비교\n${text}\n바닥에 접지`);
     expect(
       result.reviewTargets.find((t) => t.id === JSON.stringify(['relation', 'hands']))?.target,
     ).toContain('오른손');
     expect(result.prompt.match(/가중치 문법:/g)).toHaveLength(1);
-    expect(result.prompt).toContain('인물 A (A)의 왼손 → 인물 B (B)의 오른손: 잡는다');
+    expect(result.prompt).toContain('[관계·범위 보완]\n바닥에 접지');
+    // 대상은 이름으로만 부릅니다. 내부 식별자는 요청문·역할·검수 목표 어디에도 싣지 않습니다.
+    expect(result.prompt).toContain('인물 A의 왼손 → 인물 B의 오른손: 잡는다');
+    expect(result.prompt).not.toMatch(/인물 [AB] \(/);
+    for (const row of result.reviewTargets)
+      expect(`${row.label} ${row.target}`).not.toMatch(/\([AB]\)/);
+    // 이름으로만 구분하므로 같은 이름의 대상이 둘이면 제출을 막고 고칠 방법을 알려 줍니다.
+    const sameName = structuredClone(s.scene);
+    sameName.subjects[1].name = ' 인물 A ';
+    const blocked = compileScene(sameName, s.stores, files);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.prompt).toBe('');
+    expect(blocked.errors.join()).toContain('대상 이름이 겹칩니다: 인물 A');
     expect(result.images).toHaveLength(1);
     expect(result.images[0].role).toContain('인물 A');
     expect(result.images[0].role).toContain('인물 B');
+    expect(result.images[0].role).toContain('자세·카메라 시점·화면 배치');
+    expect(result.prompt).toContain('채택한 기준 이미지: 이미지 1');
     expect(result.images.some((i) => i.fileId === source)).toBe(false);
     s.scene.imageOrder = [a.pick.id];
     expect(compileScene(s.scene, s.stores, files).prompt).toBe('');
@@ -440,9 +464,105 @@ it('같은 파일의 역할을 합치고 가중치 원문·관계를 보존하�
   }
 });
 
+it('스타일 가이드의 설명 문장은 장면 요청문에 그림체 설명으로 싣는다', () => {
+  const s = setup();
+  try {
+    const a = s.add('coat-a');
+    s.scene.assets.push(a.pick);
+    const description =
+      '선은 연필로 그은 것처럼 결이 거칠다. 평면 채색 위에 청회색 그림자만 얹는다.';
+    s.stores.guides.save(
+      acceptedGuideFixture(
+        {
+          schemaVersion: 1,
+          id: 'look',
+          name: '그림체',
+          kind: 'style',
+          text: 'flat_color',
+          target: '장면 전체',
+          supplement: description,
+          references: [{ id: 'evidence', fileId: source, region: '선과 채색' }],
+        },
+        candidate,
+      ),
+      0,
+    );
+    s.scene.guides.push({
+      id: 'style',
+      guideId: 'look',
+      revision: 1,
+      subjectIds: [],
+      sceneWide: true,
+      reviewed: true,
+    });
+    const result = compileScene(s.scene, s.stores, files);
+    expect(result.errors).toEqual([]);
+    expect(result.prompt).toContain(`flat_color\n[그림체 설명]\n${description}`);
+    expect(result.prompt).not.toContain('[관계·범위 보완]');
+    // 검수 목표에도 같은 문장이 남아, 결과를 이 설명과 대조하게 됩니다.
+    expect(
+      result.reviewTargets.find((t) => t.id === JSON.stringify(['guide', 'style']))?.target,
+    ).toContain(description);
+  } finally {
+    s.close();
+  }
+});
+
 const source = `${'a'.repeat(64)}.png`;
 const candidate = `${'b'.repeat(64)}.png`;
 const files = new Set([source, candidate]);
+it('포즈 가이드를 자산보다 먼저 첨부해도 역할과 가이드 번호를 함께 갱신한다', () => {
+  const s = setup();
+  const poseFile = `${'c'.repeat(64)}.png`;
+  const available = new Set([...files, poseFile]);
+  try {
+    const costume = s.add('pose-order-costume');
+    s.scene.assets.push(costume.pick);
+    s.stores.guides.save(
+      acceptedGuideFixture(
+        {
+          schemaVersion: 1,
+          id: 'pose-order-guide',
+          name: '포즈 사진',
+          kind: 'pose_composition',
+          text: '왼팔 들기',
+          target: '인물 A',
+          supplement: '',
+          references: [{ id: 'source', fileId: source, region: '관절' }],
+        },
+        poseFile,
+      ),
+      0,
+    );
+    s.scene.guides.push({
+      id: 'pose-pick',
+      guideId: 'pose-order-guide',
+      revision: 1,
+      subjectIds: [],
+      sceneWide: true,
+      reviewed: true,
+    });
+    s.scene.referenceOrder = ['pose-pick', costume.pick.id];
+    const result = compileScene(s.scene, s.stores, available);
+    expect(result.errors).toEqual([]);
+    expect(result.images.map((image) => image.fileId)).toEqual([poseFile, candidate]);
+    expect(result.images[0].ignore).toContain('얼굴 정체성·머리카락 형태·체형·의상');
+    expect(result.prompt).toContain(
+      '이미지 1: 장면 전체의 자세·카메라 시점·화면 배치 기준. 적용하지 않을 내용: 장면 전체의 이 참조 역할에서 참조 인물의 얼굴 정체성·머리카락 형태·체형·의상.',
+    );
+    expect(
+      result.reviewTargets.find((target) => target.id === '["guide","pose-pick"]')?.target,
+    ).toContain('이미지 1의 포즈·구도 기준');
+    expect(result.prompt).toContain('채택한 기준 이미지: 이미지 1');
+    expect(result.prompt).not.toContain('가중치 문법:');
+    expect(result.prompt).toContain('이미지 2: 인물 A의 의상');
+    expect(result.sourceMap.map((entry) => entry.text).join('\n')).toBe(result.prompt);
+    s.scene.referenceOrder = [costume.pick.id];
+    expect(compileScene(s.scene, s.stores, available).errors.join()).toContain('참조 첨부 순서');
+  } finally {
+    s.close();
+  }
+});
 function setup() {
   const stores = {
     characters: new CharacterStore(':memory:'),
@@ -630,7 +750,7 @@ it('가이드 버전·확인 상태·적용 대상·근거 파일을 검사하�
       supplement: '왼손',
       references: [{ id: 'r', fileId: source, region: '동작' }],
     };
-    s.stores.guides.save(draft, 0);
+    s.stores.guides.save(acceptedGuideFixture(draft, candidate), 0);
     s.scene.guides.push({
       id: 'g',
       guideId: 'guide',

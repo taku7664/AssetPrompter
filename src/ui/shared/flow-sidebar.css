@@ -1,0 +1,123 @@
+.flow-rail {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 25px 20px;
+  border-right: 1px solid #e2eae4;
+  background: #fdfefd;
+}
+.flow-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #315d4b;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.flow-rail-intro {
+  margin: 37px 7px 22px;
+}
+.flow-rail-intro small {
+  color: #688e77;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+}
+.flow-rail-intro h1 {
+  margin: 7px 0 8px;
+  font-size: 24px;
+  letter-spacing: -0.055em;
+  line-height: 1.25;
+}
+.flow-rail-intro p {
+  margin: 0;
+  color: #728179;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.flow-rail-scroll {
+  flex: 1;
+  min-height: 0;
+}
+.flow-steps {
+  position: relative;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+.flow-steps::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 25px;
+  top: 25px;
+  bottom: 25px;
+  width: 2px;
+  background: #d8e7dc;
+}
+.flow-steps li {
+  position: relative;
+  z-index: 1;
+}
+.flow-step {
+  width: 100%;
+  min-height: 70px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 11px 12px;
+  text-align: left;
+  color: #53635a;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.flow-step:hover:not(:disabled) {
+  background: #f0f7f1;
+  border-color: #e1eee4;
+}
+.flow-step[aria-current='step'] {
+  background: #eaf5ee;
+  border-color: #b8d9c3;
+  color: #245c40;
+}
+.flow-step-number {
+  position: relative;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  border: 1px solid #cfdfd3;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  color: #627d6d;
+  font-size: 12px;
+  font-weight: 800;
+}
+.flow-step[aria-current='step'] .flow-step-number {
+  background: #307854;
+  border-color: #307854;
+  color: #fff;
+}
+.flow-step-copy {
+  display: grid;
+  gap: 5px;
+  padding-top: 2px;
+  min-width: 0;
+}
+.flow-step-copy strong {
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: -0.035em;
+}
+.flow-step-copy small {
+  color: #7a8a80;
+  font-size: 11px;
+  line-height: 1.4;
+}

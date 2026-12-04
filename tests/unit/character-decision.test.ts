@@ -1,3 +1,4 @@
+import { completeBodyFixture } from '../character-fixture.ts';
 import { expect, it } from 'vitest';
 import { CharacterStore } from '../../server/characters.ts';
 import { newCharacterProduction } from '../../src/core/character-production.ts';
@@ -20,7 +21,7 @@ it('실제 4면도의 순서·자세 실패와 체형 판정 보류를 저장하
     images: [{ id: 'source', fileId: source, role: '원본', ignore: '' }],
     options: { ...CHARACTER_OUTPUT_DEFAULTS },
   });
-  draft.garment = '이번 작업의 크롭 상의와 쇼츠';
+  completeBodyFixture(draft);
   try {
     store.save(draft, 0);
     const run = store.prepareRun(draft.character.id, 1, files).run!;
@@ -70,7 +71,7 @@ it('실제 4면도의 순서·자세 실패와 체형 판정 보류를 저장하
       0,
     ).error;
     expect(error).toContain('네 시점의 순서·방향: 불일치');
-    expect(error).toContain('중립 직립 자세, 팔과 몸통 사이 간격 확보: 불일치');
+    expect(error).toContain('중립 직립 자세: 불일치');
     expect(error).toContain('확인 불가');
     expect(store.decisions(run.id)).toHaveLength(0);
     expect(store.reviews(run.id)[0].items).toEqual(review.items);
@@ -96,7 +97,7 @@ it('채택에는 최신 전체 검수가 필요하고 반려·판정 이력과 �
     images: [{ id: 'source', fileId: source, role: '원본', ignore: '' }],
     options: { ...CHARACTER_OUTPUT_DEFAULTS },
   });
-  draft.garment = '사용자가 정한 복장';
+  completeBodyFixture(draft);
   try {
     store.save(draft, 0);
     const run = store.prepareRun('case', 1, files).run!;
@@ -174,41 +175,7 @@ it('채택에는 최신 전체 검수가 필요하고 반려·판정 이력과 �
     draft.garmentProfile = MEASUREMENT_GARMENT.id;
     draft.garment = MEASUREMENT_GARMENT.text;
     store.save(draft, 1);
-    const limited = store.prepareRun('case', 2, files).run!;
-    store.recordSubmission(
-      limited.id,
-      { prompt: limited.prompt, fileIds: [source], service: '검사', model: '', note: '' },
-      files,
-    );
-    store.recordOutcome(limited.id, { status: 'images', fileIds: [candidate], note: '' }, files);
-    store.saveReview(
-      limited.id,
-      {
-        ...review,
-        items: store.reviewTargets(limited.id)!.map((t) => ({
-          id: t.id,
-          requirementId: t.id,
-          label: t.label,
-          target: t.target,
-          region: '각 패널',
-          observation: '검사용 관찰',
-          verdict: 'match',
-          inputConfirmed: true,
-        })),
-      },
-      0,
-    );
-    expect(
-      store.saveDecision(limited.id, { reviewRevision: 1, status: 'accepted', reason: '검사' }, 0)
-        .error,
-    ).toContain('미리보기용');
-    expect(
-      store.saveDecision(
-        limited.id,
-        { reviewRevision: 1, status: 'preview', reason: '가림 보류' },
-        0,
-      ).decision?.status,
-    ).toBe('preview');
+    expect(store.prepareRun('case', 2, files).error).toContain('체형 기준');
   } finally {
     store.close();
   }

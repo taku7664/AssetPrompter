@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('캐릭터 이미지·설정·도움말·저장·다시 열기와 이전 작업실 이동', async ({ page }) => {
+test('캐릭터 이미지·설정·도움말·저장·다시 열기와 태그 화면 이동', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   const name = `캐릭터 검수 ${Date.now()}`;
@@ -61,7 +61,7 @@ test('캐릭터 이미지·설정·도움말·저장·다시 열기와 이전 �
     path: '.cache/playwright/results/character-workspace.png',
     fullPage: true,
   });
-  await page.getByRole('link', { name: '기존 태그 작업실' }).click();
+  await page.getByRole('link', { name: '태그', exact: true }).click();
   await expect(page.getByRole('heading', { name: '태그 편집', exact: true })).toBeVisible();
 });
 
@@ -119,7 +119,8 @@ test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한
     '뒤통수 아래에서 연결 (채택한 추정)',
   );
   await page.getByLabel('내가 채택한 추정값을 생성 입력에 포함', { exact: true }).uncheck();
-  await expect(page.getByLabel('캐릭터 제출문')).toContainText('미확정: 뒤쪽이 보이지 않음');
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('원본에서 확인되지 않음');
+  await expect(page.getByLabel('캐릭터 제출문')).not.toContainText('뒤쪽이 보이지 않음');
   await page.getByLabel('내가 채택한 추정값을 생성 입력에 포함', { exact: true }).check();
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
@@ -138,7 +139,8 @@ test('추정 후보를 채택·해제하고 원본과 후보를 따로 저장한
     .locator('.character-fields')
     .screenshot({ path: '.cache/playwright/results/character-candidates.png' });
   await page.getByRole('button', { name: '채택 해제', exact: true }).click();
-  await expect(page.getByLabel('캐릭터 제출문')).toContainText('미확정: 뒤쪽이 보이지 않음');
+  await expect(page.getByLabel('캐릭터 제출문')).toContainText('원본에서 확인되지 않음');
+  await expect(page.getByLabel('캐릭터 제출문')).not.toContainText('뒤쪽이 보이지 않음');
 });
 
 test('과거 저장 버전을 사본으로 이어가며 최신 버전은 유지한다', async ({ page, request }) => {

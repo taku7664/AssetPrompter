@@ -13,7 +13,7 @@ import { GROUPS, groupLabel, type GroupId } from '../core/groups.ts';
 import { extractionPrompt, imageUrl } from '../core/references.ts';
 import type { Work } from '../core/model.ts';
 import { api } from './api.ts';
-import { Dialog } from './Dialog.tsx';
+import { Dialog } from './shared/Dialog.tsx';
 
 interface Props {
   work: Work;

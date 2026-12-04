@@ -1,3 +1,4 @@
+import { completeBodyFixture } from '../character-fixture.ts';
 import { expect, test } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,7 @@ import { CHARACTER_OUTPUT_DEFAULTS } from '../../src/core/character.ts';
 import { newCharacterProduction } from '../../src/core/character-production.ts';
 import { characterReviewTargets } from '../../src/core/character-review-targets.ts';
 
-test('191개 필수 조건의 201개 검수 목표를 누락 없이 저장·채택하며 중복과 미검수는 거절한다', async () => {
+test('191개 필수 조건의 236개 검수 목표를 누락 없이 저장·채택하며 중복과 미검수는 거절한다', async () => {
   const root = resolve(tmpdir());
   const directory = mkdtempSync(join(root, 'assetprompter-review-'));
   const images = new ImageStore(directory);
@@ -54,7 +55,7 @@ test('191개 필수 조건의 201개 검수 목표를 누락 없이 저장·채�
         derived: null,
       })),
     });
-    draft.garment = 'user specified';
+    completeBodyFixture(draft);
     expect((await post('/characters', { draft, revision: 0 })).status).toBe(200);
     const prepared = await post('/characters/many-fields/runs', { revision: 1 });
     expect(prepared.status).toBe(201);
@@ -80,7 +81,7 @@ test('191개 필수 조건의 201개 검수 목표를 누락 없이 저장·채�
       ).status,
     ).toBe(201);
     const targets = characterReviewTargets(draft);
-    expect(targets).toHaveLength(201);
+    expect(targets).toHaveLength(236);
     const review = {
       candidateFileId: image.fileId,
       referenceFileIds: [image.fileId],

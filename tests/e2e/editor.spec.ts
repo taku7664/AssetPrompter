@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { makeTag, newWork } from '../../src/core/model.ts';
 
 test('별칭과 단어 순서로 편집 목록을 찾고 사전의 전체 검색 결과를 보여 준다', async ({ page }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   const search = page.getByRole('textbox', { name: '태그 검색', exact: true });
   await search.fill('검정머리');
   await expect(page.getByRole('row')).toHaveCount(1);
@@ -31,7 +31,7 @@ test.beforeEach(async ({ request, context }) => {
 });
 
 test('클릭·범위 선택 후 잘라내어 다른 대상에 붙이고 되돌린다', async ({ page }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   const rows = page.getByRole('row');
   await expect(rows).toHaveCount(3);
   await rows.nth(0).click();
@@ -55,7 +55,7 @@ test('클릭·범위 선택 후 잘라내어 다른 대상에 붙이고 되돌�
 });
 
 test('그룹 이동·순서 변경·비활성 상태를 저장하고 다시 연다', async ({ page }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   await page.getByRole('row').nth(2).click();
   await page.getByRole('button', { name: '선택 위로', exact: true }).click();
   await expect(page.getByRole('row').nth(1)).toContainText('blue_eyes');
@@ -71,7 +71,7 @@ test('그룹 이동·순서 변경·비활성 상태를 저장하고 다시 연�
 });
 
 test('드래그로 다른 그룹과 대상에 옮긴다', async ({ page }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   const row = page.getByRole('row').filter({ hasText: 'black_hair' });
   await row
     .locator('.drag-handle')
@@ -88,7 +88,7 @@ test('드래그로 다른 그룹과 대상에 옮긴다', async ({ page }) => {
 });
 
 test('클립보드 쓰기에 실패해도 잘라낼 원본은 유지한다', async ({ page }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   await page.getByRole('row').first().click();
   await page.evaluate(() => {
     navigator.clipboard.write = async () => {
@@ -103,7 +103,7 @@ test('클립보드 쓰기에 실패해도 잘라낼 원본은 유지한다', asy
 });
 
 test('입력 칸의 선택·잘라내기는 태그를 삭제하지 않는다', async ({ page }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   await page.getByRole('row').first().click();
   await page.getByLabel('보완 설명', { exact: true }).focus();
   await page.keyboard.press('Control+a');
@@ -113,7 +113,7 @@ test('입력 칸의 선택·잘라내기는 태그를 삭제하지 않는다', a
 });
 
 test('별칭 검색과 직접 추가를 사용하고 좁은 창에서도 조작한다', async ({ page }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   await page.getByLabel('태그 검색').fill('검은머리');
   await page.locator('.search-results').getByRole('button').first().click();
   await expect(page.getByRole('row')).toHaveCount(4);
@@ -129,7 +129,7 @@ test('별칭 검색과 직접 추가를 사용하고 좁은 창에서도 조작�
 });
 
 test('자동 저장 요청 도중 되돌려도 마지막 편집 상태가 저장된다', async ({ page, request }) => {
-  await page.goto('/legacy');
+  await page.goto('/tags');
   await expect(page.getByRole('row')).toHaveCount(3);
   let release: () => void = () => {};
   const waiting = new Promise<void>((resolve) => {

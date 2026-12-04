@@ -12,14 +12,17 @@ import { WeightedGuideStore } from './weighted-guides.ts';
 import { weightedGuideRoutes } from './weighted-guide-routes.ts';
 import { SceneStore } from './scenes.ts';
 import { sceneRoutes } from './scene-routes.ts';
+import { TurnaroundStore, turnaroundRoutes } from './turnarounds.ts';
 import { costumeSchema, compileCostume } from '../src/core/costume.ts';
 import { outcomeSchema, submissionSchema } from '../src/core/character-runs.ts';
 import { characterReviewSchema } from '../src/core/character-review.ts';
 import { decisionSchema } from '../src/core/character-decision.ts';
 import {
+  CHARACTER_VIEWS,
   characterProductionSchema,
   compileCharacterProduction,
 } from '../src/core/character-production.ts';
+import { viewAreasFromSpans, viewCropRequestSchema } from '../src/core/character-view-crops.ts';
 
 /** 다른 웹사이트가 로컬 저장 API를 호출하지 못하게 동일 출처만 허용합니다. */
 export function createApp(
@@ -29,6 +32,7 @@ export function createApp(
   costumes = new CostumeStore(':memory:'),
   guides = new WeightedGuideStore(':memory:'),
   scenes = new SceneStore(':memory:'),
+  turnarounds = new TurnaroundStore(':memory:'),
 ) {
   const app = express();
   app.locals.store = store;
@@ -48,6 +52,7 @@ export function createApp(
   app.use(express.json({ limit: '8mb' }));
   app.use('/api', costumeRoutes(costumes, images));
   app.use('/api', weightedGuideRoutes(guides, images));
+  app.use('/api', turnaroundRoutes(turnarounds, images));
   app.use('/api', sceneRoutes(scenes, { characters, costumes, guides }, images));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/costumes', (_req, res) => res.json(costumes.list()));
@@ -111,6 +116,98 @@ export function createApp(
     res.json({ draft });
   });
   app.get('/api/characters/:id/runs', (req, res) => res.json(characters.runs(req.params.id)));
+  app.get('/api/character-runs/:id/view-crops', (req, res) => {
+    const sources = characters.viewCropSources(req.params.id);
+    if (!sources) {
+      res.status(404).json({ error: '결과 이미지를 등록한 제출 기록을 찾지 못했습니다.' });
+      return;
+    }
+    res.json({ ...sources, crops: characters.viewCrops(req.params.id) });
+  });
+  /** area를 주면 한 시점만, 생략하면 인물 사이 빈 구간을 찾아 시점 순서대로 같은 크기로 자릅니다. */
+  app.post('/api/character-runs/:id/view-crops', async (req, res) => {
+    const input = z
+      .union([
+        viewCropRequestSchema,
+        z.object({ sourceFileId: viewCropRequestSchema.shape.sourceFileId }).strict(),
+      ])
+      .parse(req.body);
+    const sources = characters.viewCropSources(req.params.id);
+    const size = images?.dimensions(input.sourceFileId);
+    if (!images || !sources || !size || !sources.fileIds.includes(input.sourceFileId)) {
+      res.status(404).json({ error: '이 제출의 결과 이미지를 찾지 못했습니다.' });
+      return;
+    }
+    const current = sources.views.filter((v): v is (typeof CHARACTER_VIEWS)[number] =>
+      (CHARACTER_VIEWS as readonly string[]).includes(v),
+    );
+    if (current.length !== sources.views.length) {
+      res.status(400).json({
+        error: '이전 구성(측면 1개 + 사선)의 결과는 시점별로 자를 수 없습니다.',
+      });
+      return;
+    }
+    const found = 'area' in input ? null : await images.figureSpans(input.sourceFileId);
+    let split: ReturnType<typeof viewAreasFromSpans<(typeof current)[number]>> | null = null;
+    try {
+      if (found) split = viewAreasFromSpans(found, found.spans, current);
+    } catch (error) {
+      // 인물이 붙어 있어 나눌 수 없는 결과는 사용자가 영역을 직접 고르도록 사유를 그대로 알립니다.
+      res.status(400).json({ error: (error as Error).message });
+      return;
+    }
+    const parts = 'area' in input ? [{ view: input.view, area: input.area }] : split!.parts;
+    for (const part of parts) {
+      const saved =
+        split && found
+          ? await images.cropToCanvas(input.sourceFileId, part.area, split.canvas, found.background)
+          : await images.crop(input.sourceFileId, part.area);
+      const result = characters.saveViewCrop(req.params.id, {
+        view: part.view,
+        sourceFileId: input.sourceFileId,
+        fileId: saved.fileId,
+        area: part.area,
+      });
+      if (result.error) {
+        res.status(400).json(result);
+        return;
+      }
+    }
+    res.status(201).json({ ...sources, crops: characters.viewCrops(req.params.id) });
+  });
+  /** 가로로 나란한 인물을 찾아 같은 크기 조각으로 자릅니다. 어느 작업의 결과인지는 묻지 않습니다. */
+  app.post('/api/view-split', async (req, res) => {
+    const input = z
+      .object({
+        fileId: viewCropRequestSchema.shape.sourceFileId,
+        views: z.array(z.enum(CHARACTER_VIEWS)).min(1).max(4),
+      })
+      .strict()
+      .parse(req.body);
+    if (!images?.path(input.fileId)) {
+      res.status(404).json({ error: '나눌 이미지를 찾지 못했습니다.' });
+      return;
+    }
+    const found = await images.figureSpans(input.fileId);
+    let split;
+    try {
+      split = viewAreasFromSpans(found, found.spans, input.views);
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+      return;
+    }
+    const crops = [];
+    for (const part of split.parts) {
+      const saved = await images.cropToCanvas(
+        input.fileId,
+        part.area,
+        split.canvas,
+        found.background,
+      );
+      crops.push({ ...part, sourceFileId: input.fileId, fileId: saved.fileId });
+    }
+    res.status(201).json({ crops, canvas: split.canvas });
+  });
   app.get('/api/character-runs/:id/review-targets', (req, res) => {
     const targets = characters.reviewTargets(req.params.id);
     if (!targets) {

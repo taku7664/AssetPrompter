@@ -3,6 +3,7 @@ import type { SceneSources, SceneAssetSource } from '../core/scene-sources.ts';
 import type { CharacterField } from '../core/character.ts';
 import type { Costume } from '../core/costume.ts';
 import { CostumeBodyUse } from './CostumeBodyUse.tsx';
+import { placementLine } from '../core/placement.ts';
 
 type CharacterValue = Extract<SceneChange, { kind: 'character_value' }>['value'];
 type CostumeValue = Costume['constraints'][number]['value'];
@@ -44,7 +45,10 @@ function baseline(source: Extract<SceneAssetSource, { kind: 'character' }>, fiel
 function costumeText(value: CostumeValue, draft: Costume): string {
   if ('value' in value) return value.value;
   if (value.kind === 'count') return `${value.count}개`;
-  if (value.kind === 'side') return sides[value.side];
+  if (value.kind === 'side')
+    return value.opposite && (value.side === 'left' || value.side === 'right')
+      ? placementLine({ side: value.side, opposite: value.opposite })
+      : sides[value.side];
   if (value.kind === 'body_use')
     return `${value.wearer} · ${value.bodyPart} · ${sides[value.side]} · ${value.relation}`;
   const target = draft.components.find((c) => c.id === value.otherId)?.name ?? value.otherId;
@@ -161,13 +165,40 @@ function CostumeChangeValue({
           <select
             aria-label="이번 해부학적 좌우"
             value={value.side}
-            onChange={(e) => update({ ...value, side: e.target.value as typeof value.side })}
+            onChange={(e) => {
+              const side = e.target.value as typeof value.side;
+              // 한쪽이 아닌 위치로 바꾸면 반대쪽 설정을 함께 지웁니다.
+              update({
+                kind: 'side',
+                side,
+                ...((side === 'left' || side === 'right') && value.opposite
+                  ? { opposite: value.opposite }
+                  : {}),
+              });
+            }}
           >
             {Object.entries(sides).map(([key, label]) => (
               <option value={key} key={key}>
                 {label}
               </option>
             ))}
+          </select>
+        </label>
+      )}
+      {value.kind === 'side' && (value.side === 'left' || value.side === 'right') && (
+        <label>
+          이번 반대쪽
+          <select
+            aria-label="이번 반대쪽"
+            value={value.opposite ?? ''}
+            onChange={(e) => {
+              const opposite = e.target.value as '' | 'absent' | 'unknown';
+              update({ kind: 'side', side: value.side, ...(opposite ? { opposite } : {}) });
+            }}
+          >
+            <option value="">적지 않음 (좌우만 전달)</option>
+            <option value="absent">반대쪽에는 없음</option>
+            <option value="unknown">원본에서 볼 수 없었음 (없다고 단정하지 않음)</option>
           </select>
         </label>
       )}
@@ -257,7 +288,7 @@ export function SceneChanges({
   const changes = draft.changes ?? [];
   return (
     <section className="costume-card">
-      <h2>5. 이번 작업에서 바꿀 조건</h2>
+      <h2>이번 작업에서 바꿀 조건</h2>
       <p className="costume-hint">
         원래 기준 자료는 그대로 둡니다. 변경은 이번 장면에만 적용하며 참조 이미지의 같은 특징보다
         우선하도록 요청합니다. 실제 이미지가 그대로 따르는지는 결과를 검수해야 합니다.

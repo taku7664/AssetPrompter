@@ -60,6 +60,7 @@ export function costumeRoutes(store: CostumeStore, images?: ImageStore) {
       }
       res.json({
         run,
+        schemaVersion: store.load(run.costumeId, run.revision)?.draft.schemaVersion ?? 1,
         targets: store.targets(id(req)),
         reviews: store.reviews(id(req)),
         decisions: store.decisions(id(req)),

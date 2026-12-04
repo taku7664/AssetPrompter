@@ -1,0 +1,32 @@
+.image-region-stage {
+  position: relative;
+  width: fit-content;
+  margin: 16px auto;
+  touch-action: none;
+  cursor: crosshair;
+  line-height: 0;
+}
+.image-region-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 55vh;
+  user-select: none;
+}
+.image-region-selection {
+  position: absolute;
+  border: 2px solid #287852;
+  background: #6cb58a25;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.image-region-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0;
+  font-size: 12px;
+}
+.image-region-actions span {
+  margin-right: auto;
+}

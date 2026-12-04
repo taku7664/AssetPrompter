@@ -4,6 +4,7 @@ import {
   sceneReviewSummary,
   type SceneReview,
   type SavedSceneReview,
+  type SceneSupportingCandidate,
 } from '../core/scene-review.ts';
 import { request } from './api.ts';
 import { SceneComparison } from './SceneComparison.tsx';
@@ -40,6 +41,8 @@ export function SceneReviewPanel({
     note: '',
   });
   const [history, setHistory] = useState<SavedSceneReview[]>([]);
+  const [supportingCandidates, setSupportingCandidates] = useState<SceneSupportingCandidate[]>([]);
+  const [supportingError, setSupportingError] = useState('');
   const [ready, setReady] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
@@ -48,10 +51,25 @@ export function SceneReviewPanel({
   const path = `/scene-runs/${record.id}/reviews`;
   useEffect(() => {
     let live = true;
-    request<SavedSceneReview[]>(path)
-      .then((items) => {
+    Promise.all([
+      request<SavedSceneReview[]>(path),
+      request<SceneSupportingCandidate[]>(`/scene-runs/${record.id}/supporting-candidates`)
+        .then((candidates) => {
+          if (live) setSupportingError('');
+          return candidates;
+        })
+        .catch(() => {
+          if (live)
+            setSupportingError(
+              '보조 결과 목록을 읽지 못했습니다. 앱을 다시 시작한 뒤 최신 검수를 읽으세요.',
+            );
+          return [];
+        }),
+    ])
+      .then(([items, candidates]) => {
         if (!live) return;
         setHistory(items);
+        setSupportingCandidates(candidates);
         if (items[0]) {
           setReview(items[0]);
           setOpenedRevision(items[0].revision);
@@ -64,7 +82,7 @@ export function SceneReviewPanel({
     return () => {
       live = false;
     };
-  }, [path]);
+  }, [path, record.id]);
   const change = (next: SceneReview) => {
     setReview(next);
     setDirty(true);
@@ -86,8 +104,22 @@ export function SceneReviewPanel({
     onBusy(true);
     setError('');
     try {
-      const items = await request<SavedSceneReview[]>(path);
+      const [items, candidates] = await Promise.all([
+        request<SavedSceneReview[]>(path),
+        request<SceneSupportingCandidate[]>(`/scene-runs/${record.id}/supporting-candidates`)
+          .then((candidates) => {
+            setSupportingError('');
+            return candidates;
+          })
+          .catch(() => {
+            setSupportingError(
+              '보조 결과 목록을 읽지 못했습니다. 앱을 다시 시작한 뒤 최신 검수를 읽으세요.',
+            );
+            return [];
+          }),
+      ]);
       setHistory(items);
+      setSupportingCandidates(candidates);
       setReady(true);
       setReview(
         items[0] ?? { candidateFileId: candidates[0], referenceFileIds: [], items: [], note: '' },
@@ -142,6 +174,7 @@ export function SceneReviewPanel({
       ) : (
         <>
           {error && <p role="alert">{error}</p>}
+          {supportingError && <p role="alert">{supportingError}</p>}
           <p role="status">{message || (dirty ? '저장하지 않은 검수가 있습니다.' : '')}</p>
           <button onClick={() => void loadHistory()}>최신 검수 다시 읽기</button>
           <fieldset disabled={!ready}>
@@ -228,7 +261,9 @@ export function SceneReviewPanel({
                 .join(' · ')}
             </p>
             {targets.map((target, index) => {
-              const item = review.items.find((i) => i.targetId === target.id) ?? {
+              const item: SceneReview['items'][number] = review.items.find(
+                (i) => i.targetId === target.id,
+              ) ?? {
                 targetId: target.id,
                 input: 'unknown' as const,
                 verdict: 'unreviewed' as const,
@@ -244,6 +279,9 @@ export function SceneReviewPanel({
                     { ...item, ...patch },
                   ],
                 });
+              const availableEvidence = supportingCandidates.filter(
+                (candidate) => candidate.parentCandidateFileId === review.candidateFileId,
+              );
               return (
                 <details key={target.id} open={index === 0}>
                   <summary>
@@ -286,6 +324,97 @@ export function SceneReviewPanel({
                       onChange={(e) => edit({ observation: e.target.value })}
                     />
                   </label>
+                  <label>
+                    이 결과에서 이어 만든 보조 시점 근거
+                    <select
+                      aria-label={`${index + 1}. 보조 결과 추가`}
+                      value=""
+                      disabled={!availableEvidence.length}
+                      onChange={(e) => {
+                        const candidate = availableEvidence.find(
+                          (entry) => `${entry.runId}:${entry.candidateFileId}` === e.target.value,
+                        );
+                        if (
+                          candidate &&
+                          !item.supportingEvidence?.some(
+                            (entry) =>
+                              entry.runId === candidate.runId &&
+                              entry.candidateFileId === candidate.candidateFileId,
+                          )
+                        )
+                          edit({
+                            supportingEvidence: [
+                              ...(item.supportingEvidence ?? []),
+                              {
+                                runId: candidate.runId,
+                                candidateFileId: candidate.candidateFileId,
+                                continuityNote: '',
+                              },
+                            ],
+                          });
+                      }}
+                    >
+                      <option value="">보조 결과 선택</option>
+                      {availableEvidence.map((candidate) => (
+                        <option
+                          key={`${candidate.runId}:${candidate.candidateFileId}`}
+                          value={`${candidate.runId}:${candidate.candidateFileId}`}
+                        >
+                          {candidate.sceneName} · {candidate.candidateFileId.slice(0, 8)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {!availableEvidence.length && (
+                    <p>이 후보에서 직접 이어 만든 제출·결과가 없습니다.</p>
+                  )}
+                  {item.supportingEvidence?.map((evidence) => (
+                    <fieldset key={`${evidence.runId}:${evidence.candidateFileId}`}>
+                      <legend>보조 결과 {evidence.candidateFileId.slice(0, 8)}</legend>
+                      <a
+                        href={`/api/images/${evidence.candidateFileId}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <img
+                          src={`/api/images/${evidence.candidateFileId}`}
+                          alt="검수에 연결한 보조 결과"
+                          style={{ maxWidth: '100%', maxHeight: 260 }}
+                        />
+                      </a>
+                      <label>
+                        같은 인물·의상으로 이어졌다고 판단한 근거와 한계
+                        <textarea
+                          aria-label={`${index + 1}. 보조 결과 연결 근거`}
+                          value={evidence.continuityNote}
+                          onChange={(e) =>
+                            edit({
+                              supportingEvidence: item.supportingEvidence?.map((entry) =>
+                                entry === evidence
+                                  ? { ...entry, continuityNote: e.target.value }
+                                  : entry,
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          edit({
+                            supportingEvidence: item.supportingEvidence?.filter(
+                              (entry) => entry !== evidence,
+                            ),
+                          })
+                        }
+                      >
+                        보조 근거 제거
+                      </button>
+                    </fieldset>
+                  ))}
+                  <p>
+                    출발 기록은 출처만 보여 줍니다. 동일 인물·의상 여부는 이미지를 직접 확인하세요.
+                  </p>
                   <label>
                     다음 시도에서 바꿀 내용
                     <textarea
