@@ -6,3 +6,14 @@
 /playwright-report/
 /.cache/
 *.tsbuildinfo
+
+# 검증 기록의 이미지는 저장소에 올리지 않습니다. 이미지가 통째로 박힌 HTML도 같습니다.
+/docs/validation/**/*.png
+/docs/validation/**/*.jpg
+/docs/validation/**/*.jpeg
+/docs/validation/**/*.webp
+/docs/validation/**/*.gif
+/docs/validation/composition-generation-20261104/comparison.html
+/docs/validation/guide-reference-assets-20261104/scene-submission.html
+/docs/validation/usability-20261103/prepared-submission.html
+/docs/validation/usability-20261103/rerun-prepared.html
