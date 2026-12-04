@@ -1,17 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { characterExport } from '../../src/core/character-export.ts';
 import { BODY_REFERENCE_GARMENT } from '../../src/core/character-garment.ts';
 import { addBodyBaseline, fixturePng, goStep } from './helpers.ts';
 
-test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 다시 연다', async ({ page, request }) => {
+test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 다시 연다', async ({ page }) => {
   test.setTimeout(90000);
-  const post = async (path: string, data: unknown) => {
-    const response = await request.post(`/api${path}`, { data });
-    expect(response.ok(), await response.text()).toBe(true);
-    return response.json();
-  };
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
   const name = `제출 기록 검사 ${Date.now()}`;
@@ -23,31 +17,30 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
   await expect(page.getByRole('button', { name: '요청문 복사', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: '저장', exact: true }).click();
   await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
-  const work = (await (await request.get('/api/characters')).json()).find(
-    (entry: { name: string }) => entry.name === name,
-  );
 
-  // 화면은 결과 이미지를 넣을 때 제출과 결과를 한 번에 기록합니다.
-  // 고쳐서 보냈지만 이미지를 받지 못한 기록은 같은 서버 경로(CLI가 쓰는 경로)로 만듭니다.
-  const { run: failed } = await post(`/characters/${work.id}/runs`, { revision: 1 });
-  expect(failed.prompt).toContain('검사용 원본');
-  expect(failed.prompt).toContain(BODY_REFERENCE_GARMENT.text.split('\n')[0]);
-  const html = characterExport(
-    failed,
-    'prepared',
-    new Map([
-      [
-        failed.images[0].fileId,
-        `data:image/png;base64,${readFileSync('public/ui/panel-border-001.png').toString('base64')}`,
-      ],
-    ]),
-  );
-  expect(html).toContain('실제 제출 전');
+  await goStep(page, '결과 검수·판정');
+  await page.getByRole('button', { name: '결과 이미지 붙여넣기', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '결과 이미지 저장' });
+  const openEdit = async () => {
+    await dialog.getByText('보낸 내용 수정·기록 (선택)', { exact: true }).click();
+    await dialog.getByText('요청문이나 첨부를 바꿔 제출했다면 수정', { exact: true }).click();
+  };
+  await openEdit();
+  const actual = dialog.getByLabel('실제 제출한 입력', { exact: true });
+  await expect(actual).toHaveValue(/검사용 원본/);
+  const prepared = await actual.inputValue();
+  expect(prepared).toContain(BODY_REFERENCE_GARMENT.text.split('\n')[0]);
+  await dialog.getByText('제출 자료 내려받기', { exact: true }).click();
+  const downloadReady = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: '준비한 제출 자료 내려받기', exact: true }).click();
   const offlinePath = test.info().outputPath('submission.html');
-  writeFileSync(offlinePath, html);
+  await (await downloadReady).saveAs(offlinePath);
+  const html = readFileSync(offlinePath, 'utf8');
+  expect(html).toContain('data:image/png;base64,');
+  expect(html).toContain('실제 제출 전');
   const offline = await page.context().newPage();
   await offline.goto(pathToFileURL(offlinePath).href);
-  await expect(offline.getByLabel('제출문')).toHaveValue(failed.prompt);
+  await expect(offline.getByLabel('제출문')).toHaveValue(prepared);
   const imageDownload = offline.waitForEvent('download');
   await offline.getByRole('link', { name: '이미지 1 내려받기' }).click();
   const exportedImage = await imageDownload;
@@ -55,27 +48,21 @@ test('준비·실제 제출·결과 없음과 검수 전 이미지를 구분해 
     readFileSync('public/ui/panel-border-001.png'),
   );
   await offline.close();
-  await post(`/character-runs/${failed.id}/submission`, {
-    prompt: failed.prompt + '\n화면 검사에서 추가한 문구',
-    fileIds: failed.images.map((image: { fileId: string }) => image.fileId),
-    service: '브라우저 검사 · 실제 외부 제출 아님',
-    model: '',
-    note: '',
-  });
-  await post(`/character-runs/${failed.id}/outcome`, {
-    status: 'no_image',
-    reason: '검사용 실패 응답',
-  });
-
-  await goStep(page, '결과 검수·판정');
-  await page.getByRole('button', { name: '결과 이미지 붙여넣기', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: '결과 이미지 저장' });
+  // 요청문을 고쳐 보냈지만 이미지를 받지 못한 기록을 먼저 남깁니다.
+  await actual.fill(prepared + '\n화면 검사에서 추가한 문구');
+  await dialog
+    .getByLabel('사용한 서비스', { exact: true })
+    .fill('브라우저 검사 · 실제 외부 제출 아님');
+  await dialog.getByText('이미지를 받지 못했다면', { exact: true }).click();
+  const noImage = dialog.getByRole('button', { name: '이미지 없이 기록', exact: true });
+  await expect(noImage).toBeDisabled();
+  await dialog.getByLabel('이미지를 받지 못한 이유', { exact: true }).fill('검사용 실패 응답');
+  await noImage.click();
   await expect(dialog.getByRole('status')).toHaveText('결과 이미지 없음 · 검사용 실패 응답');
   await dialog.getByRole('button', { name: '새 결과 이미지 등록', exact: true }).click();
-  await dialog.getByText('보낸 내용 수정·기록 (선택)', { exact: true }).click();
-  await dialog.getByText('요청문이나 첨부를 바꿔 제출했다면 수정', { exact: true }).click();
+  await openEdit();
   // 새로 준비한 입력에는 앞 기록에서 고쳐 보낸 문구가 섞이지 않습니다.
-  await expect(dialog.getByLabel('실제 제출한 입력', { exact: true })).toHaveValue(failed.prompt);
+  await expect(actual).toHaveValue(prepared);
   await dialog.getByLabel('사용한 서비스', { exact: true }).fill('브라우저 검사');
   const record = dialog.getByRole('button', { name: '결과 이미지 저장하고 검수하기', exact: true });
   await expect(record).toBeDisabled();

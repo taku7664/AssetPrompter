@@ -238,6 +238,12 @@
     overflow: visible;
   }
 }
+/* 넓고 낮은 창에서는 공용 규칙이 패널을 본문 흐름에 두므로 높이 제한도 함께 풉니다. */
+@media (max-height: 699px) {
+  .scene-app .workspace-preview {
+    max-height: none;
+  }
+}
 @media (max-width: 680px) {
   .scene-app > .scene-controls > .workspace-toolbar {
     order: -2;

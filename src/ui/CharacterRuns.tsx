@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
+import type { CharacterProduction } from '../core/character-production.ts';
 import type { CharacterRun, CharacterSubmission } from '../core/character-runs.ts';
 import { api, request } from './api.ts';
+import { downloadCharacterExport } from './character-export.ts';
 import { Dialog } from './shared/Dialog.tsx';
 import { CharacterViewCrops } from './CharacterViewCrops.tsx';
 import { CharacterReview } from './CharacterReview.tsx';
@@ -153,6 +155,25 @@ function RunDetails({
       }
     });
   }
+  /** 보낸 내용과 결과를 한 번에 기록합니다. 결과 기록만 실패하면 제출 기록은 남고 아래 결과 등록 칸이 열립니다. */
+  const record = (outcome: object) =>
+    execute(async () => {
+      const actual = { ...submission, service: submission.service.trim() || '미기록' };
+      const recorded = await request<{
+        submission: NonNullable<CharacterRun['submission']>;
+      }>(`/character-runs/${run.id}/submission`, {
+        method: 'POST',
+        body: JSON.stringify(actual),
+      });
+      changed({ ...run, submission: recorded.submission });
+      const result = await request<{ outcome: NonNullable<CharacterRun['outcome']> }>(
+        `/character-runs/${run.id}/outcome`,
+        { method: 'POST', body: JSON.stringify(outcome) },
+      );
+      changed({ ...run, submission: recorded.submission, outcome: result.outcome });
+      onDirty(false);
+    });
+  const canSubmit = !!submission.prompt.trim() && !!submission.fileIds.length;
   return (
     <section className="run-details">
       <h3>
@@ -174,33 +195,8 @@ function RunDetails({
             />
           )}
           <button
-            disabled={
-              !resultFiles.length || !submission.prompt.trim() || !submission.fileIds.length
-            }
-            onClick={() =>
-              void execute(async () => {
-                const actual = {
-                  ...submission,
-                  service: submission.service.trim() || '미기록',
-                };
-                const recorded = await request<{
-                  submission: NonNullable<CharacterRun['submission']>;
-                }>(`/character-runs/${run.id}/submission`, {
-                  method: 'POST',
-                  body: JSON.stringify(actual),
-                });
-                changed({ ...run, submission: recorded.submission });
-                const result = await request<{ outcome: NonNullable<CharacterRun['outcome']> }>(
-                  `/character-runs/${run.id}/outcome`,
-                  {
-                    method: 'POST',
-                    body: JSON.stringify({ status: 'images', fileIds: resultFiles, note: '' }),
-                  },
-                );
-                changed({ ...run, submission: recorded.submission, outcome: result.outcome });
-                onDirty(false);
-              })
-            }
+            disabled={!resultFiles.length || !canSubmit}
+            onClick={() => void record({ status: 'images', fileIds: resultFiles, note: '' })}
           >
             결과 이미지 저장하고 검수하기
           </button>
@@ -253,6 +249,41 @@ function RunDetails({
               </label>
             </details>
           </details>
+          <details className="run-advanced">
+            <summary>이미지를 받지 못했다면</summary>
+            <p>
+              보낸 내용은 그대로 기록하고 결과는 ‘이미지 없음’으로 남깁니다. 위에서 요청문이나
+              첨부를 고쳤다면 고친 내용으로 기록합니다.
+            </p>
+            <label>
+              이미지를 받지 못한 이유
+              <textarea
+                aria-label="이미지를 받지 못한 이유"
+                placeholder="예: 서비스가 요청을 거부함, 오류로 중단됨"
+                value={note}
+                onChange={(e) => {
+                  setNote(e.target.value);
+                  onDirty(true);
+                }}
+              />
+            </label>
+            {!!resultFiles.length && (
+              <p>넣어 둔 결과 이미지가 있습니다. 이미지 없이 기록하려면 먼저 제외하세요.</p>
+            )}
+            <button
+              disabled={!note.trim() || !canSubmit || !!resultFiles.length}
+              onClick={() => void record({ status: 'no_image', reason: note })}
+            >
+              이미지 없이 기록
+            </button>
+          </details>
+          <details className="run-advanced">
+            <summary>제출 자료 내려받기</summary>
+            <p>이 버전의 요청문과 첨부 이미지를 HTML 파일 하나로 받습니다.</p>
+            <button onClick={() => void execute(() => downloadCharacterExport(run, 'prepared'))}>
+              준비한 제출 자료 내려받기
+            </button>
+          </details>
         </fieldset>
       ) : (
         <>
@@ -265,6 +296,18 @@ function RunDetails({
             <pre>{run.submission.prompt}</pre>
             <ImageList files={run.submission.fileIds} />
             <p>{run.submission.note}</p>
+            <button
+              disabled={busy}
+              onClick={() => void execute(() => downloadCharacterExport(run, 'prepared'))}
+            >
+              준비한 제출 자료 내려받기
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => void execute(() => downloadCharacterExport(run, 'submitted'))}
+            >
+              기록한 실제 제출 자료 내려받기
+            </button>
           </details>
           {run.outcome ? (
             run.outcome.status === 'no_image' ? (
@@ -368,11 +411,13 @@ export function CharacterRuns({
   revision,
   canPrepare,
   onClose,
+  onRetry,
 }: {
   characterId: string;
   revision: number;
   canPrepare: boolean;
   onClose: () => void;
+  onRetry: (draft: CharacterProduction) => void;
 }) {
   const [runs, setRuns] = useState<CharacterRun[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -500,6 +545,34 @@ export function CharacterRuns({
           >
             새 결과 이미지 등록
           </button>
+        )}
+        {selectedRun?.outcome && (
+          <>
+            <button
+              disabled={busy || working}
+              onClick={async () => {
+                if (!leave()) return;
+                setBusy(true);
+                setError('');
+                try {
+                  const { draft } = await request<{ draft: CharacterProduction }>(
+                    `/character-runs/${selectedRun.id}/retry`,
+                  );
+                  onRetry(draft);
+                } catch (e) {
+                  setError((e as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              이 제출 설정으로 수정·재시도
+            </button>
+            <p>
+              제출 당시 원본·설정으로 새 작업을 엽니다. 결과 후보나 외부에서 바꾼 입력은 자동으로
+              가져오지 않습니다.
+            </p>
+          </>
         )}
       </div>
     </Dialog>

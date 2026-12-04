@@ -57,6 +57,7 @@ test('긴 요청문 아래의 파일 저장에 접근하고 작은 창에서는 
       // 작은 창에서는 패널이 따라오지 않고, 패널 안에 따로 갇힌 스크롤도 없어야 합니다.
       expect(await panel.evaluate((el) => getComputedStyle(el).position)).not.toBe('sticky');
       expect(await panel.evaluate((el) => getComputedStyle(el).overflowY)).toBe('visible');
+      expect(await panel.evaluate((el) => getComputedStyle(el).maxHeight)).toBe('none');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       );

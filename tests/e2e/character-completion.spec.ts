@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { imageSize } from 'image-size';
 import { BODY_REFERENCE_GARMENT } from '../../src/core/character-garment.ts';
-import { addBodyBaseline, characterTab, fixturePng, goStep, openWorkById } from './helpers.ts';
+import { addBodyBaseline, characterTab, fixturePng, goStep, openWork } from './helpers.ts';
 
-test('캐릭터 등록부터 조립·판정·재시도·재열기까지 이어진다', async ({ page, request }) => {
+test('캐릭터 등록부터 조립·판정·재시도·재열기까지 이어진다', async ({ page }) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
@@ -81,27 +81,22 @@ test('캐릭터 등록부터 조립·판정·재시도·재열기까지 이어�
   await dialog.getByRole('heading', { name: '검수 후 처리' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: '.cache/e2e-captures/character-completion/final-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await dialog.getByRole('button', { name: '닫기', exact: true }).click();
-
-  // 결과 창에는 재시도 버튼이 없습니다. 같은 제출 설정으로 다시 시작하는 초안은
-  // 서버 경로(CLI가 쓰는 경로)로 받아 저장한 뒤 화면에서 열어 확인합니다.
-  const work = (await (await request.get('/api/characters')).json()).find(
-    (entry: { name: string }) => entry.name === name,
-  );
-  const [run] = await (await request.get(`/api/characters/${work.id}/runs`)).json();
-  const retry = await (await request.get(`/api/character-runs/${run.id}/retry`)).json();
-  expect(retry.draft.character.name).toBe(`${name} · 재시도`);
-  expect(retry.draft.character.id).not.toBe(work.id);
-  expect(
-    (await request.post('/api/characters', { data: { draft: retry.draft, revision: 0 } })).ok(),
-  ).toBe(true);
-  await page.reload();
-  await openWorkById(page, retry.draft.character.id);
+  await dialog.getByRole('button', { name: '이 제출 설정으로 수정·재시도', exact: true }).click();
+  // 제출 당시 설정이 새 작업으로 열리고, 고칠 수 있게 조건 정리 단계로 옮겨집니다.
   await expect(page.getByLabel('작업 이름', { exact: true })).toHaveValue(`${name} · 재시도`);
-  await characterTab(page, '기준복');
+  await expect(page.getByRole('heading', { name: '제작 설정', exact: true })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: '제작 설정 분류' })
+    .getByRole('button', { name: '기준복', exact: true })
+    .click();
   await expect(page.getByLabel('이번 제작의 기준복', { exact: true })).toContainText(
     BODY_REFERENCE_GARMENT.text.split('\n')[0],
   );
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.locator('.workspace-save-state')).toContainText('저장됨');
+  await page.reload();
+  await openWork(page, `${name} · 재시도`);
+  await expect(page.getByLabel('작업 이름', { exact: true })).toHaveValue(`${name} · 재시도`);
   await goStep(page, '제출 자료 준비');
   await expect(page.getByRole('button', { name: '요청문 복사', exact: true })).toBeEnabled();
 });

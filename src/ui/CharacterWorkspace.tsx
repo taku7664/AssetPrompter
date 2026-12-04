@@ -1574,6 +1574,17 @@ export function CharacterWorkspace() {
           revision={revision}
           canPrepare={!dirty && !hasPendingCandidate && previewCurrent && !!preview?.ok}
           onClose={() => setShowRuns(false)}
+          onRetry={(next) => {
+            setShowRuns(false);
+            replace({ draft: next, revision: 0, latestRevision: 0 });
+            // 미저장 변경이 있으면 확인 창이 먼저 뜨므로, 바로 바뀐 때에만 조건 정리 단계로 옮깁니다.
+            if (!dirty && !hasPendingCandidate) {
+              setFlowStep(2);
+              setMessage(
+                '제출 당시 설정을 새 작업으로 복사했습니다. 결과 후보는 자동 첨부하지 않았습니다.',
+              );
+            }
+          }}
         />
       )}
       {opening && (
